@@ -1,0 +1,252 @@
+/* 2026-11-29 00:03 도메인 목록·상세 시안 추가 */
+(() => {
+  const $ = (selector) => document.querySelector(selector);
+  const domainClasses = {
+    "명칭/설명": ["내용", "명", "주소"],
+    "코드": ["코드", "토글"],
+    "번호/ID": ["ID", "등록번호", "번호", "일련번호", "전화번호", "지역식별번호"],
+    "날짜/시간": ["년", "시간", "시분", "월", "일", "일시"],
+    "금액/숫자": ["값", "금액", "수", "순서", "순위", "율"],
+  };
+  const domain = (name, group, cls, type, extra = {}) => ({ name, group, cls, type, length: "", precision: "", def: "", store: "", view: "", codeType: "", codeTable: "", codes: [], state: "사용", ...extra });
+  const domains = [
+    domain("번호_vc20", "번호/ID", "번호", "VARCHAR", { length: "20" }),
+    domain("일자_dt", "날짜/시간", "일", "DATE", { view: "YYYY-MM-DD" }),
+    domain("명_vc128", "명칭/설명", "명", "VARCHAR", { length: "128" }),
+    domain("금액_n15", "금액/숫자", "금액", "NUMERIC", { length: "15" }),
+    domain("결재상태코드", "코드", "코드", "VARCHAR", { length: "1", codeType: "공통코드", codes: [{ code: "1", name: "대기", use: true }, { code: "2", name: "승인", use: true }, { code: "3", name: "반려", use: true }] }),
+    domain("율_n5_2", "금액/숫자", "율", "NUMERIC", { length: "5", precision: "2" }),
+  ];
+  const terms = [
+    { name: "주문번호", eng: "ORD_NO", domain: "번호_vc20", state: "사용" },
+    { name: "주문일자", eng: "ORD_DT", domain: "일자_dt", state: "사용" },
+    { name: "고객명", eng: "CUST_NM", domain: "명_vc128", state: "사용" },
+    { name: "결재상태코드", eng: "APRV_STAT_CD", domain: "결재상태코드", state: "사용" },
+    { name: "주문금액", eng: "ORD_AMT", domain: "금액_n15", state: "사용 불가" },
+  ];
+  const pageSize = 3;
+  let page = 1;
+  let current = null;
+  let uploadData = [];
+
+  const cell = (row, content) => {
+    const td = row.insertCell();
+    td.append(content);
+    return td;
+  };
+  const button = (text, onClick) => {
+    const el = document.createElement("button");
+    el.textContent = text;
+    el.addEventListener("click", onClick);
+    return el;
+  };
+  const badge = (text, kind) => {
+    const el = document.createElement("span");
+    el.className = `badge ${kind}`;
+    el.textContent = text;
+    return el;
+  };
+  const stateBadge = (state) => badge(state, state === "사용" ? "ok" : "bad");
+  const isUser = () => document.body.dataset.role === "USER";
+  const saveLabel = () => (isUser() ? "신청" : "저장");
+  const format = (type, length, precision) => (length ? `${type}(${length}${precision ? `,${precision}` : ""})` : type);
+  // 폐기한 용어는 사용처에서 제외한다(R-S-19)
+  const usageOf = (item) => terms.filter((t) => t.state !== "폐기" && t.domain === item.name);
+
+  const fillClasses = (select, group, withAll) => {
+    const names = domainClasses[group] || [];
+    select.replaceChildren(...(withAll ? [new Option("전체", "")] : []), ...names.map((name) => new Option(name)));
+  };
+
+  const showUsage = (item) => {
+    const usage = usageOf(item);
+    $("#usageName").textContent = item.name;
+    $("#usageRows").replaceChildren();
+    usage.forEach((t) => {
+      const row = $("#usageRows").insertRow();
+      [t.name, t.eng, stateBadge(t.state)].forEach((v) => cell(row, v));
+    });
+    if (!usage.length) cell($("#usageRows").insertRow(), "사용처가 없습니다.").colSpan = 3;
+    $("#usageDialog").showModal();
+  };
+
+  const showMessage = (text) => {
+    $("#formMessage").textContent = text;
+    $("#formMessage").hidden = !text;
+  };
+
+  const updateForm = () => {
+    $("#codeBox").hidden = $("#domainGroup").value !== "코드";
+    $("#domainFormat").value = format($("#dataType").value, $("#length").value.trim(), $("#precision").value.trim());
+  };
+
+  // 등록된 코드값은 수정·삭제하지 않는다(R-S-10)
+  const addCodeRow = (value) => {
+    const row = $("#codeRows").insertRow();
+    const code = document.createElement("input");
+    const name = document.createElement("input");
+    const use = document.createElement("input");
+    use.type = "checkbox";
+    code.value = value ? value.code : "";
+    code.readOnly = Boolean(value);
+    name.value = value ? value.name : "";
+    use.checked = value ? value.use : true;
+    [code, name, use].forEach((el) => cell(row, el));
+    cell(row, value ? "" : button("삭제", () => { if (confirm("이 유효값을 삭제할까요?")) row.remove(); }));
+  };
+
+  const openDomain = (item) => {
+    const usage = item ? usageOf(item) : [];
+    const locked = Boolean(usage.length);
+    current = item;
+    $("#domainTitle").textContent = item ? "도메인 상세·편집" : "도메인 등록";
+    $("#inUse").hidden = !locked;
+    $("#domainName").value = item ? item.name : "";
+    $("#domainName").readOnly = Boolean(item);
+    $("#domainGroup").value = item ? item.group : Object.keys(domainClasses)[0];
+    fillClasses($("#domainClass"), $("#domainGroup").value, false);
+    if (item) $("#domainClass").value = item.cls;
+    $("#dataType").value = item ? item.type : "VARCHAR";
+    [["#length", "length"], ["#precision", "precision"], ["#domainDef", "def"], ["#storeFormat", "store"], ["#viewFormat", "view"], ["#codeType", "codeType"], ["#codeTable", "codeTable"]]
+      .forEach(([selector, key]) => { $(selector).value = item ? item[key] : ""; });
+    $("#requestReason").value = "";
+    ["#domainGroup", "#domainClass", "#dataType", "#length", "#precision", "#domainDef", "#storeFormat", "#viewFormat", "#codeType", "#codeTable", "#requestReason", "#saveDomain"]
+      .forEach((s) => { $(s).disabled = locked; });
+    $("#codeRows").replaceChildren();
+    (item ? item.codes : []).forEach(addCodeRow);
+    $("#codeHint").textContent = item ? "추가와 코드명·사용여부 변경은 신청 없이 바로 반영합니다. 코드값은 수정·삭제하지 않습니다." : "없어도 진행할 수 있습니다.";
+    $("#saveCodes").hidden = !item;
+    /* 2026-11-29 00:12 사용처가 없는 도메인만 폐기 */
+    $("#retireDomain").hidden = !item || locked;
+    showMessage("");
+    updateForm();
+    $("#domainDialog").showModal();
+  };
+
+  const render = () => {
+    const name = $("#searchName").value.trim();
+    const group = $("#searchGroup").value;
+    const cls = $("#searchClass").value;
+    /* 2026-11-29 00:12 단어·도메인 "사용 불가" 제거, 미사용일 때만 폐기 */
+    const found = domains.filter((d) => d.state !== "폐기" && d.name.includes(name) && (!group || d.group === group) && (!cls || d.cls === cls));
+    $("#count").textContent = `${found.length}건`;
+    $("#domainRows").replaceChildren();
+    const pages = Math.max(1, Math.ceil(found.length / pageSize));
+    page = Math.min(page, pages);
+    $("#pageInfo").textContent = `${page} / ${pages}`;
+    $("#prevPage").disabled = page === 1;
+    $("#nextPage").disabled = page === pages;
+    found.slice((page - 1) * pageSize, page * pageSize).forEach((item) => {
+      const row = $("#domainRows").insertRow();
+      const link = document.createElement("a");
+      link.href = "#";
+      link.textContent = item.name;
+      link.addEventListener("click", (event) => { event.preventDefault(); openDomain(item); });
+      [link, item.group, item.cls, format(item.type, item.length, item.precision)].forEach((v) => cell(row, v));
+      cell(row, button(`${usageOf(item).length}건`, () => showUsage(item)));
+    });
+    if (!found.length) cell($("#domainRows").insertRow(), "조회 결과가 없습니다.").colSpan = 5;
+  };
+
+  const isDuplicate = (name) => domains.some((d) => d.name === name && d.state !== "폐기");
+
+  const checkRow = (item) => {
+    if (!item.name) return "도메인명이 없습니다";
+    if (isDuplicate(item.name)) return "이미 등록된 도메인";
+    if (!domainClasses[item.group]) return "목록에 없는 도메인그룹";
+    if (!domainClasses[item.group].includes(item.cls)) return "그룹에 없는 도메인분류";
+    if (!item.type) return "데이터타입이 없습니다";
+    return "";
+  };
+
+  const renderUpload = () => {
+    const errors = uploadData.filter((item) => item.error).length;
+    $("#uploadSummary").textContent = `전체 ${uploadData.length}건, 오류 ${errors}건`;
+    $("#saveUpload").disabled = errors > 0 || !uploadData.length;
+    $("#uploadRows").replaceChildren();
+    uploadData.filter((item) => !$("#errorOnly").checked || item.error).forEach((item) => {
+      const row = $("#uploadRows").insertRow();
+      cell(row, badge(item.error ? "오류" : "정상", item.error ? "bad" : "ok"));
+      ["name", "group", "cls", "type"].forEach((key) => {
+        const input = document.createElement("input");
+        input.value = item[key];
+        input.addEventListener("input", () => { item[key] = input.value.trim(); $("#saveUpload").disabled = true; });
+        cell(row, input);
+      });
+      cell(row, item.error);
+      cell(row, button("제외", () => { uploadData = uploadData.filter((x) => x !== item); renderUpload(); }));
+    });
+  };
+
+  const check = () => {
+    uploadData.forEach((item) => { item.error = checkRow(item); });
+    renderUpload();
+  };
+
+  $("#searchGroup").replaceChildren(new Option("전체", ""), ...Object.keys(domainClasses).map((name) => new Option(name)));
+  fillClasses($("#searchClass"), "", true);
+  $("#searchGroup").addEventListener("change", () => fillClasses($("#searchClass"), $("#searchGroup").value, true));
+  $("#domainGroup").replaceChildren(...Object.keys(domainClasses).map((name) => new Option(name)));
+  $("#domainGroup").addEventListener("change", () => { fillClasses($("#domainClass"), $("#domainGroup").value, false); updateForm(); });
+  ["#dataType", "#length", "#precision"].forEach((s) => { $(s).addEventListener("input", updateForm); });
+
+  $("#search").addEventListener("click", () => { page = 1; render(); });
+  $("#prevPage").addEventListener("click", () => { page -= 1; render(); });
+  $("#nextPage").addEventListener("click", () => { page += 1; render(); });
+  $("#newDomain").addEventListener("click", () => openDomain(null));
+  $("#addCode").addEventListener("click", () => addCodeRow(null));
+
+  $("#saveCodes").addEventListener("click", () => {
+    if (!confirm("유효값을 저장할까요? 승인 없이 바로 반영합니다.")) return;
+    alert("[시안] 유효값을 바로 반영하고 변경 이력을 남깁니다.");
+  });
+
+  $("#saveDomain").addEventListener("click", () => {
+    const name = $("#domainName").value.trim();
+    if (!name) return showMessage("도메인명을 입력하세요.");
+    if (!current && isDuplicate(name)) return showMessage("이미 등록된 도메인입니다.");
+    if (isUser() && !$("#requestReason").value.trim()) return showMessage("신청사유를 입력하세요.");
+    showMessage("");
+    if (!confirm(`${saveLabel()}할까요?`)) return;
+    alert(isUser() ? "[시안] 승인 요청을 보냅니다." : "[시안] 바로 저장합니다.");
+    $("#domainDialog").close();
+  });
+
+  $("#retireDomain").addEventListener("click", () => {
+    $("#reasonTitle").textContent = "도메인 폐기";
+    $("#reasonText").textContent = `"${current.name}" 도메인을 폐기할까요? 되돌릴 수 없습니다.`;
+    $("#reason").value = "";
+    $("#reasonMissing").hidden = true;
+    $("#reasonDialog").showModal();
+  });
+  $("#saveReason").addEventListener("click", () => {
+    $("#reasonMissing").hidden = Boolean($("#reason").value.trim());
+    if (!$("#reason").value.trim()) return;
+    current.state = "폐기";
+    $("#reasonDialog").close();
+    $("#domainDialog").close();
+    render();
+  });
+
+  $("#checkUpload").addEventListener("click", () => {
+    uploadData = [
+      { name: "수량_n10", group: "금액/숫자", cls: "수", type: "NUMERIC" },
+      { name: "일자_dt", group: "날짜/시간", cls: "일", type: "DATE" },
+      { name: "비고_vc400", group: "명칭/설명", cls: "비고", type: "VARCHAR" },
+    ];
+    $("#uploadResult").hidden = false;
+    check();
+  });
+  $("#recheck").addEventListener("click", check);
+  $("#errorOnly").addEventListener("change", renderUpload);
+  $("#saveUpload").addEventListener("click", () => {
+    const missing = isUser() && !$("#uploadReason").value.trim();
+    $("#uploadReasonMissing").hidden = !missing;
+    if (missing) return;
+    if (!confirm(`${uploadData.length}건을 ${saveLabel()}할까요?`)) return;
+    alert(`[시안] ${uploadData.length}건을 ${saveLabel()}합니다.`);
+    $("#uploadDialog").close();
+  });
+
+  render();
+})();

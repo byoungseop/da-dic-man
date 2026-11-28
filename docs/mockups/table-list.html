@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<!-- 2026-11-28 20:57 테이블 목록(SC-40) 시안 추가 -->
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>DA-DIC 테이블 목록 (시안)</title>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body data-role="USER">
+  <header>
+    <strong>DA-DIC</strong>
+    <label>작업 회사<select><option>샘플회사</option><option>협력회사</option></select></label>
+    <label>롤(시안용)<select id="role"><option>USER</option><option>APPROVER</option><option>ADMIN</option></select></label>
+    <a href="#" data-notice="프로필, 비밀번호 변경, 로그아웃">홍길동 ▾</a>
+  </header>
+  <div class="shell">
+    <nav>
+      <h4>메인</h4><a href="portal.html">포털</a>
+      <!-- 2026-11-29 00:03 단어·도메인 메뉴를 시안으로 연결 -->
+      <h4>사전</h4><span>통합검색</span><a href="word.html">단어</a><a href="domain.html">도메인</a><a href="term.html">용어</a>
+      <h4>테이블</h4><a class="on" href="table-list.html">테이블 관리</a><span class="a-only">임시저장 관리</span>
+      <h4>권고</h4><span>권고 관리</span>
+      <h4>결재</h4><span>내 신청</span><span class="a-only">내 승인</span>
+      <h4 class="a-only">시스템</h4><span class="a-only">사용자 관리</span><span class="m-only">회사 관리</span><span class="a-only">대상 시스템</span><span class="a-only">표준 이행</span>
+    </nav>
+    <main>
+      <h1>테이블 관리<small>SC-40</small></h1>
+      <div class="card">
+        <div class="row">
+          <label>대상 시스템<select><option>상생협업포털</option></select></label>
+          <label>테이블명<input id="searchName" placeholder="논리명 또는 물리명"></label>
+          <label>상태<select id="searchState"><option value="">전체</option><option>등록</option><option>수정 중</option><option>임시저장</option></select></label>
+          <label><input type="checkbox" id="onlyNonStandard">비표준 포함</label>
+          <!-- 2026-11-28 22:52 "교체 필요" 조건·열 제거 (권고 자동 생성으로 대체) -->
+          <button class="primary" id="search">조회</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row">
+          <span id="count" class="hint"></span>
+          <button class="right" id="check">표준 점검</button>
+          <a href="table-edit.html"><button class="primary">테이블 등록</button></a>
+          <button data-notice="테이블 엑셀 업로드(SC-45): 여러 신규 테이블을 점검 그리드에서 확인한 뒤 등록 또는 임시저장">엑셀 업로드</button>
+          <button data-notice="조회 결과를 엑셀로 내려받습니다.">엑셀 다운로드</button>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>테이블명</th><th>영문명</th><th>상태</th><th>컬럼</th><th>비표준</th><th>작업 사용자</th><th>최종 수정</th></tr></thead>
+            <tbody id="tableRows"></tbody>
+          </table>
+        </div>
+        <!-- 2026-11-28 21:02 목록 페이지 이동 추가 (시안은 3건씩) -->
+        <div class="row" style="justify-content:center;margin-top:8px"><button id="prevPage">이전</button><span id="pageInfo"></span><button id="nextPage">다음</button></div>
+      </div>
+    </main>
+  </div>
+  <script src="js/common.js"></script>
+  <script src="js/table-view.js"></script>
+</body>
+</html>
