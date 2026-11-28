@@ -5,7 +5,8 @@
     주문일자: { eng: "ORD_DT", domain: "일자_dt", type: "DATE" },
     고객명: { eng: "CUST_NM", domain: "명_vc128", type: "VARCHAR(128)" },
     결재상태코드: { eng: "APRV_STAT_CD", domain: "결재상태코드", type: "VARCHAR(1)" },
-    주문금액: { eng: "ORD_AMT", domain: "금액_n15", type: "NUMERIC(15)" },
+    /* 2026-11-29 01:23 사용 불가 용어 예시 */
+    주문금액: { eng: "ORD_AMT", domain: "금액_n15", type: "NUMERIC(15)", unusable: true },
   };
   const taken = {
     배송: "이미 등록된 테이블명입니다.",
@@ -13,6 +14,7 @@
   };
   let columns = [];
   let searchTarget = null;
+  let domainTarget = null;
 
   const show = (text) => {
     $("#message").textContent = text;
@@ -27,6 +29,13 @@
     else el.value = column[key];
     el.addEventListener("input", () => {
       column[key] = type === "checkbox" ? el.checked : el.value;
+      /* 2026-11-29 01:23 영문명을 직접 입력하면 도메인과 타입을 비움 */
+      if (key === "eng") {
+        Object.assign(column, { domain: "", type: "" });
+        const cells = el.closest("tr").cells;
+        cells[3].firstChild.value = "";
+        cells[5].firstChild.value = "";
+      }
       if (key === "name" && column.locked) {
         Object.assign(column, { locked: false, eng: "", domain: "", type: "", issue: "" });
         render();
@@ -49,9 +58,22 @@
       const row = $("#columns").insertRow();
       const add = (content) => row.insertCell().append(content);
       add(input(column, "name", false));
-      add(button("🔍", () => { searchTarget = column; $("#keyword").value = column.name; renderSearch(); $("#searchDialog").showModal(); }));
+      /* 2026-11-29 01:28 논리명 검색 결과가 1건이면 팝업 없이 바로 적용 */
+      add(button("🔍", () => {
+        searchTarget = column;
+        $("#keyword").value = column.name;
+        renderSearch();
+        const found = findTerms(column.name.trim());
+        if (column.name.trim() && found.length === 1) return selectTerm(...found[0]);
+        $("#searchDialog").showModal();
+      }));
       add(input(column, "eng", column.locked));
       add(input(column, "domain", true));
+      /* 2026-11-29 01:23 비표준 컬럼의 도메인 검색 */
+      const findDomain = button("🔍", () => { domainTarget = column; $("#domainKeyword").value = ""; renderDomains(); $("#domainSearchDialog").showModal(); });
+      findDomain.disabled = column.locked;
+      findDomain.title = "도메인 검색";
+      add(findDomain);
       add(input(column, "type", column.locked));
       add(input(column, "pk", false, "checkbox"));
       add(input(column, "notNull", false, "checkbox"));
@@ -92,22 +114,48 @@
     render();
   };
 
+  /* 2026-11-29 01:28 검색 대상과 선택 동작을 함께 사용 */
+  const findTerms = (keyword) => Object.entries(terms).filter(([name, term]) => !term.unusable && name.includes(keyword));
+
+  const selectTerm = (name, term) => {
+    apply(searchTarget, term);
+    searchTarget.name = name;
+    $("#searchDialog").close();
+    render();
+  };
+
   const renderSearch = () => {
     const keyword = $("#keyword").value.trim();
     $("#searchRows").replaceChildren();
-    Object.entries(terms).filter(([name]) => name.includes(keyword)).forEach(([name, term]) => {
+    /* 2026-11-29 01:25 사용 불가 용어는 검색에서 제외 */
+    findTerms(keyword).forEach(([name, term]) => {
       const row = $("#searchRows").insertRow();
       [name, term.eng, term.domain, term.type].forEach((v) => row.insertCell().append(v));
-      row.insertCell().append(button("선택", () => {
-        apply(searchTarget, term);
-        searchTarget.name = name;
-        $("#searchDialog").close();
-        render();
-      }));
+      row.insertCell().append(button("선택", () => selectTerm(name, term)));
     });
     if (!$("#searchRows").rows.length) {
       const td = $("#searchRows").insertRow().insertCell();
       td.colSpan = 5;
+      td.textContent = "검색 결과가 없습니다.";
+    }
+  };
+
+  /* 2026-11-29 01:23 도메인을 선택하면 도메인과 타입을 바꿈 */
+  const renderDomains = () => {
+    const keyword = $("#domainKeyword").value.trim();
+    $("#domainRows").replaceChildren();
+    Object.entries(domainFormats).filter(([name]) => name.includes(keyword)).forEach(([name, format]) => {
+      const row = $("#domainRows").insertRow();
+      [name, format].forEach((v) => row.insertCell().append(v));
+      row.insertCell().append(button("선택", () => {
+        Object.assign(domainTarget, { domain: name, type: format });
+        $("#domainSearchDialog").close();
+        render();
+      }));
+    });
+    if (!$("#domainRows").rows.length) {
+      const td = $("#domainRows").insertRow().insertCell();
+      td.colSpan = 3;
       td.textContent = "검색 결과가 없습니다.";
     }
   };
@@ -127,6 +175,9 @@
       return new Set(values).size !== values.length;
     });
     if (duplicated) return show("컬럼의 논리명 또는 영문명이 중복됩니다.");
+    /* 2026-11-29 01:23 새로 연결한 용어가 사용 불가면 등록하지 않음 */
+    const blocked = named.filter((c) => c.registeredName !== c.name.trim() && terms[c.name.trim()]?.unusable).map((c) => `"${c.name.trim()}"`);
+    if (action === "등록" && blocked.length) return show(`${blocked.join(", ")} 용어가 사용 불가 상태여서 등록할 수 없습니다. 다른 용어로 바꾸세요.`);
     /* 2026-11-28 23:45 등록 확인창 (임시저장은 제외) */
     if (action === "등록" && !confirm("테이블을 등록할까요?")) return;
     checkStandard(false);
@@ -152,6 +203,8 @@
         newColumn({ name: "주문메모", eng: "ORD_MEMO", type: "VARCHAR(500)", issue: "용어문제" }),
       ]
       : [newColumn(), newColumn()];
+    /* 2026-11-29 01:23 등록본에 있던 컬럼 표시 */
+    if (editing) columns.forEach((c) => { c.registeredName = c.name; });
     show("");
     render();
   };
@@ -161,6 +214,7 @@
   $("#addColumn").addEventListener("click", () => { columns.push(newColumn()); render(); });
   $("#check").addEventListener("click", () => checkStandard(true));
   $("#keyword").addEventListener("input", renderSearch);
+  $("#domainKeyword").addEventListener("input", renderDomains);
   $("#draft").addEventListener("click", () => save("임시저장"));
   $("#register").addEventListener("click", () => save("등록"));
   $("#remove").addEventListener("click", () => {
@@ -169,7 +223,7 @@
 
   /* 2026-11-28 23:10 표준 신청 팝업: 영문명 조합, 도메인 형식, 도메인 함께 신청 */
   const words = { 주문: "ORD", 번호: "NO", 일자: "DT", 고객: "CUST", 명: "NM", 결재: "APRV", 상태: "STAT", 코드: "CD", 금액: "AMT", 반품: "RTN", 사유: "RSN" };
-  const domainFormats = { 명_vc128: "VARCHAR(128)", 일자_dt: "DATE", 금액_n15: "NUMERIC(15)", 결재상태코드: "VARCHAR(1)" };
+  const domainFormats = { 명_vc128: "VARCHAR(128)", 일자_dt: "DATE", 금액_n15: "NUMERIC(15)", 결재상태코드: "VARCHAR(1)", 번호_vc20: "VARCHAR(20)" };
   const domainClasses = {
     "명칭/설명": ["내용", "명", "주소"],
     "코드": ["코드", "토글"],
@@ -183,7 +237,10 @@
     const missing = parts.some((p) => !words[p]);
     $("#reqEng").value = parts.map((p) => words[p] || "?").join("_");
     $("#reqMissing").hidden = !missing;
-    $("#reqSubmit").disabled = missing || !parts.length;
+    /* 2026-11-29 00:43 마지막 단어는 분류어 */
+    const notClass = !missing && parts.length > 0 && !["번호", "일자", "명", "코드", "금액"].includes(parts[parts.length - 1]);
+    $("#reqNotClass").hidden = !notClass;
+    $("#reqSubmit").disabled = missing || notClass || !parts.length;
   };
 
   const updateDomain = () => {
@@ -216,6 +273,18 @@
   $("#domainGroup").replaceChildren(...Object.keys(domainClasses).map((name) => new Option(name)));
   updateClasses();
   updateDomain();
+  /* 2026-11-29 00:54 데이터타입에 필요 없는 길이·정밀도는 비활성화하고 값 삭제 */
+  const updateType = () => {
+    const type = $("#dataType").value;
+    const unused = { "#length": ["DATE", "TIMESTAMP"].includes(type), "#precision": ["DATE", "TIMESTAMP", "VARCHAR", "CHAR"].includes(type) };
+    Object.entries(unused).forEach(([selector, off]) => {
+      if (off) $(selector).value = "";
+      $(selector).disabled = off;
+    });
+  };
+  $("#dataType").addEventListener("change", updateType);
+  updateType();
+
   $("#addCode").addEventListener("click", () => {
     const row = $("#codeRows").insertRow();
     row.insertCell().append(document.createElement("input"));

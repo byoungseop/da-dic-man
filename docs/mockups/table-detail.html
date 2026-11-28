@@ -11,17 +11,19 @@
     <strong>DA-DIC</strong>
     <label>작업 회사<select><option>샘플회사</option><option>협력회사</option></select></label>
     <label>롤(시안용)<select id="role"><option>USER</option><option>APPROVER</option><option>ADMIN</option></select></label>
-    <a href="#" data-notice="프로필, 비밀번호 변경, 로그아웃">홍길동 ▾</a>
+    <a href="profile.html">홍길동 ▾</a>
   </header>
   <div class="shell">
+    <!-- 2026-11-29 01:36 남은 화면 시안으로 메뉴 연결 -->
     <nav>
       <h4>메인</h4><a href="portal.html">포털</a>
       <!-- 2026-11-29 00:03 단어·도메인 메뉴를 시안으로 연결 -->
-      <h4>사전</h4><span>통합검색</span><a href="word.html">단어</a><a href="domain.html">도메인</a><a href="term.html">용어</a>
-      <h4>테이블</h4><a class="on" href="table-list.html">테이블 관리</a><span class="a-only">임시저장 관리</span>
-      <h4>권고</h4><span>권고 관리</span>
-      <h4>결재</h4><span>내 신청</span><span class="a-only">내 승인</span>
-      <h4 class="a-only">시스템</h4><span class="a-only">사용자 관리</span><span class="m-only">회사 관리</span><span class="a-only">대상 시스템</span><span class="a-only">표준 이행</span>
+      <h4>사전</h4><a href="search.html">통합검색</a><a href="word.html">단어</a><a href="domain.html">도메인</a><a href="term.html">용어</a>
+      <h4>테이블</h4><a class="on" href="table-list.html">테이블 관리</a><a class="a-only" href="drafts.html">임시저장 관리</a>
+      <h4>권고</h4><a href="advice.html">권고 관리</a>
+      <h4>결재</h4><a href="my-requests.html">내 신청</a><a class="a-only" href="approvals.html">내 승인</a>
+      <!-- 2026-11-29 01:32 표준 이행 메뉴 제외, 대상 시스템은 회사 관리에 통합 -->
+      <h4 class="a-only">시스템</h4><a class="a-only" href="users.html">사용자 관리</a><a class="a-only" href="companies.html">회사 관리</a>
     </nav>
     <main>
       <h1>테이블 상세<small>SC-41</small></h1>
@@ -53,7 +55,8 @@
       <div class="card">
         <div class="row">
           <h2 style="margin:0">DA권고</h2>
-          <button class="right a-only" data-notice="권고 작성 팝업(SC-51)">권고 작성</button>
+          <!-- 2026-11-29 01:36 권고 작성 시안으로 연결 -->
+          <a class="right a-only" href="advice.html?write=1"><button>권고 작성</button></a>
         </div>
         <table>
           <thead><tr><th>종류</th><th>등록일</th><th>내용</th><th>상태</th></tr></thead>

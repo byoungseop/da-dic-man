@@ -11,22 +11,26 @@
     <strong>DA-DIC</strong>
     <label>작업 회사<select><option>샘플회사</option><option>협력회사</option></select></label>
     <label>롤(시안용)<select id="role"><option>USER</option><option>APPROVER</option><option>ADMIN</option></select></label>
-    <a href="#" data-notice="프로필, 비밀번호 변경, 로그아웃">홍길동 ▾</a>
+    <a href="profile.html">홍길동 ▾</a>
   </header>
   <div class="shell">
+    <!-- 2026-11-29 01:36 남은 화면 시안으로 메뉴 연결 -->
     <nav>
       <h4>메인</h4><a href="portal.html">포털</a>
-      <h4>사전</h4><span>통합검색</span><a class="on" href="word.html">단어</a><a href="domain.html">도메인</a><a href="term.html">용어</a>
-      <h4>테이블</h4><a href="table-list.html">테이블 관리</a><span class="a-only">임시저장 관리</span>
-      <h4>권고</h4><span>권고 관리</span>
-      <h4>결재</h4><span>내 신청</span><span class="a-only">내 승인</span>
-      <h4 class="a-only">시스템</h4><span class="a-only">사용자 관리</span><span class="m-only">회사 관리</span><span class="a-only">대상 시스템</span><span class="a-only">표준 이행</span>
+      <h4>사전</h4><a href="search.html">통합검색</a><a class="on" href="word.html">단어</a><a href="domain.html">도메인</a><a href="term.html">용어</a>
+      <h4>테이블</h4><a href="table-list.html">테이블 관리</a><a class="a-only" href="drafts.html">임시저장 관리</a>
+      <h4>권고</h4><a href="advice.html">권고 관리</a>
+      <h4>결재</h4><a href="my-requests.html">내 신청</a><a class="a-only" href="approvals.html">내 승인</a>
+      <!-- 2026-11-29 01:32 표준 이행 메뉴 제외, 대상 시스템은 회사 관리에 통합 -->
+      <h4 class="a-only">시스템</h4><a class="a-only" href="users.html">사용자 관리</a><a class="a-only" href="companies.html">회사 관리</a>
     </nav>
     <main>
       <h1>단어<small>SC-21</small></h1>
       <div class="card">
         <div class="row">
           <label>단어명<input id="searchName" placeholder="한글명 또는 영문약어"></label>
+          <!-- 2026-11-29 00:52 영문정식명 조회 조건 추가 -->
+          <label>영문정식명<input id="searchFull"></label>
           <!-- 2026-11-29 00:12 단어·도메인 "사용 불가" 제거, 미사용일 때만 폐기 -->
           <button class="primary" id="search">조회</button>
         </div>
@@ -40,7 +44,7 @@
         </div>
         <div class="scroll">
           <table>
-            <thead><tr><th>한글명</th><th>영문약어</th><th>영문정식명</th><th>우선순위</th><th>사용처</th></tr></thead>
+            <thead><tr><th>한글명</th><th>영문약어</th><th>영문정식명</th><th>단어구분</th><th>우선순위</th><th>사용처</th></tr></thead>
             <tbody id="wordRows"></tbody>
           </table>
         </div>
@@ -52,18 +56,25 @@
   <dialog id="wordDialog">
     <div>
       <h2 id="wordTitle">단어 등록</h2>
-      <div id="inUse" class="msg" hidden>사용 중인 단어는 변경할 수 없습니다.</div>
+      <!-- 2026-11-29 00:52 사용 중이어도 영문정식명·금칙어는 변경 -->
+      <div id="inUse" class="msg" hidden>사용 중인 단어는 한글명과 영문약어를 변경할 수 없습니다.</div>
       <div class="form">
-        <span>한글명</span><input id="wordName">
-        <span>영문약어</span><input id="wordAbbr">
+        <!-- 2026-11-29 00:52 한글명과 영문약어를 한 줄에 -->
+        <span>한글명</span><div class="row" style="margin:0"><input id="wordName" size="16"><label>영문약어<input id="wordAbbr" size="12"></label></div>
         <span>영문정식명</span><input id="wordFull">
+        <!-- 2026-11-29 00:43 단어구분(일반어·분류어) 추가 -->
+        <span>단어구분</span>
+        <div class="row" style="margin:0">
+          <label><input type="checkbox" id="kindGeneral">일반어</label>
+          <label><input type="checkbox" id="kindClass">분류어</label>
+          <span class="hint">분류어만 용어의 마지막에 올 수 있습니다.</span>
+        </div>
         <span>정의</span><textarea id="wordDef" rows="2"></textarea>
         <span>금칙어</span><input id="wordBanned" placeholder="여러 개는 , 로 구분">
       </div>
       <div style="margin-top:12px">
         <div class="row" style="margin-bottom:4px"><b>이음동의어</b><span class="hint">영문약어가 같은 단어입니다. 우선순위는 APPROVER가 변경합니다.</span>
-          <!-- 2026-11-29 00:11 사용 중인 단어도 APPROVER는 우선순위 변경 -->
-          <button class="right a-only" id="savePriority">우선순위 저장</button></div>
+          <!-- 2026-11-29 00:56 우선순위 저장 버튼을 저장 버튼에 통합, 정의는 사용 중에도 변경 --></div>
         <div class="scroll vscroll-popup"><table>
           <thead><tr><th>한글명</th><th>영문정식명</th><th style="width:90px">우선순위</th></tr></thead>
           <tbody id="synonymRows"></tbody>
@@ -118,7 +129,7 @@
       <div id="uploadResult" hidden>
         <div class="row"><span id="uploadSummary"></span><label class="right"><input type="checkbox" id="errorOnly">오류만 보기</label><button id="recheck">다시 점검</button></div>
         <div class="scroll vscroll-popup"><table>
-          <thead><tr><th>상태</th><th>한글명</th><th>영문약어</th><th>영문정식명</th><th>사유</th><th></th></tr></thead>
+          <thead><tr><th>상태</th><th>한글명</th><th>영문약어</th><th>영문정식명</th><th>단어구분</th><th>사유</th><th></th></tr></thead>
           <tbody id="uploadRows"></tbody>
         </table></div>
       </div>

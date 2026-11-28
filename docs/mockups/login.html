@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!-- 2026-11-29 01:36 로그인(SC-01) 시안 추가 -->
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>DA-DIC 로그인 (시안)</title>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body>
+  <header><strong>DA-DIC</strong></header>
+  <main class="auth">
+    <form class="card" id="loginForm">
+      <h1>로그인<small>SC-01</small></h1>
+      <div class="form">
+        <span>아이디</span><input id="loginId" autocomplete="off">
+        <span>비밀번호</span><input type="password" id="loginPassword" autocomplete="off">
+      </div>
+      <div id="message" class="msg" hidden style="margin-top:8px"></div>
+      <div class="row" style="margin-top:12px"><a href="signup.html">회원가입</a><button class="primary right">로그인</button></div>
+      <div class="hint">시안: 아이디 fail(실패), lock(잠금), reset(초기화 후 첫 로그인), 그 밖에는 포털로 이동합니다.</div>
+    </form>
+  </main>
+  <script src="js/account.js"></script>
+</body>
+</html>

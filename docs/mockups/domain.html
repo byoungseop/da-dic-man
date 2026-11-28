@@ -11,16 +11,18 @@
     <strong>DA-DIC</strong>
     <label>작업 회사<select><option>샘플회사</option><option>협력회사</option></select></label>
     <label>롤(시안용)<select id="role"><option>USER</option><option>APPROVER</option><option>ADMIN</option></select></label>
-    <a href="#" data-notice="프로필, 비밀번호 변경, 로그아웃">홍길동 ▾</a>
+    <a href="profile.html">홍길동 ▾</a>
   </header>
   <div class="shell">
+    <!-- 2026-11-29 01:36 남은 화면 시안으로 메뉴 연결 -->
     <nav>
       <h4>메인</h4><a href="portal.html">포털</a>
-      <h4>사전</h4><span>통합검색</span><a href="word.html">단어</a><a class="on" href="domain.html">도메인</a><a href="term.html">용어</a>
-      <h4>테이블</h4><a href="table-list.html">테이블 관리</a><span class="a-only">임시저장 관리</span>
-      <h4>권고</h4><span>권고 관리</span>
-      <h4>결재</h4><span>내 신청</span><span class="a-only">내 승인</span>
-      <h4 class="a-only">시스템</h4><span class="a-only">사용자 관리</span><span class="m-only">회사 관리</span><span class="a-only">대상 시스템</span><span class="a-only">표준 이행</span>
+      <h4>사전</h4><a href="search.html">통합검색</a><a href="word.html">단어</a><a class="on" href="domain.html">도메인</a><a href="term.html">용어</a>
+      <h4>테이블</h4><a href="table-list.html">테이블 관리</a><a class="a-only" href="drafts.html">임시저장 관리</a>
+      <h4>권고</h4><a href="advice.html">권고 관리</a>
+      <h4>결재</h4><a href="my-requests.html">내 신청</a><a class="a-only" href="approvals.html">내 승인</a>
+      <!-- 2026-11-29 01:32 표준 이행 메뉴 제외, 대상 시스템은 회사 관리에 통합 -->
+      <h4 class="a-only">시스템</h4><a class="a-only" href="users.html">사용자 관리</a><a class="a-only" href="companies.html">회사 관리</a>
     </nav>
     <main>
       <h1>도메인<small>SC-23</small></h1>
@@ -61,20 +63,24 @@
         <span>데이터타입</span><div class="row" style="margin:0"><select id="dataType"><option>VARCHAR</option><option>CHAR</option><option>NUMERIC</option><option>DATE</option><option>TIMESTAMP</option></select><label>길이<input id="length" size="6"></label><label>정밀도<input id="precision" size="6"></label></div>
         <span>데이터 형식</span><input id="domainFormat" readonly>
         <span>정의</span><textarea id="domainDef" rows="2"></textarea>
-        <span>저장 형식</span><input id="storeFormat">
-        <span>표현 형식</span><input id="viewFormat">
+        <!-- 2026-11-29 00:52 저장 형식·표현 형식 제거 (DB 종류에 따른 항목) -->
       </div>
       <div id="codeBox" hidden style="margin-top:12px">
         <div class="form">
-          <span>관리유형</span><input id="codeType">
-          <span>참조테이블</span><input id="codeTable">
+          <!-- 2026-11-29 01:02 관리유형을 공통·개별 radio로 변경하고 참조테이블 제거 -->
+          <span>관리유형</span>
+          <div class="row" style="margin:0">
+            <label><input type="radio" name="codeType" value="공통" checked>공통</label>
+            <label><input type="radio" name="codeType" value="개별">개별</label>
+            <span class="hint">공통: 공통코드 테이블, 개별: 별도 테이블에서 관리</span>
+          </div>
         </div>
         <div class="row" style="margin:8px 0 4px"><b>유효값</b><span class="hint" id="codeHint"></span><button class="right" id="addCode">행 추가</button></div>
         <div class="scroll vscroll-popup"><table>
           <thead><tr><th>코드</th><th>코드명</th><th style="width:80px">사용여부</th><th></th></tr></thead>
           <tbody id="codeRows"></tbody>
         </table></div>
-        <div class="row" style="justify-content:flex-end;margin-top:8px"><button id="saveCodes">유효값 저장</button></div>
+        <!-- 2026-11-29 01:14 "유효값 저장" 버튼을 저장 버튼에 통합 -->
       </div>
       <div class="form u-only" style="margin-top:12px">
         <span>신청사유 *</span><textarea id="requestReason" rows="2"></textarea>

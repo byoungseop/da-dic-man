@@ -8,13 +8,13 @@
     "날짜/시간": ["년", "시간", "시분", "월", "일", "일시"],
     "금액/숫자": ["값", "금액", "수", "순서", "순위", "율"],
   };
-  const domain = (name, group, cls, type, extra = {}) => ({ name, group, cls, type, length: "", precision: "", def: "", store: "", view: "", codeType: "", codeTable: "", codes: [], state: "사용", ...extra });
+  const domain = (name, group, cls, type, extra = {}) => ({ name, group, cls, type, length: "", precision: "", def: "", codeType: "공통", codes: [], state: "사용", ...extra });
   const domains = [
     domain("번호_vc20", "번호/ID", "번호", "VARCHAR", { length: "20" }),
-    domain("일자_dt", "날짜/시간", "일", "DATE", { view: "YYYY-MM-DD" }),
+    domain("일자_dt", "날짜/시간", "일", "DATE"),
     domain("명_vc128", "명칭/설명", "명", "VARCHAR", { length: "128" }),
     domain("금액_n15", "금액/숫자", "금액", "NUMERIC", { length: "15" }),
-    domain("결재상태코드", "코드", "코드", "VARCHAR", { length: "1", codeType: "공통코드", codes: [{ code: "1", name: "대기", use: true }, { code: "2", name: "승인", use: true }, { code: "3", name: "반려", use: true }] }),
+    domain("결재상태코드", "코드", "코드", "VARCHAR", { length: "1", codes: [{ code: "1", name: "대기", use: true }, { code: "2", name: "승인", use: true }, { code: "3", name: "반려", use: true }] }),
     domain("율_n5_2", "금액/숫자", "율", "NUMERIC", { length: "5", precision: "2" }),
   ];
   const terms = [
@@ -76,6 +76,14 @@
   };
 
   const updateForm = () => {
+    /* 2026-11-29 00:52 데이터타입에 필요 없는 길이·정밀도는 비활성화하고 값 삭제 */
+    const type = $("#dataType").value;
+    const locked = Boolean(current && usageOf(current).length);
+    const unused = { "#length": ["DATE", "TIMESTAMP"].includes(type), "#precision": ["DATE", "TIMESTAMP", "VARCHAR", "CHAR"].includes(type) };
+    Object.entries(unused).forEach(([selector, off]) => {
+      if (off) $(selector).value = "";
+      $(selector).disabled = off || locked;
+    });
     $("#codeBox").hidden = $("#domainGroup").value !== "코드";
     $("#domainFormat").value = format($("#dataType").value, $("#length").value.trim(), $("#precision").value.trim());
   };
@@ -107,15 +115,23 @@
     fillClasses($("#domainClass"), $("#domainGroup").value, false);
     if (item) $("#domainClass").value = item.cls;
     $("#dataType").value = item ? item.type : "VARCHAR";
-    [["#length", "length"], ["#precision", "precision"], ["#domainDef", "def"], ["#storeFormat", "store"], ["#viewFormat", "view"], ["#codeType", "codeType"], ["#codeTable", "codeTable"]]
+    [["#length", "length"], ["#precision", "precision"], ["#domainDef", "def"]]
       .forEach(([selector, key]) => { $(selector).value = item ? item[key] : ""; });
     $("#requestReason").value = "";
-    ["#domainGroup", "#domainClass", "#dataType", "#length", "#precision", "#domainDef", "#storeFormat", "#viewFormat", "#codeType", "#codeTable", "#requestReason", "#saveDomain"]
+    /* 2026-11-29 01:02 관리유형 radio, 기본값 공통 */
+    document.querySelectorAll('[name="codeType"]').forEach((radio) => {
+      radio.checked = radio.value === (item ? item.codeType : "공통");
+      radio.disabled = locked;
+    });
+    ["#domainGroup", "#domainClass", "#dataType", "#length", "#precision", "#domainDef", "#requestReason", "#saveDomain"]
       .forEach((s) => { $(s).disabled = locked; });
     $("#codeRows").replaceChildren();
     (item ? item.codes : []).forEach(addCodeRow);
     $("#codeHint").textContent = item ? "추가와 코드명·사용여부 변경은 신청 없이 바로 반영합니다. 코드값은 수정·삭제하지 않습니다." : "없어도 진행할 수 있습니다.";
-    $("#saveCodes").hidden = !item;
+    /* 2026-11-29 01:14 사용 중인 코드 도메인은 유효값만 바로 저장 */
+    const codeOnly = locked && item.group === "코드";
+    $("#saveDomain").disabled = locked && !codeOnly;
+    $("#saveDomain").textContent = codeOnly ? "저장" : saveLabel();
     /* 2026-11-29 00:12 사용처가 없는 도메인만 폐기 */
     $("#retireDomain").hidden = !item || locked;
     showMessage("");
@@ -196,18 +212,21 @@
   $("#newDomain").addEventListener("click", () => openDomain(null));
   $("#addCode").addEventListener("click", () => addCodeRow(null));
 
-  $("#saveCodes").addEventListener("click", () => {
-    if (!confirm("유효값을 저장할까요? 승인 없이 바로 반영합니다.")) return;
-    alert("[시안] 유효값을 바로 반영하고 변경 이력을 남깁니다.");
-  });
-
   $("#saveDomain").addEventListener("click", () => {
+    /* 2026-11-29 01:14 유효값은 승인 없이 바로 반영 */
+    if (current && usageOf(current).length) {
+      if (!confirm("저장할까요? 유효값은 승인 없이 바로 반영합니다.")) return;
+      alert("[시안] 유효값을 바로 반영하고 변경 이력을 남깁니다.");
+      $("#domainDialog").close();
+      return;
+    }
     const name = $("#domainName").value.trim();
     if (!name) return showMessage("도메인명을 입력하세요.");
     if (!current && isDuplicate(name)) return showMessage("이미 등록된 도메인입니다.");
     if (isUser() && !$("#requestReason").value.trim()) return showMessage("신청사유를 입력하세요.");
     showMessage("");
-    if (!confirm(`${saveLabel()}할까요?`)) return;
+    const codeNotice = isUser() && current && current.group === "코드" ? " 유효값 변경은 승인 없이 바로 반영합니다." : "";
+    if (!confirm(`${saveLabel()}할까요?${codeNotice}`)) return;
     alert(isUser() ? "[시안] 승인 요청을 보냅니다." : "[시안] 바로 저장합니다.");
     $("#domainDialog").close();
   });

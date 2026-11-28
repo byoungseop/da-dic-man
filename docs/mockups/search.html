@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<!-- 2026-11-29 01:36 통합검색(SC-20) 시안 추가 -->
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>DA-DIC 통합검색 (시안)</title>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body data-role="USER">
+  <header>
+    <strong>DA-DIC</strong>
+    <label>작업 회사<select><option>샘플회사</option><option>협력회사</option></select></label>
+    <label>롤(시안용)<select id="role"><option>USER</option><option>APPROVER</option><option>ADMIN</option></select></label>
+    <a href="profile.html">홍길동 ▾</a>
+  </header>
+  <div class="shell">
+    <nav>
+      <h4>메인</h4><a href="portal.html">포털</a>
+      <h4>사전</h4><a class="on" href="search.html">통합검색</a><a href="word.html">단어</a><a href="domain.html">도메인</a><a href="term.html">용어</a>
+      <h4>테이블</h4><a href="table-list.html">테이블 관리</a><a class="a-only" href="drafts.html">임시저장 관리</a>
+      <h4>권고</h4><a href="advice.html">권고 관리</a>
+      <h4>결재</h4><a href="my-requests.html">내 신청</a><a class="a-only" href="approvals.html">내 승인</a>
+      <h4 class="a-only">시스템</h4><a class="a-only" href="users.html">사용자 관리</a><a class="a-only" href="companies.html">회사 관리</a>
+    </nav>
+    <main>
+      <h1>통합검색<small>SC-20</small></h1>
+      <div class="card"><form id="searchForm" class="row"><input id="keyword" placeholder="단어, 도메인, 용어의 이름" style="flex:1"><button class="primary">검색</button></form></div>
+      <div class="card">
+        <div class="row"><h2 style="margin:0">단어</h2><span id="wordCount" class="hint"></span></div>
+        <div class="scroll"><table><thead><tr><th>한글명</th><th>영문약어</th><th>영문정식명</th><th></th></tr></thead><tbody id="word"></tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="row"><h2 style="margin:0">도메인</h2><span id="domainCount" class="hint"></span></div>
+        <div class="scroll"><table><thead><tr><th>도메인명</th><th>그룹</th><th>데이터 형식</th><th></th></tr></thead><tbody id="domain"></tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="row"><h2 style="margin:0">용어</h2><span id="termCount" class="hint"></span></div>
+        <div class="scroll"><table><thead><tr><th>용어명</th><th>영문명</th><th>상태</th><th></th></tr></thead><tbody id="term"></tbody></table></div>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="usageDialog">
+    <div>
+      <h2>사용처 <span id="usageName" class="hint"></span></h2>
+      <div class="scroll vscroll-popup"><table><thead><tr id="usageHead"></tr></thead><tbody id="usageRows"></tbody></table></div>
+    </div>
+    <footer><button data-close>닫기</button></footer>
+  </dialog>
+
+  <script src="js/common.js"></script>
+  <script src="js/search.js"></script>
+</body>
+</html>

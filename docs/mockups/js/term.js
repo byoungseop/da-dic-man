@@ -17,6 +17,12 @@
   };
   /* 2026-11-28 23:10 도메인의 데이터 형식 표시용 */
   const domainFormats = { 명_vc128: "VARCHAR(128)", 일자_dt: "DATE", 금액_n15: "NUMERIC(15)", 결재상태코드: "VARCHAR(1)", 번호_vc20: "VARCHAR(20)" };
+  /* 2026-11-29 00:43 분류어 목록과 마지막 단어 점검 */
+  const classWords = ["번호", "일자", "명", "코드", "금액"];
+  const endsWithGeneral = (parts) => {
+    const last = parts[parts.length - 1];
+    return Boolean(words[last]) && !classWords.includes(last);
+  };
   let uploadData = [];
   let current = null;
   /* 2026-11-28 21:02 목록 페이지 이동 */
@@ -42,7 +48,7 @@
   };
 
   const wordParts = () => $("#wordInput").value.trim().split(/\s+/).filter(Boolean);
-  const composition = (parts) => parts.map((p) => `${p}(${words[p] || "미등록 단어: 함께 신청"})`).join(" + ") || "-";
+  const composition = (parts) => parts.map((p) => `${p}(${words[p] || "미등록 단어"})`).join(" + ") || "-";
   const english = (parts) => parts.map((p) => words[p] || "?").join("_");
 
   const updateName = () => {
@@ -50,6 +56,10 @@
     $("#termName").value = parts.join("");
     $("#termWords").textContent = composition(parts);
     $("#termEng").value = english(parts);
+    /* 2026-11-29 00:43 입력 중 안내 */
+    $("#notClass").hidden = !endsWithGeneral(parts);
+    /* 2026-11-29 01:14 미등록 단어 안내 */
+    $("#missingWord").hidden = parts.every((p) => words[p]);
   };
 
   const showCheck = (results) => {
@@ -69,6 +79,8 @@
       [parts.every((p) => words[p]), "구성 단어 등록·사용 가능"],
       [english(parts) === current.eng, "영문명이 단어 약어 조합과 일치"],
       [true, "금칙어 없음"],
+      /* 2026-11-29 00:43 마지막 단어 점검 */
+      [!endsWithGeneral(parts), "마지막 단어가 분류어"],
       [Boolean(domain), domain ? `도메인 ${domain} 사용 가능` : "도메인이 없음"],
     ]);
   };
@@ -105,6 +117,8 @@
     $("#requestReason").value = "";
     $("#requestReasonMissing").hidden = true;
     $("#withDomain").checked = false;
+    /* 2026-11-29 01:02 관리유형 기본값 공통 */
+    document.querySelector('[name="codeType"][value="공통"]').checked = true;
     $("#codeRows").replaceChildren();
     updateName();
     if (term) {
@@ -161,6 +175,8 @@
     if (!item.name) return "용어명이 없습니다";
     /* 2026-11-28 23:37 폐기한 용어는 중복 검사에서 제외 */
     if (terms.some((t) => t.name === item.name && t.state !== "폐기")) return "이미 등록된 용어";
+    /* 2026-11-29 00:43 마지막 단어 점검 */
+    if (!classWords.some((w) => item.name.endsWith(w))) return "마지막 단어가 분류어가 아닙니다";
     if (!item.domain) return "도메인이 없습니다";
     return "";
   };
@@ -201,6 +217,18 @@
   $("#domainGroup").addEventListener("change", () => { updateClasses(); updateDomain(); });
   $("#domainGroup").replaceChildren(...Object.keys(domainClasses).map((name) => new Option(name)));
   updateClasses();
+  /* 2026-11-29 00:54 데이터타입에 필요 없는 길이·정밀도는 비활성화하고 값 삭제 */
+  const updateType = () => {
+    const type = $("#dataType").value;
+    const unused = { "#length": ["DATE", "TIMESTAMP"].includes(type), "#precision": ["DATE", "TIMESTAMP", "VARCHAR", "CHAR"].includes(type) };
+    Object.entries(unused).forEach(([selector, off]) => {
+      if (off) $(selector).value = "";
+      $(selector).disabled = off;
+    });
+  };
+  $("#dataType").addEventListener("change", updateType);
+  updateType();
+
   $("#addCode").addEventListener("click", () => {
     const row = $("#codeRows").insertRow();
     cell(row, document.createElement("input"));
@@ -226,6 +254,10 @@
     render();
   });
   $("#saveTerm").addEventListener("click", () => {
+    /* 2026-11-29 00:43 새 용어는 마지막 단어가 분류어여야 저장·신청 */
+    if (!current && endsWithGeneral(wordParts())) return;
+    /* 2026-11-29 01:14 미등록 단어가 있으면 저장·신청 불가 */
+    if (!current && !wordParts().every((p) => words[p])) return;
     /* 2026-11-28 23:46 신청이면 신청사유 필수 */
     const missing = document.body.dataset.role === "USER" && !$("#requestReason").value.trim();
     $("#requestReasonMissing").hidden = !missing;
@@ -236,7 +268,7 @@
     $("#termDialog").close();
   });
   $("#checkUpload").addEventListener("click", () => {
-    uploadData = [{ name: "반품사유코드", domain: "반품사유코드" }, { name: "주문번호", domain: "번호_vc20" }, { name: "반품일자", domain: "" }];
+    uploadData = [{ name: "반품사유코드", domain: "반품사유코드" }, { name: "주문번호", domain: "번호_vc20" }, { name: "반품일자", domain: "" }, { name: "주문반품", domain: "번호_vc20" }];
     $("#uploadResult").hidden = false;
     check();
   });

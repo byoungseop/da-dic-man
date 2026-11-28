@@ -1,7 +1,9 @@
 /* 2026-11-29 00:03 단어 목록·상세 시안 추가 */
 (() => {
   const $ = (selector) => document.querySelector(selector);
-  const word = (name, abbr, full, extra = {}) => ({ name, abbr, full, def: "", banned: "", priority: 1, state: "사용", ...extra });
+  /* 2026-11-29 00:43 단어구분 추가 */
+  const word = (name, abbr, full, extra = {}) => ({ name, abbr, full, def: "", banned: "", priority: 1, state: "사용", general: true, classword: ["번호", "일자", "명", "코드", "금액"].includes(name), ...extra });
+  const kindText = (w) => [w.general && "일반어", w.classword && "분류어"].filter(Boolean).join(", ");
   const words = [
     word("주문", "ORD", "Order"),
     word("번호", "NO", "Number"),
@@ -101,9 +103,12 @@
     $("#wordDef").value = item ? item.def : "";
     $("#wordBanned").value = item ? item.banned : "";
     $("#requestReason").value = "";
-    ["#wordAbbr", "#wordFull", "#wordDef", "#wordBanned", "#requestReason", "#saveWord"].forEach((s) => { $(s).disabled = locked; });
-    /* 2026-11-29 00:11 등록된 단어에서만 우선순위 저장 */
-    $("#savePriority").hidden = !item;
+    /* 2026-11-29 00:43 새 단어의 기본값은 일반어. 사용 중이어도 APPROVER는 단어구분 변경 */
+    $("#kindGeneral").checked = item ? item.general : true;
+    $("#kindClass").checked = item ? item.classword : false;
+    ["#kindGeneral", "#kindClass"].forEach((s) => { $(s).disabled = locked && isUser(); });
+    /* 2026-11-29 00:56 사용 중이면 한글명·영문약어만 잠금 */
+    $("#wordAbbr").disabled = locked;
     /* 2026-11-29 00:12 사용처가 없는 단어만 폐기 */
     $("#retireWord").hidden = !item || locked;
     showMessage("");
@@ -114,7 +119,9 @@
   const render = () => {
     const name = $("#searchName").value.trim().toUpperCase();
     /* 2026-11-29 00:12 단어·도메인 "사용 불가" 제거, 미사용일 때만 폐기 */
-    const found = words.filter((w) => w.state !== "폐기" && (w.name.includes(name) || w.abbr.includes(name)));
+    /* 2026-11-29 00:52 영문정식명 조회 조건 */
+    const full = $("#searchFull").value.trim().toUpperCase();
+    const found = words.filter((w) => w.state !== "폐기" && (w.name.includes(name) || w.abbr.includes(name)) && w.full.toUpperCase().includes(full));
     $("#count").textContent = `${found.length}건`;
     $("#wordRows").replaceChildren();
     const pages = Math.max(1, Math.ceil(found.length / pageSize));
@@ -128,10 +135,10 @@
       link.href = "#";
       link.textContent = item.name;
       link.addEventListener("click", (event) => { event.preventDefault(); openWord(item); });
-      [link, item.abbr, item.full, String(item.priority)].forEach((v) => cell(row, v));
+      [link, item.abbr, item.full, kindText(item), String(item.priority)].forEach((v) => cell(row, v));
       cell(row, button(`${usageOf(item).length}건`, () => showUsage(item)));
     });
-    if (!found.length) cell($("#wordRows").insertRow(), "조회 결과가 없습니다.").colSpan = 5;
+    if (!found.length) cell($("#wordRows").insertRow(), "조회 결과가 없습니다.").colSpan = 6;
   };
 
   const isDuplicate = (name) => words.some((w) => w.name === name && w.state !== "폐기");
@@ -140,6 +147,9 @@
     if (!item.name) return "한글명이 없습니다";
     if (!item.abbr) return "영문약어가 없습니다";
     if (isDuplicate(item.name)) return "이미 등록된 단어";
+    /* 2026-11-29 00:43 단어구분 점검 */
+    const kinds = item.kind.split(",").map((k) => k.trim());
+    if (!kinds.every((k) => ["일반어", "분류어"].includes(k))) return "단어구분은 일반어, 분류어만 가능";
     return "";
   };
 
@@ -151,7 +161,7 @@
     uploadData.filter((item) => !$("#errorOnly").checked || item.error).forEach((item) => {
       const row = $("#uploadRows").insertRow();
       cell(row, badge(item.error ? "오류" : "정상", item.error ? "bad" : "ok"));
-      ["name", "abbr", "full"].forEach((key) => {
+      ["name", "abbr", "full", "kind"].forEach((key) => {
         const input = document.createElement("input");
         input.value = item[key];
         input.addEventListener("input", () => { item[key] = input.value.trim(); $("#saveUpload").disabled = true; });
@@ -177,22 +187,24 @@
     const name = $("#wordName").value.trim();
     if (!name || !$("#wordAbbr").value.trim()) return showMessage("한글명과 영문약어를 입력하세요.");
     if (!current && isDuplicate(name)) return showMessage("이미 등록된 단어입니다.");
+    /* 2026-11-29 00:43 단어구분은 하나 이상 */
+    if (!$("#kindGeneral").checked && !$("#kindClass").checked) return showMessage("단어구분을 하나 이상 선택하세요.");
     if (isUser() && !$("#requestReason").value.trim()) return showMessage("신청사유를 입력하세요.");
     showMessage("");
     if (!confirm(`${saveLabel()}할까요?`)) return;
     alert(isUser() ? "[시안] 승인 요청을 보냅니다." : "[시안] 바로 저장합니다.");
     $("#wordDialog").close();
+    /* 2026-11-29 00:52 단어구분 저장을 저장 버튼에 통합 */
+    if (!isUser() && current) {
+      /* 2026-11-29 00:56 우선순위도 저장 버튼에서 반영 */
+      $("#synonymRows").querySelectorAll("input").forEach((input) => {
+        words.find((w) => w.name === input.dataset.name && w.state !== "폐기").priority = Number(input.value) || 1;
+      });
+      Object.assign(current, { full: $("#wordFull").value.trim(), def: $("#wordDef").value.trim(), banned: $("#wordBanned").value.trim(), general: $("#kindGeneral").checked, classword: $("#kindClass").checked });
+      render();
+    }
   });
 
-  /* 2026-11-29 00:11 우선순위만 따로 저장 */
-  $("#savePriority").addEventListener("click", () => {
-    if (!confirm("우선순위를 저장할까요?")) return;
-    $("#synonymRows").querySelectorAll("input").forEach((input) => {
-      words.find((w) => w.name === input.dataset.name && w.state !== "폐기").priority = Number(input.value) || 1;
-    });
-    renderSynonyms();
-    render();
-  });
   $("#retireWord").addEventListener("click", () => {
     $("#reasonTitle").textContent = "단어 폐기";
     $("#reasonText").textContent = `"${current.name}" 단어를 폐기할까요? 되돌릴 수 없습니다.`;
@@ -210,7 +222,7 @@
   });
 
   $("#checkUpload").addEventListener("click", () => {
-    uploadData = [{ name: "담당자", abbr: "CHRGR", full: "Charger" }, { name: "주문", abbr: "ORD", full: "Order" }, { name: "배송", abbr: "", full: "Delivery" }];
+    uploadData = [{ name: "담당자", abbr: "CHRGR", full: "Charger", kind: "일반어" }, { name: "주문", abbr: "ORD", full: "Order", kind: "일반어" }, { name: "배송", abbr: "", full: "Delivery", kind: "일반어" }];
     $("#uploadResult").hidden = false;
     check();
   });

@@ -137,9 +137,9 @@
     renderColumns();
     table.advice.forEach(([kind, date, text, state]) => {
       const link = document.createElement("a");
-      link.href = "#";
+      /* 2026-11-29 01:36 권고 화면으로 연결 */
+      link.href = "advice.html";
       link.textContent = text;
-      link.dataset.notice = "권고 상세 팝업(SC-51)";
       addRow($("#adviceRows"), [kind, date, link, badge(state, state === "미확인" ? "bad" : "warn")]);
     });
     if (!table.advice.length) emptyRow($("#adviceRows"), "권고가 없습니다.", 4);
