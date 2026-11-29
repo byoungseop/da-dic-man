@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<!-- 2026-11-29 01:36 프로필(SC-03)·비밀번호 변경(SC-04) 시안 추가 -->
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>DA-DIC 프로필 (시안)</title>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body data-role="USER">
+  <header>
+    <strong>DA-DIC</strong>
+    <label>작업 회사<select><option>샘플회사</option><option>협력회사</option></select></label>
+    <label>롤(시안용)<select id="role"><option>USER</option><option>APPROVER</option><option>ADMIN</option></select></label>
+    <a href="profile.html">홍길동 ▾</a>
+  </header>
+  <div class="shell">
+    <nav>
+      <h4>메인</h4><a href="portal.html">포털</a>
+      <h4>사전</h4><a href="search.html">통합검색</a><a href="word.html">단어</a><a href="domain.html">도메인</a><a href="term.html">용어</a>
+      <h4>테이블</h4><a href="table-list.html">테이블 관리</a><a class="a-only" href="drafts.html">임시저장 관리</a>
+      <h4>권고</h4><a href="advice.html">권고 관리</a>
+      <h4>결재</h4><a href="my-requests.html">내 신청</a><a class="a-only" href="approvals.html">내 승인</a>
+      <h4 class="a-only">시스템</h4><a class="a-only" href="users.html">사용자 관리</a><a class="a-only" href="companies.html">회사 관리</a>
+    </nav>
+    <main>
+      <h1>프로필<small>SC-03</small></h1>
+      <div class="msg" id="forcedNotice" hidden>초기화한 비밀번호로 로그인했습니다. 비밀번호를 변경해야 합니다.</div>
+      <!-- 2026-11-29 17:20 유효한 소속이 없을 때 안내 -->
+      <div class="msg" id="expiredNotice" hidden>유효 기간 내 소속이 없어 프로필만 사용할 수 있습니다. 기간 연장을 신청하세요.</div>
+      <div class="card">
+        <div class="form"><span>이름</span><div>홍길동</div><span>아이디</span><div>hong</div></div>
+        <div class="row" style="margin-top:8px"><button id="changePassword">비밀번호 변경</button><a class="right" href="login.html"><button>로그아웃</button></a></div>
+      </div>
+      <div class="card">
+        <div class="row"><h2 style="margin:0">소속</h2><button class="primary right" id="addCompany">회사 추가 신청</button></div>
+        <div class="scroll"><table>
+          <thead><tr><th>회사</th><th>롤</th><th>시작일</th><th>종료일</th><th>상태</th><th></th></tr></thead>
+          <tbody>
+            <tr><td>샘플회사</td><td>USER</td><td>2026-06-01</td><td>2026-12-31</td><td><span class="badge ok">사용</span></td><td><button data-extend="샘플회사">기간 연장 신청</button></td></tr>
+            <!-- 2026-11-29 17:20 선택할 수 있는 회사는 기간 내, 만료 예시는 다른 회사로 -->
+            <tr><td>협력회사</td><td>USER</td><td>2026-03-01</td><td>2027-02-28</td><td><span class="badge ok">사용</span></td><td><button data-extend="협력회사">기간 연장 신청</button></td></tr>
+            <tr><td>과거회사</td><td>USER</td><td>2025-01-01</td><td>2026-10-31</td><td><span class="badge bad">기간 만료</span></td><td><button data-extend="과거회사">기간 연장 신청</button></td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="passwordDialog">
+    <div>
+      <h2>비밀번호 변경</h2>
+      <div class="form">
+        <span>현재 비밀번호</span><input type="password" id="currentPassword" autocomplete="off">
+        <span>새 비밀번호</span><input type="password" id="nextPassword" autocomplete="off">
+        <!-- 2026-11-29 01:44 비밀번호 규칙 안내 -->
+        <span></span><div class="hint">영문자로 시작하고 숫자와 특수문자를 1자 이상 포함</div>
+        <span>새 비밀번호 확인</span><input type="password" id="nextPasswordConfirm" autocomplete="off">
+      </div>
+      <div id="passwordMessage" class="msg" hidden style="margin-top:8px"></div>
+    </div>
+    <footer><button data-close id="passwordClose">닫기</button><button class="primary" id="savePassword">변경</button></footer>
+  </dialog>
+
+  <dialog id="extendDialog">
+    <div>
+      <h2>기간 연장 신청 <span id="extendCompany" class="hint"></span></h2>
+      <div class="form"><span>연장 종료일</span><input type="date" id="extendEnd"></div>
+      <div id="extendMessage" class="msg" hidden style="margin-top:8px"></div>
+    </div>
+    <footer><button data-close>닫기</button><button class="primary" id="saveExtend">신청</button></footer>
+  </dialog>
+
+  <dialog id="joinDialog">
+    <div>
+      <h2>회사 추가 신청</h2>
+      <div class="form">
+        <!-- 2026-11-29 18:07 본사도 USER·APPROVER 가입·추가 가능 -->
+        <span>회사</span><select><option>협력회사2</option><option>본사</option></select>
+        <span>요청 롤</span><select><option>USER</option><option>APPROVER</option></select>
+        <span>유효 기간</span><div class="row" style="margin:0"><input type="date" id="joinStart">~<input type="date" id="joinEnd"></div>
+      </div>
+      <div id="joinMessage" class="msg" hidden style="margin-top:8px"></div>
+    </div>
+    <footer><button data-close>닫기</button><button class="primary" id="saveJoin">신청</button></footer>
+  </dialog>
+
+  <script src="js/common.js"></script>
+  <script src="js/account.js"></script>
+</body>
+</html>

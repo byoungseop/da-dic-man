@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<!-- 2026-11-29 01:36 사용자 목록·상세(SC-70·71) 시안 추가 -->
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>DA-DIC 사용자 관리 (시안)</title>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body data-role="USER">
+  <header>
+    <strong>DA-DIC</strong>
+    <label>작업 회사<select><option>샘플회사</option><option>협력회사</option></select></label>
+    <label>롤(시안용)<select id="role"><option>USER</option><option>APPROVER</option><option>ADMIN</option></select></label>
+    <a href="profile.html">홍길동 ▾</a>
+  </header>
+  <div class="shell">
+    <nav>
+      <h4>메인</h4><a href="portal.html">포털</a>
+      <h4>사전</h4><a href="search.html">통합검색</a><a href="word.html">단어</a><a href="domain.html">도메인</a><a href="term.html">용어</a>
+      <h4>테이블</h4><a href="table-list.html">테이블 관리</a><a class="a-only" href="drafts.html">임시저장 관리</a>
+      <h4>권고</h4><a href="advice.html">권고 관리</a>
+      <h4>결재</h4><a href="my-requests.html">내 신청</a><a class="a-only" href="approvals.html">내 승인</a>
+      <h4 class="a-only">시스템</h4><a class="a-only on" href="users.html">사용자 관리</a><a class="a-only" href="companies.html">회사 관리</a>
+    </nav>
+    <main>
+      <h1>사용자 관리<small>SC-70</small></h1>
+      <div class="msg u-only">APPROVER 이상만 사용하는 화면입니다. 위에서 롤을 바꿔 확인하세요.</div>
+      <div class="a-only">
+        <!-- 2026-11-29 09:28 소속회사·롤·미접속 조회 조건 추가 -->
+        <div class="card">
+          <div class="row">
+            <label>이름·아이디<input id="searchName"></label>
+            <label>소속회사<select id="searchCompany"></select></label>
+            <label>롤<select id="searchRole"></select></label>
+          </div>
+          <div class="row">
+            <!-- 2026-11-29 12:50 장기 미접속자만 조회 체크박스 추가, 체크해야 기준일 사용 -->
+            <label><input type="checkbox" id="onlyIdle">장기 미접속자만 조회</label>
+            <label><input type="date" id="searchSince" disabled>이후 미접속</label>
+            <button data-period="week" disabled>1주일</button><button data-period="1" disabled>1달</button><button data-period="2" disabled>2달</button>
+            <button class="primary right" id="search">조회</button>
+          </div>
+          <div class="hint">APPROVER는 같은 회사의 USER만 봅니다. 로그인한 적이 없는 사용자는 미접속에 포함합니다.</div>
+        </div>
+        <div class="card">
+          <!-- 2026-11-29 17:20 사용자 추가 버튼(ADMIN) -->
+          <div class="row"><span id="count" class="hint"></span><button class="primary right m-only" id="newUser">사용자 추가</button></div>
+          <div class="scroll"><table><thead><tr><th>이름</th><th>아이디</th><th>소속(롤)</th><th>종료일</th><th>마지막 로그인 일시</th><th>상태</th></tr></thead><tbody id="userRows"></tbody></table></div>
+          <!-- 2026-11-29 17:35 페이지당 건수 선택(기본 20) -->
+          <div class="row" style="justify-content:center;margin-top:8px"><label><select id="pageSize"><option>20</option><option>50</option><option>100</option><option>200</option><option>500</option></select>건씩</label><button id="prevPage">이전</button><span id="pageInfo"></span><button id="nextPage">다음</button></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="userDialog">
+    <div>
+      <h2 id="userName"></h2>
+      <div class="scroll vscroll-popup"><table><thead><tr><th>회사</th><th>롤</th><th>시작일</th><th>종료일</th><th></th><th></th></tr></thead><tbody id="memberRows"></tbody></table></div>
+    </div>
+    <footer><button class="m-only" id="reset" style="margin-right:auto">비밀번호 초기화</button><button class="m-only" id="unlock">잠금 해제</button><button data-close>닫기</button></footer>
+  </dialog>
+
+  <!-- 2026-11-29 17:20 ADMIN의 사용자 추가 팝업. ADMIN이면 "본사" 소속으로 생성 -->
+  <dialog id="addDialog">
+    <div>
+      <h2>사용자 추가</h2>
+      <div class="form">
+        <span>이름 *</span><input id="addName" autocomplete="off">
+        <span>아이디 *</span><input id="addId" autocomplete="off">
+        <span>초기 비밀번호 *</span><input type="password" id="addPassword" autocomplete="new-password">
+        <span></span><div class="hint">영문자로 시작하고 숫자와 특수문자를 1자 이상 포함. 첫 로그인 때 변경해야 합니다.</div>
+        <!-- 2026-11-29 18:22 초기 비밀번호 확인 입력 -->
+        <span>비밀번호 확인 *</span><input type="password" id="addPassword2" autocomplete="new-password">
+        <span>ADMIN 여부</span><label><input type="checkbox" id="addAdmin">ADMIN ("본사" 소속, 9999-12-31까지)</label>
+      </div>
+      <div class="form" id="addMember" style="margin-top:8px">
+        <!-- 2026-11-29 18:07 본사도 USER·APPROVER 가입·추가 가능 -->
+        <span>회사 *</span><select id="addCompany"><option>샘플회사</option><option>협력회사</option><option>협력회사2</option><option>본사</option></select>
+        <span>롤 *</span><select id="addRole"><option>USER</option><option>APPROVER</option></select>
+        <span>유효 기간 *</span><div class="row" style="margin:0"><input type="date" id="addStart">~<input type="date" id="addEnd"></div>
+      </div>
+      <div id="addMessage" class="msg" hidden style="margin-top:8px"></div>
+    </div>
+    <footer><button data-close>닫기</button><button class="primary" id="saveUser">저장</button></footer>
+  </dialog>
+
+  <!-- 2026-11-29 01:44 초기화 결과 팝업: 임시 비밀번호를 한 번만 표시 -->
+  <dialog id="tempDialog">
+    <div>
+      <h2>비밀번호 초기화 완료</h2>
+      <div class="form">
+        <span>사용자</span><div id="tempUser"></div>
+        <span>임시 비밀번호</span><input id="tempPassword" readonly>
+      </div>
+      <div class="msg" style="margin-top:8px">닫으면 다시 볼 수 없습니다. 별도 수단으로 사용자에게 전달하세요. 시스템은 전달하지 않습니다.</div>
+    </div>
+    <footer><button data-close>닫기</button></footer>
+  </dialog>
+
+  <script src="js/common.js"></script>
+  <script src="js/users.js"></script>
+</body>
+</html>

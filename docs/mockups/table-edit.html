@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>DA-DIC 테이블 편집 (시안)</title>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body data-role="USER">
+  <header>
+    <strong>DA-DIC</strong>
+    <label>작업 회사<select><option>샘플회사</option><option>협력회사</option></select></label>
+    <label>롤(시안용)<select id="role"><option>USER</option><option>APPROVER</option><option>ADMIN</option></select></label>
+    <a href="profile.html">홍길동 ▾</a>
+  </header>
+  <div class="shell">
+    <!-- 2026-11-29 01:36 남은 화면 시안으로 메뉴 연결 -->
+    <nav>
+      <h4>메인</h4><a href="portal.html">포털</a>
+      <!-- 2026-11-29 00:03 단어·도메인 메뉴를 시안으로 연결 -->
+      <h4>사전</h4><a href="search.html">통합검색</a><a href="word.html">단어</a><a href="domain.html">도메인</a><a href="term.html">용어</a>
+      <!-- 2026-11-28 20:57 테이블 관리 메뉴를 목록 시안으로 연결 -->
+      <h4>테이블</h4><a class="on" href="table-list.html">테이블 관리</a><a class="a-only" href="drafts.html">임시저장 관리</a>
+      <h4>권고</h4><a href="advice.html">권고 관리</a>
+      <h4>결재</h4><a href="my-requests.html">내 신청</a><a class="a-only" href="approvals.html">내 승인</a>
+      <!-- 2026-11-29 01:32 표준 이행 메뉴 제외, 대상 시스템은 회사 관리에 통합 -->
+      <h4 class="a-only">시스템</h4><a class="a-only" href="users.html">사용자 관리</a><a class="a-only" href="companies.html">회사 관리</a>
+    </nav>
+    <main>
+      <h1>테이블 편집<small>SC-42</small></h1>
+      <div class="row">
+        <label>시안 상황<select id="mode"><option value="new">신규 테이블</option><option value="edit">등록 테이블 수정</option></select></label>
+        <span id="state" class="badge"></span>
+        <!-- 2026-11-29 01:36 업로드 시안으로 연결 -->
+        <a class="right" id="toUpload" href="table-list.html?upload=1"><button>엑셀 업로드</button></a>
+      </div>
+      <div id="message" class="msg" hidden></div>
+      <div class="card">
+        <div class="row">
+          <label>대상 시스템<select id="system"><option>상생협업포털</option></select></label>
+          <label>테이블명<input id="tableName" placeholder="논리명"></label>
+          <label>영문 테이블명<input id="tableEng" placeholder="물리명"></label>
+        </div>
+        <!-- 2026-11-29 09:00 정의를 여러 줄 입력으로 변경 -->
+        <div class="row"><label style="flex:1">정의<textarea id="tableDef" rows="3" style="flex:1"></textarea></label></div>
+        <div class="hint">"배송"은 등록된 테이블, "반품"은 다른 사용자의 임시저장본이 있는 이름입니다. 영문 테이블명 TB_ORD, TB_DLV 등은 이미 사용 중입니다.</div>
+      </div>
+      <div class="card">
+        <div class="row">
+          <h2 style="margin:0">컬럼</h2>
+          <button class="right" id="addColumn">컬럼 추가</button>
+          <button class="primary" id="check">표준 점검</button>
+          <button data-open="requestDialog">표준 <span data-save-label>신청</span></button>
+        </div>
+        <!-- 2026-11-28 23:54 세로 스크롤과 열 제목 고정 -->
+        <div class="scroll vscroll">
+          <table class="columns">
+            <thead><tr><th style="width:14%">논리명</th><th style="width:44px"></th><th style="width:14%">영문명</th><th style="width:11%">도메인</th><th style="width:44px"></th><th style="width:12%">타입(길이)</th><th style="width:30px">PK</th><th style="width:30px">NN</th><th style="width:8%">기본값</th><th>설명</th><th style="width:96px">비표준내용</th><th style="width:56px"></th></tr></thead>
+            <tbody id="columns"></tbody>
+          </table>
+        </div>
+        <div class="hint">논리명을 입력하고 "표준 점검"을 누르면 일치하는 용어의 값을 채우고 고정합니다. 시안의 용어: 주문번호, 주문일자, 고객명, 결재상태코드, 주문금액(사용 불가 예시)</div>
+      </div>
+      <div class="row">
+        <button class="danger" id="remove">삭제</button>
+        <!-- 2026-11-28 20:57 목록 버튼을 목록 시안으로 연결 -->
+        <!-- 2026-11-29 09:00 팝업에서는 목록 버튼 대신 팝업의 닫기 사용 -->
+        <a class="right to-list" href="table-list.html"><button>목록</button></a>
+        <button id="draft">임시저장</button>
+        <button class="primary" id="register">등록</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- 2026-11-29 09:09 검색 팝업은 닫기 확인에서 제외 -->
+  <dialog id="searchDialog" data-no-confirm>
+    <div>
+      <h2>용어 검색</h2>
+      <div class="row"><input id="keyword" placeholder="용어명 일부"></div>
+      <!-- 2026-11-28 23:54 세로 스크롤과 열 제목 고정 -->
+      <div class="scroll vscroll-popup"><table>
+        <thead><tr><th>용어명</th><th>영문명</th><th>도메인</th><th>타입</th><th></th></tr></thead>
+        <tbody id="searchRows"></tbody>
+      </table></div>
+    </div>
+    <footer>
+      <button data-open="requestDialog">맞는 용어가 없으면 표준 <span data-save-label>신청</span></button>
+      <button data-close>닫기</button>
+    </footer>
+  </dialog>
+
+  <!-- 2026-11-29 01:23 도메인 검색 팝업 추가 -->
+  <dialog id="domainSearchDialog" data-no-confirm>
+    <div>
+      <h2>도메인 검색</h2>
+      <div class="row"><input id="domainKeyword" placeholder="도메인명 일부"></div>
+      <div class="scroll vscroll-popup"><table>
+        <thead><tr><th>도메인명</th><th>데이터 형식</th><th></th></tr></thead>
+        <tbody id="domainRows"></tbody>
+      </table></div>
+    </div>
+    <footer><button data-close>닫기</button></footer>
+  </dialog>
+
+  <dialog id="requestDialog">
+    <div>
+      <h2>표준 <span data-save-label>신청</span></h2>
+      <div class="hint">입력하던 컬럼 내용은 유지됩니다.</div>
+      <!-- 2026-11-28 23:10 용어 영문명 추가, 새 단어 입력 제거, 도메인 형식 표시와 "도메인 함께 신청" 추가 -->
+      <div class="form" style="margin-top:8px">
+        <span>용어명</span><input id="reqName" placeholder="단어를 띄어 입력 (예: 반품 사유 코드)">
+        <span>용어 영문명</span><input id="reqEng" readonly>
+        <!-- 2026-11-28 23:54 용어 등록과 같게 여러 줄 입력 -->
+        <span>정의</span><textarea id="reqDef" rows="2"></textarea>
+        <span>도메인</span>
+        <div>
+          <select id="domainSelect"><option value="">선택</option><option>명_vc128</option><option>일자_dt</option><option>금액_n15</option><option>결재상태코드</option></select>
+          <input id="domainFormat" readonly size="16">
+          <label><input type="checkbox" id="withDomain">도메인 함께 <span data-save-label>신청</span></label>
+        </div>
+      </div>
+      <div id="reqMissing" class="msg" hidden style="margin-top:8px">등록되지 않은 단어가 있습니다. 단어를 먼저 표준 등록하세요.</div>
+      <!-- 2026-11-29 00:43 마지막 단어가 일반어이면 안내 -->
+      <div id="reqNotClass" class="msg" hidden style="margin-top:8px">마지막 단어는 분류어여야 합니다.</div>
+      <div id="domainForm" class="card" hidden style="margin-top:12px">
+        <div class="hint">같은 코드·타입의 기존 도메인이 있는지 먼저 확인하세요.</div>
+        <div class="form" style="margin-top:8px">
+          <span>도메인그룹</span><div class="row" style="margin:0"><select id="domainGroup"></select><label>도메인분류<select id="domainClass"></select></label></div>
+          <!-- 2026-11-29 00:54 타입에 따른 길이·정밀도 제한용 id 추가 -->
+          <span>데이터타입</span><div class="row" style="margin:0"><select id="dataType"><option>VARCHAR</option><option>CHAR</option><option>NUMERIC</option><option>DATE</option><option>TIMESTAMP</option></select><label>길이<input id="length" size="6"></label><label>정밀도<input id="precision" size="6"></label></div>
+        </div>
+        <div id="codeBox" hidden style="margin-top:12px">
+          <div class="form">
+            <!-- 2026-11-29 01:02 관리유형을 공통·개별 radio로 변경하고 참조테이블 제거 -->
+            <span>관리유형</span>
+            <div class="row" style="margin:0">
+              <label><input type="radio" name="codeType" value="공통" checked>공통</label>
+              <label><input type="radio" name="codeType" value="개별">개별</label>
+              <span class="hint">공통: 공통코드 테이블, 개별: 별도 테이블에서 관리</span>
+            </div>
+          </div>
+          <div class="row" style="margin:8px 0 4px"><b>유효값</b><span class="hint">없어도 진행할 수 있습니다.</span><button class="right" id="addCode">행 추가</button></div>
+          <!-- 2026-11-28 23:54 세로 스크롤과 열 제목 고정 -->
+          <div class="scroll vscroll-popup"><table><thead><tr><th>코드</th><th>코드명</th><th></th></tr></thead><tbody id="codeRows"></tbody></table></div>
+        </div>
+      </div>
+      <!-- 2026-11-28 23:46 신청(USER)에 필수인 신청사유 추가 -->
+      <div class="form u-only" style="margin-top:12px">
+        <span class="u-only">신청사유 *</span><textarea id="reqReason" class="u-only" rows="2"></textarea>
+      </div>
+      <div id="reqReasonMissing" class="msg u-only" hidden style="margin-top:8px">신청사유를 입력하세요.</div>
+      <!-- 2026-11-29 17:15 도메인 필수·중복 점검 안내 -->
+      <div id="reqError" class="msg" hidden style="margin-top:8px"></div>
+    </div>
+    <footer>
+      <!-- 2026-11-28 23:45 확인창에서 취소하면 팝업을 유지하도록 동작을 스크립트로 이동 -->
+      <button data-close>닫기</button>
+      <button class="primary" id="reqSubmit" data-save-label disabled>신청</button>
+    </footer>
+  </dialog>
+
+  <script src="js/common.js"></script>
+  <script src="js/table-edit.js"></script>
+</body>
+</html>

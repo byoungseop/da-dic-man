@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<!-- 2026-11-29 00:03 도메인 목록(SC-23)·상세(SC-24) 시안 추가 -->
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>DA-DIC 도메인 관리 (시안)</title>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body data-role="USER">
+  <header>
+    <strong>DA-DIC</strong>
+    <label>작업 회사<select><option>샘플회사</option><option>협력회사</option></select></label>
+    <label>롤(시안용)<select id="role"><option>USER</option><option>APPROVER</option><option>ADMIN</option></select></label>
+    <a href="profile.html">홍길동 ▾</a>
+  </header>
+  <div class="shell">
+    <!-- 2026-11-29 01:36 남은 화면 시안으로 메뉴 연결 -->
+    <nav>
+      <h4>메인</h4><a href="portal.html">포털</a>
+      <h4>사전</h4><a href="search.html">통합검색</a><a href="word.html">단어</a><a class="on" href="domain.html">도메인</a><a href="term.html">용어</a>
+      <h4>테이블</h4><a href="table-list.html">테이블 관리</a><a class="a-only" href="drafts.html">임시저장 관리</a>
+      <h4>권고</h4><a href="advice.html">권고 관리</a>
+      <h4>결재</h4><a href="my-requests.html">내 신청</a><a class="a-only" href="approvals.html">내 승인</a>
+      <!-- 2026-11-29 01:32 표준 이행 메뉴 제외, 대상 시스템은 회사 관리에 통합 -->
+      <h4 class="a-only">시스템</h4><a class="a-only" href="users.html">사용자 관리</a><a class="a-only" href="companies.html">회사 관리</a>
+    </nav>
+    <main>
+      <h1>도메인<small>SC-23</small></h1>
+      <div class="card">
+        <div class="row">
+          <label>도메인명<input id="searchName"></label>
+          <label>그룹<select id="searchGroup"></select></label>
+          <label>분류<select id="searchClass"></select></label>
+          <!-- 2026-11-29 00:12 단어·도메인 "사용 불가" 제거, 미사용일 때만 폐기 -->
+          <button class="primary" id="search">조회</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row">
+          <span id="count" class="hint"></span>
+          <button class="primary right" id="newDomain">도메인 등록</button>
+          <button data-open="uploadDialog">엑셀 업로드</button>
+          <button data-notice="조회 결과를 엑셀로 내려받습니다.">엑셀 다운로드</button>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>도메인명</th><th>그룹</th><th>분류</th><th>데이터 형식</th><th>사용처</th></tr></thead>
+            <tbody id="domainRows"></tbody>
+          </table>
+        </div>
+        <!-- 2026-11-29 17:35 페이지당 건수 선택(기본 20) -->
+        <div class="row" style="justify-content:center;margin-top:8px"><label><select id="pageSize"><option>20</option><option>50</option><option>100</option><option>200</option><option>500</option></select>건씩</label><button id="prevPage">이전</button><span id="pageInfo"></span><button id="nextPage">다음</button></div>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="domainDialog">
+    <div>
+      <h2 id="domainTitle">도메인 등록</h2>
+      <div id="inUse" class="msg" hidden>사용 중인 도메인은 변경할 수 없습니다. 코드 유효값은 추가와 코드명·사용여부 변경이 가능합니다.</div>
+      <div class="form">
+        <span>도메인명</span><input id="domainName">
+        <span>도메인그룹</span><div class="row" style="margin:0"><select id="domainGroup"></select><label>도메인분류<select id="domainClass"></select></label></div>
+        <span>데이터타입</span><div class="row" style="margin:0"><select id="dataType"><option>VARCHAR</option><option>CHAR</option><option>NUMERIC</option><option>DATE</option><option>TIMESTAMP</option></select><label>길이<input id="length" size="6"></label><label>정밀도<input id="precision" size="6"></label></div>
+        <span>데이터 형식</span><input id="domainFormat" readonly>
+        <span>정의</span><textarea id="domainDef" rows="2"></textarea>
+        <!-- 2026-11-29 00:52 저장 형식·표현 형식 제거 (DB 종류에 따른 항목) -->
+      </div>
+      <div id="codeBox" hidden style="margin-top:12px">
+        <div class="form">
+          <!-- 2026-11-29 01:02 관리유형을 공통·개별 radio로 변경하고 참조테이블 제거 -->
+          <span>관리유형</span>
+          <div class="row" style="margin:0">
+            <label><input type="radio" name="codeType" value="공통" checked>공통</label>
+            <label><input type="radio" name="codeType" value="개별">개별</label>
+            <span class="hint">공통: 공통코드 테이블, 개별: 별도 테이블에서 관리</span>
+          </div>
+        </div>
+        <div class="row" style="margin:8px 0 4px"><b>유효값</b><span class="hint" id="codeHint"></span><button class="right" id="addCode">행 추가</button></div>
+        <div class="scroll vscroll-popup"><table>
+          <thead><tr><th>코드</th><th>코드명</th><th style="width:80px">사용여부</th><th></th></tr></thead>
+          <tbody id="codeRows"></tbody>
+        </table></div>
+        <!-- 2026-11-29 01:14 "유효값 저장" 버튼을 저장 버튼에 통합 -->
+      </div>
+      <div class="form u-only" style="margin-top:12px">
+        <span>신청사유 *</span><textarea id="requestReason" rows="2"></textarea>
+      </div>
+      <div id="formMessage" class="msg" hidden style="margin-top:8px"></div>
+    </div>
+    <footer>
+      <button class="danger a-only" id="retireDomain" style="margin-right:auto">폐기</button>
+      <button data-close>닫기</button>
+      <button class="primary" id="saveDomain" data-save-label>신청</button>
+    </footer>
+  </dialog>
+
+  <dialog id="reasonDialog">
+    <div>
+      <h2 id="reasonTitle"></h2>
+      <div id="reasonText"></div>
+      <div class="form" style="margin-top:8px">
+        <span>사유</span><textarea id="reason" rows="3"></textarea>
+      </div>
+      <div id="reasonMissing" class="msg" hidden style="margin-top:8px">사유를 입력하세요.</div>
+    </div>
+    <footer>
+      <button data-close>취소</button>
+      <button class="primary" id="saveReason">저장</button>
+    </footer>
+  </dialog>
+
+  <dialog id="usageDialog">
+    <div>
+      <h2>사용처 <span id="usageName" class="hint"></span></h2>
+      <div class="scroll vscroll-popup"><table>
+        <thead><tr><th>용어명</th><th>영문명</th><th>상태</th></tr></thead>
+        <tbody id="usageRows"></tbody>
+      </table></div>
+    </div>
+    <footer><button data-close>닫기</button></footer>
+  </dialog>
+
+  <!-- 2026-11-29 18:34 정의 열 추가에 맞춰 너비 1.5배 -->
+  <dialog id="uploadDialog" style="width:min(1020px, 96vw)">
+    <div>
+      <h2>도메인 엑셀 업로드</h2>
+      <div class="row">
+        <input type="file" accept=".xlsx">
+        <button id="checkUpload">점검 (예시 데이터)</button>
+        <!-- 2026-11-29 18:34 점검 후 오류 목록 내려받기 -->
+        <button data-notice="도메인 업로드 양식을 내려받습니다.">양식 받기</button><button id="downloadErrors" disabled>오류 목록 다운받기</button>
+      </div>
+      <div id="uploadResult" hidden>
+        <div class="row"><span id="uploadSummary"></span><label class="right"><input type="checkbox" id="errorOnly">오류만 보기</label><button id="recheck">다시 점검</button></div>
+        <div class="scroll vscroll-popup"><table>
+          <thead><tr><th>상태</th><th>도메인명</th><th>그룹</th><th>분류</th><th>데이터타입</th><th>길이</th><th>정밀도</th><th>정의</th><th>사유</th><th></th></tr></thead>
+          <tbody id="uploadRows"></tbody>
+        </table></div>
+      </div>
+      <div class="form u-only" style="margin-top:12px">
+        <span>신청사유 *</span><textarea id="uploadReason" rows="2"></textarea>
+      </div>
+      <div id="uploadReasonMissing" class="msg u-only" hidden style="margin-top:8px">신청사유를 입력하세요.</div>
+    </div>
+    <footer>
+      <button data-close>닫기</button>
+      <button class="primary" id="saveUpload" data-save-label disabled>신청</button>
+    </footer>
+  </dialog>
+
+  <script src="js/common.js"></script>
+  <script src="js/domain.js"></script>
+</body>
+</html>
