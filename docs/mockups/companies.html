@@ -47,10 +47,11 @@
     <footer><button data-close>닫기</button><button class="primary" id="saveCompany">저장</button></footer>
   </dialog>
 
+  <!-- 2026-11-29 18:22 DBMS 종류 확장 -->
   <dialog id="systemDialog">
     <div>
       <h2 id="systemTitle"></h2>
-      <div class="form"><span>시스템명</span><input id="systemName"><span>DBMS</span><select id="systemDbms"><option>PostgreSQL</option></select></div>
+      <div class="form"><span>시스템명</span><input id="systemName"><span>DBMS</span><select id="systemDbms"><option>Oracle</option><option>PostgreSQL</option><option>MySQL</option><option>MariaDB</option><option>MS-SQL</option></select></div>
       <div id="systemMessage" class="msg" hidden style="margin-top:8px"></div>
     </div>
     <footer><button data-close>닫기</button><button class="primary" id="saveSystem">저장</button></footer>

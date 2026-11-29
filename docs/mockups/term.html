@@ -50,7 +50,8 @@
           </table>
         </div>
         <!-- 2026-11-28 21:02 목록 페이지 이동 추가 (시안은 3건씩) -->
-        <div class="row" style="justify-content:center;margin-top:8px"><button id="prevPage">이전</button><span id="pageInfo"></span><button id="nextPage">다음</button></div>
+        <!-- 2026-11-29 17:35 페이지당 건수 선택(기본 20) -->
+        <div class="row" style="justify-content:center;margin-top:8px"><label><select id="pageSize"><option>20</option><option>50</option><option>100</option><option>200</option><option>500</option></select>건씩</label><button id="prevPage">이전</button><span id="pageInfo"></span><button id="nextPage">다음</button></div>
       </div>
     </main>
   </div>
@@ -58,7 +59,8 @@
   <dialog id="termDialog">
     <div>
       <h2 id="termTitle">용어 등록</h2>
-      <div id="inUse" class="msg" hidden>사용 중인 용어는 변경할 수 없습니다.</div>
+      <!-- 2026-11-29 17:15 사용 중에도 정의는 수정 -->
+      <div id="inUse" class="msg" hidden>사용 중인 용어는 정의만 변경할 수 있습니다.</div>
       <div class="form">
         <span id="wordLabel">단어 입력</span><input id="wordInput" placeholder="단어를 띄어 입력 (예: 반품 사유 코드)">
         <span>용어명</span><div class="row" style="margin:0"><input id="termName" readonly style="flex:1"><button id="checkTerm">표준 점검</button></div>
@@ -106,6 +108,8 @@
       <div id="missingWord" class="msg" hidden style="margin-top:8px">등록되지 않은 단어가 있습니다. 단어를 먼저 표준 등록하세요.</div>
       <div id="notClass" class="msg" hidden style="margin-top:8px">마지막 단어는 분류어여야 합니다.</div>
       <div id="requestReasonMissing" class="msg u-only" hidden style="margin-top:8px">신청사유를 입력하세요.</div>
+      <!-- 2026-11-29 17:15 필수·중복 점검 안내 -->
+      <div id="termMessage" class="msg" hidden style="margin-top:8px"></div>
     </div>
     <footer>
       <!-- 2026-11-28 23:30 상세·편집 팝업 왼쪽 아래에 "사용 불가" 버튼 추가 (APPROVER·ADMIN) -->
@@ -143,20 +147,24 @@
     <footer><button data-close>닫기</button></footer>
   </dialog>
 
-  <dialog id="uploadDialog">
+  <!-- 2026-11-29 18:34 정의 열 추가에 맞춰 너비 1.5배 -->
+  <dialog id="uploadDialog" style="width:min(1020px, 96vw)">
     <div>
       <h2>용어 엑셀 업로드</h2>
       <div class="row">
         <input type="file" accept=".xlsx">
         <button id="checkUpload">점검 (예시 데이터)</button>
-        <button data-notice="용어 업로드 양식을 내려받습니다.">양식 받기</button>
+        <!-- 2026-11-29 18:34 점검 후 오류 목록 내려받기 -->
+        <button data-notice="용어 업로드 양식을 내려받습니다.">양식 받기</button><button id="downloadErrors" disabled>오류 목록 다운받기</button>
       </div>
+      <!-- 2026-11-29 18:39 단어분리 입력 안내 -->
+      <div class="hint">단어분리는 단어를 띄어 씁니다. 용어명과 영문명은 자동으로 만듭니다.</div>
       <div id="uploadResult" hidden>
         <div class="row"><span id="uploadSummary"></span><label class="right"><input type="checkbox" id="errorOnly">오류만 보기</label><button id="recheck">다시 점검</button></div>
         <!-- 2026-11-28 23:54 세로 스크롤과 열 제목 고정 -->
         <div class="scroll vscroll-popup">
           <table>
-            <thead><tr><th>상태</th><th>용어명</th><th>도메인</th><th>사유</th><th></th></tr></thead>
+            <thead><tr><th>상태</th><th>단어분리</th><th>용어명</th><th>영문명</th><th>도메인</th><th>정의</th><th>사유</th><th></th></tr></thead>
             <tbody id="uploadRows"></tbody>
           </table>
         </div>

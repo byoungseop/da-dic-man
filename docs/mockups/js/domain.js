@@ -24,7 +24,8 @@
     { name: "결재상태코드", eng: "APRV_STAT_CD", domain: "결재상태코드", state: "사용" },
     { name: "주문금액", eng: "ORD_AMT", domain: "금액_n15", state: "사용 불가" },
   ];
-  const pageSize = 3;
+  /* 2026-11-29 17:35 페이지당 건수 선택 */
+  const pageSize = () => Number($("#pageSize").value);
   let page = 1;
   let current = null;
   let uploadData = [];
@@ -52,6 +53,18 @@
   const format = (type, length, precision) => (length ? `${type}(${length}${precision ? `,${precision}` : ""})` : type);
   // 폐기한 용어는 사용처에서 제외한다(R-S-19)
   const usageOf = (item) => terms.filter((t) => t.state !== "폐기" && t.domain === item.name);
+
+  /* 2026-11-29 17:15 승인 대기 중복 예시, 길이 필수·정밀도 ≤ 길이, 코드값 중복 점검 */
+  const pendingDomains = ["반품사유코드"];
+  const sizeProblem = (type, length, precision) => {
+    if (!["DATE", "TIMESTAMP"].includes(type) && !/^[1-9]\d*$/.test(length)) return "길이를 입력하세요";
+    if (precision && (!/^\d+$/.test(precision) || Number(precision) > Number(length))) return "정밀도는 길이 이하의 숫자여야 합니다";
+    return "";
+  };
+  const duplicatedCode = () => {
+    const codes = $("#domainGroup").value === "코드" ? [...$("#codeRows").rows].map((r) => r.cells[0].firstChild.value.trim()).filter(Boolean) : [];
+    return new Set(codes).size !== codes.length;
+  };
 
   const fillClasses = (select, group, withAll) => {
     const names = domainClasses[group] || [];
@@ -147,12 +160,12 @@
     const found = domains.filter((d) => d.state !== "폐기" && d.name.includes(name) && (!group || d.group === group) && (!cls || d.cls === cls));
     $("#count").textContent = `${found.length}건`;
     $("#domainRows").replaceChildren();
-    const pages = Math.max(1, Math.ceil(found.length / pageSize));
+    const pages = Math.max(1, Math.ceil(found.length / pageSize()));
     page = Math.min(page, pages);
     $("#pageInfo").textContent = `${page} / ${pages}`;
     $("#prevPage").disabled = page === 1;
     $("#nextPage").disabled = page === pages;
-    found.slice((page - 1) * pageSize, page * pageSize).forEach((item) => {
+    found.slice((page - 1) * pageSize(), page * pageSize()).forEach((item) => {
       const row = $("#domainRows").insertRow();
       const link = document.createElement("a");
       link.href = "#";
@@ -168,22 +181,26 @@
 
   const checkRow = (item) => {
     if (!item.name) return "도메인명이 없습니다";
+    /* 2026-11-29 17:15 파일 안의 뒤 행은 중복, 승인 대기 중복 */
+    if (uploadData.slice(0, uploadData.indexOf(item)).some((x) => x.name === item.name)) return "중복";
     if (isDuplicate(item.name)) return "이미 등록된 도메인";
+    if (pendingDomains.includes(item.name)) return "승인 대기 중인 도메인";
     if (!domainClasses[item.group]) return "목록에 없는 도메인그룹";
     if (!domainClasses[item.group].includes(item.cls)) return "그룹에 없는 도메인분류";
     if (!item.type) return "데이터타입이 없습니다";
-    return "";
+    return sizeProblem(item.type, item.length, item.precision);
   };
 
   const renderUpload = () => {
     const errors = uploadData.filter((item) => item.error).length;
     $("#uploadSummary").textContent = `전체 ${uploadData.length}건, 오류 ${errors}건`;
+    $("#downloadErrors").disabled = !errors;
     $("#saveUpload").disabled = errors > 0 || !uploadData.length;
     $("#uploadRows").replaceChildren();
     uploadData.filter((item) => !$("#errorOnly").checked || item.error).forEach((item) => {
       const row = $("#uploadRows").insertRow();
       cell(row, badge(item.error ? "오류" : "정상", item.error ? "bad" : "ok"));
-      ["name", "group", "cls", "type"].forEach((key) => {
+      ["name", "group", "cls", "type", "length", "precision", "def"].forEach((key) => {
         const input = document.createElement("input");
         input.value = item[key];
         input.addEventListener("input", () => { item[key] = input.value.trim(); $("#saveUpload").disabled = true; });
@@ -207,12 +224,15 @@
   ["#dataType", "#length", "#precision"].forEach((s) => { $(s).addEventListener("input", updateForm); });
 
   $("#search").addEventListener("click", () => { page = 1; render(); });
+  $("#pageSize").addEventListener("change", () => { page = 1; render(); });
   $("#prevPage").addEventListener("click", () => { page -= 1; render(); });
   $("#nextPage").addEventListener("click", () => { page += 1; render(); });
   $("#newDomain").addEventListener("click", () => openDomain(null));
   $("#addCode").addEventListener("click", () => addCodeRow(null));
 
   $("#saveDomain").addEventListener("click", () => {
+    /* 2026-11-29 17:15 코드값 중복 방지 */
+    if (duplicatedCode()) return showMessage("코드값이 중복됩니다.");
     /* 2026-11-29 01:14 유효값은 승인 없이 바로 반영 */
     if (current && usageOf(current).length) {
       if (!confirm("저장할까요? 유효값은 승인 없이 바로 반영합니다.")) return;
@@ -223,6 +243,10 @@
     const name = $("#domainName").value.trim();
     if (!name) return showMessage("도메인명을 입력하세요.");
     if (!current && isDuplicate(name)) return showMessage("이미 등록된 도메인입니다.");
+    /* 2026-11-29 17:15 승인 대기 중복, 길이 필수·정밀도 점검 */
+    if (!current && pendingDomains.includes(name)) return showMessage("승인 대기 중인 같은 도메인이 있습니다.");
+    const problem = sizeProblem($("#dataType").value, $("#length").value.trim(), $("#precision").value.trim());
+    if (problem) return showMessage(`${problem}.`);
     if (isUser() && !$("#requestReason").value.trim()) return showMessage("신청사유를 입력하세요.");
     showMessage("");
     const codeNotice = isUser() && current && current.group === "코드" ? " 유효값 변경은 승인 없이 바로 반영합니다." : "";
@@ -248,15 +272,20 @@
   });
 
   $("#checkUpload").addEventListener("click", () => {
+    /* 2026-11-29 18:34 정의 입력 */
     uploadData = [
-      { name: "수량_n10", group: "금액/숫자", cls: "수", type: "NUMERIC" },
-      { name: "일자_dt", group: "날짜/시간", cls: "일", type: "DATE" },
-      { name: "비고_vc400", group: "명칭/설명", cls: "비고", type: "VARCHAR" },
+      { name: "수량_n10", group: "금액/숫자", cls: "수", type: "NUMERIC", length: "10", precision: "", def: "수량을 나타내는 값" },
+      { name: "일자_dt", group: "날짜/시간", cls: "일", type: "DATE", length: "", precision: "", def: "" },
+      { name: "비고_vc400", group: "명칭/설명", cls: "비고", type: "VARCHAR", length: "400", precision: "", def: "" },
+      { name: "주소_vc200", group: "명칭/설명", cls: "주소", type: "VARCHAR", length: "", precision: "", def: "" },
+      { name: "수량_n10", group: "금액/숫자", cls: "수", type: "NUMERIC", length: "10", precision: "", def: "" },
     ];
     $("#uploadResult").hidden = false;
     check();
   });
   $("#recheck").addEventListener("click", check);
+  /* 2026-11-29 18:34 점검 결과의 오류 행만 엑셀로 내려받기 */
+  $("#downloadErrors").addEventListener("click", () => alert(`[시안] 오류 ${uploadData.filter((item) => item.error).length}건의 목록을 엑셀로 내려받습니다.`));
   $("#errorOnly").addEventListener("change", renderUpload);
   $("#saveUpload").addEventListener("click", () => {
     const missing = isUser() && !$("#uploadReason").value.trim();
@@ -268,4 +297,12 @@
   });
 
   render();
+  /* 2026-11-29 17:15 반려된 신청의 재신청은 등록 팝업을 사용 */
+  const retry = new URLSearchParams(location.search);
+  if (retry.get("retry")) {
+    openDomain(null);
+    $("#domainName").value = retry.get("retry");
+    /* 2026-11-29 18:07 재신청에 신청사유도 채움 */
+    $("#requestReason").value = retry.get("reason") || "";
+  }
 })();

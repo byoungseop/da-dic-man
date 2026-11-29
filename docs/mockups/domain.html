@@ -48,7 +48,8 @@
             <tbody id="domainRows"></tbody>
           </table>
         </div>
-        <div class="row" style="justify-content:center;margin-top:8px"><button id="prevPage">이전</button><span id="pageInfo"></span><button id="nextPage">다음</button></div>
+        <!-- 2026-11-29 17:35 페이지당 건수 선택(기본 20) -->
+        <div class="row" style="justify-content:center;margin-top:8px"><label><select id="pageSize"><option>20</option><option>50</option><option>100</option><option>200</option><option>500</option></select>건씩</label><button id="prevPage">이전</button><span id="pageInfo"></span><button id="nextPage">다음</button></div>
       </div>
     </main>
   </div>
@@ -120,18 +121,20 @@
     <footer><button data-close>닫기</button></footer>
   </dialog>
 
-  <dialog id="uploadDialog">
+  <!-- 2026-11-29 18:34 정의 열 추가에 맞춰 너비 1.5배 -->
+  <dialog id="uploadDialog" style="width:min(1020px, 96vw)">
     <div>
       <h2>도메인 엑셀 업로드</h2>
       <div class="row">
         <input type="file" accept=".xlsx">
         <button id="checkUpload">점검 (예시 데이터)</button>
-        <button data-notice="도메인 업로드 양식을 내려받습니다.">양식 받기</button>
+        <!-- 2026-11-29 18:34 점검 후 오류 목록 내려받기 -->
+        <button data-notice="도메인 업로드 양식을 내려받습니다.">양식 받기</button><button id="downloadErrors" disabled>오류 목록 다운받기</button>
       </div>
       <div id="uploadResult" hidden>
         <div class="row"><span id="uploadSummary"></span><label class="right"><input type="checkbox" id="errorOnly">오류만 보기</label><button id="recheck">다시 점검</button></div>
         <div class="scroll vscroll-popup"><table>
-          <thead><tr><th>상태</th><th>도메인명</th><th>그룹</th><th>분류</th><th>데이터타입</th><th>사유</th><th></th></tr></thead>
+          <thead><tr><th>상태</th><th>도메인명</th><th>그룹</th><th>분류</th><th>데이터타입</th><th>길이</th><th>정밀도</th><th>정의</th><th>사유</th><th></th></tr></thead>
           <tbody id="uploadRows"></tbody>
         </table></div>
       </div>

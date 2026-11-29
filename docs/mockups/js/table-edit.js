@@ -12,6 +12,8 @@
     배송: "이미 등록된 테이블명입니다.",
     반품: "다른 사용자가 임시저장한 테이블명입니다. 작성자: 김모델, 마지막 저장: 2026-11-26",
   };
+  /* 2026-11-29 17:15 같은 시스템의 영문 테이블명 중복 차단(대소문자 무시, 임시저장 포함) */
+  const takenEng = ["TB_ORD", "TB_DLV", "TB_CUST", "TB_RTN_REQ", "TB_RTN"];
   let columns = [];
   let searchTarget = null;
   let domainTarget = null;
@@ -29,6 +31,11 @@
     else el.value = column[key];
     el.addEventListener("input", () => {
       column[key] = type === "checkbox" ? el.checked : el.value;
+      /* 2026-11-29 17:15 PK 컬럼은 NOT NULL 자동 적용 */
+      if (key === "pk") {
+        if (el.checked) column.notNull = true;
+        render();
+      }
       /* 2026-11-29 01:23 영문명을 직접 입력하면 도메인과 타입을 비움 */
       if (key === "eng") {
         Object.assign(column, { domain: "", type: "" });
@@ -76,7 +83,7 @@
       add(findDomain);
       add(input(column, "type", column.locked));
       add(input(column, "pk", false, "checkbox"));
-      add(input(column, "notNull", false, "checkbox"));
+      add(input(column, "notNull", column.pk, "checkbox"));
       add(input(column, "def", false));
       add(input(column, "desc", false));
       const mark = document.createElement("span");
@@ -102,6 +109,12 @@
       const term = terms[column.name.trim()];
       if (!term) {
         column.issue = "용어문제";
+        column.locked = false;
+        return;
+      }
+      /* 2026-11-29 18:22 새로 연결하는 사용 불가 용어는 채우지 않고 표시 */
+      if (term.unusable && column.registeredName !== column.name.trim()) {
+        column.issue = "사용 불가 용어";
         column.locked = false;
         return;
       }
@@ -160,14 +173,31 @@
     }
   };
 
+  /* 2026-11-29 09:04 저장하지 않은 변경 확인 (빈 컬럼 행은 변경으로 보지 않음) */
+  let saved = "";
+  const snapshot = () => JSON.stringify([
+    ["#system", "#tableName", "#tableEng", "#tableDef"].map((s) => $(s).value),
+    columns.map((c) => [c.name, c.eng, c.domain, c.type, c.pk, c.notNull, c.def, c.desc]).filter((v) => v.some(Boolean)),
+  ]);
+  const changed = () => snapshot() !== saved
+    || ($("#requestDialog").open && ["#reqName", "#reqDef", "#reqReason"].some((s) => $(s).value.trim()));
+
   const nameProblem = () => {
     if ($("#tableName").disabled) return "";
     return taken[$("#tableName").value.trim()] || "";
   };
 
+  const engProblem = () => {
+    if ($("#tableEng").disabled) return "";
+    return takenEng.includes($("#tableEng").value.trim().toUpperCase()) ? "같은 대상 시스템에 이미 있는 영문 테이블명입니다." : "";
+  };
+
   const save = (action) => {
     if (!$("#tableName").value.trim() || !$("#tableEng").value.trim()) return show("테이블명과 영문 테이블명을 입력하세요.");
     if (nameProblem()) return show(nameProblem());
+    /* 2026-11-29 17:15 영문 테이블명 중복 차단, PK는 저장 때도 NOT NULL */
+    if (engProblem()) return show(engProblem());
+    columns.filter((c) => c.pk).forEach((c) => { c.notNull = true; });
     const named = columns.filter((c) => c.name.trim());
     if (!named.length) return show("컬럼을 하나 이상 입력하세요.");
     const duplicated = ["name", "eng"].some((key) => {
@@ -184,6 +214,7 @@
     show("");
     const count = columns.filter((c) => c.name.trim() && !c.locked).length;
     alert(`[시안] ${action}합니다. 비표준 컬럼 ${count}개`);
+    saved = snapshot();
   };
 
   const load = () => {
@@ -207,10 +238,17 @@
     if (editing) columns.forEach((c) => { c.registeredName = c.name; });
     show("");
     render();
+    saved = snapshot();
   };
 
+  document.addEventListener("popup-close", (event) => { if (changed()) event.preventDefault(); });
+  /* 2026-11-29 09:04 엑셀 업로드로 이동할 때도 확인 */
+  $("#toUpload").addEventListener("click", (event) => {
+    if (changed() && !confirm("저장하지 않은 변경사항이 있습니다. 저장하지 않고 이동할까요?")) event.preventDefault();
+  });
   $("#mode").addEventListener("change", load);
   $("#tableName").addEventListener("input", () => show(nameProblem()));
+  $("#tableEng").addEventListener("input", () => show(engProblem()));
   $("#addColumn").addEventListener("click", () => { columns.push(newColumn()); render(); });
   $("#check").addEventListener("click", () => checkStandard(true));
   $("#keyword").addEventListener("input", renderSearch);
@@ -240,6 +278,7 @@
     /* 2026-11-29 00:43 마지막 단어는 분류어 */
     const notClass = !missing && parts.length > 0 && !["번호", "일자", "명", "코드", "금액"].includes(parts[parts.length - 1]);
     $("#reqNotClass").hidden = !notClass;
+    $("#reqError").hidden = true;
     $("#reqSubmit").disabled = missing || notClass || !parts.length;
   };
 
@@ -255,9 +294,28 @@
     $("#domainClass").replaceChildren(...domainClasses[$("#domainGroup").value].map((name) => new Option(name)));
   };
 
+  /* 2026-11-29 17:15 승인 대기 중복, 도메인 필수, 길이·정밀도, 코드값 중복 점검 */
+  const requestProblem = () => {
+    const name = $("#reqName").value.trim().replace(/\s+/g, "");
+    if (terms[name]) return "이미 등록된 용어입니다.";
+    if (["배송희망일자", "반품사유코드"].includes(name)) return "승인 대기 중인 같은 용어가 있습니다.";
+    if (!$("#withDomain").checked) return $("#domainSelect").value ? "" : "도메인을 선택하거나 도메인 함께 신청을 선택하세요.";
+    const type = $("#dataType").value;
+    const length = $("#length").value.trim();
+    const precision = $("#precision").value.trim();
+    if (!["DATE", "TIMESTAMP"].includes(type) && !/^[1-9]\d*$/.test(length)) return "도메인의 길이를 입력하세요.";
+    if (precision && (!/^\d+$/.test(precision) || Number(precision) > Number(length))) return "정밀도는 길이 이하의 숫자여야 합니다.";
+    const codes = $("#domainGroup").value === "코드" ? [...$("#codeRows").rows].map((r) => r.cells[0].firstChild.value.trim()).filter(Boolean) : [];
+    return new Set(codes).size === codes.length ? "" : "코드값이 중복됩니다.";
+  };
+
   /* 2026-11-28 23:45 표준 신청·저장 확인창 */
   $("#reqSubmit").addEventListener("click", () => {
     const label = document.body.dataset.role === "USER" ? "신청" : "저장";
+    const problem = requestProblem();
+    $("#reqError").textContent = problem;
+    $("#reqError").hidden = !problem;
+    if (problem) return;
     /* 2026-11-28 23:46 신청이면 신청사유 필수 */
     const missing = label === "신청" && !$("#reqReason").value.trim();
     $("#reqReasonMissing").hidden = !missing;

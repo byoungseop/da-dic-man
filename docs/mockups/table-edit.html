@@ -31,7 +31,7 @@
         <label>시안 상황<select id="mode"><option value="new">신규 테이블</option><option value="edit">등록 테이블 수정</option></select></label>
         <span id="state" class="badge"></span>
         <!-- 2026-11-29 01:36 업로드 시안으로 연결 -->
-        <a class="right" href="table-list.html?upload=1"><button>엑셀 업로드</button></a>
+        <a class="right" id="toUpload" href="table-list.html?upload=1"><button>엑셀 업로드</button></a>
       </div>
       <div id="message" class="msg" hidden></div>
       <div class="card">
@@ -40,8 +40,9 @@
           <label>테이블명<input id="tableName" placeholder="논리명"></label>
           <label>영문 테이블명<input id="tableEng" placeholder="물리명"></label>
         </div>
-        <div class="row"><label style="flex:1">정의<input id="tableDef" style="flex:1"></label></div>
-        <div class="hint">"배송"은 등록된 테이블, "반품"은 다른 사용자의 임시저장본이 있는 이름입니다.</div>
+        <!-- 2026-11-29 09:00 정의를 여러 줄 입력으로 변경 -->
+        <div class="row"><label style="flex:1">정의<textarea id="tableDef" rows="3" style="flex:1"></textarea></label></div>
+        <div class="hint">"배송"은 등록된 테이블, "반품"은 다른 사용자의 임시저장본이 있는 이름입니다. 영문 테이블명 TB_ORD, TB_DLV 등은 이미 사용 중입니다.</div>
       </div>
       <div class="card">
         <div class="row">
@@ -62,14 +63,16 @@
       <div class="row">
         <button class="danger" id="remove">삭제</button>
         <!-- 2026-11-28 20:57 목록 버튼을 목록 시안으로 연결 -->
-        <a class="right" href="table-list.html"><button>목록</button></a>
+        <!-- 2026-11-29 09:00 팝업에서는 목록 버튼 대신 팝업의 닫기 사용 -->
+        <a class="right to-list" href="table-list.html"><button>목록</button></a>
         <button id="draft">임시저장</button>
         <button class="primary" id="register">등록</button>
       </div>
     </main>
   </div>
 
-  <dialog id="searchDialog">
+  <!-- 2026-11-29 09:09 검색 팝업은 닫기 확인에서 제외 -->
+  <dialog id="searchDialog" data-no-confirm>
     <div>
       <h2>용어 검색</h2>
       <div class="row"><input id="keyword" placeholder="용어명 일부"></div>
@@ -86,7 +89,7 @@
   </dialog>
 
   <!-- 2026-11-29 01:23 도메인 검색 팝업 추가 -->
-  <dialog id="domainSearchDialog">
+  <dialog id="domainSearchDialog" data-no-confirm>
     <div>
       <h2>도메인 검색</h2>
       <div class="row"><input id="domainKeyword" placeholder="도메인명 일부"></div>
@@ -145,6 +148,8 @@
         <span class="u-only">신청사유 *</span><textarea id="reqReason" class="u-only" rows="2"></textarea>
       </div>
       <div id="reqReasonMissing" class="msg u-only" hidden style="margin-top:8px">신청사유를 입력하세요.</div>
+      <!-- 2026-11-29 17:15 도메인 필수·중복 점검 안내 -->
+      <div id="reqError" class="msg" hidden style="margin-top:8px"></div>
     </div>
     <footer>
       <!-- 2026-11-28 23:45 확인창에서 취소하면 팝업을 유지하도록 동작을 스크립트로 이동 -->

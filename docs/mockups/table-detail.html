@@ -30,10 +30,11 @@
       <div id="message" class="msg" hidden></div>
       <div class="card">
         <div class="form">
-          <span>대상 시스템</span><div>상생협업포털</div>
+          <span>대상 시스템</span><div id="system">상생협업포털</div>
           <span>테이블명</span><div><b id="name"></b> <span id="state" class="badge"></span></div>
           <span>영문 테이블명</span><div id="eng"></div>
-          <span>정의</span><div id="definition"></div>
+          <!-- 2026-11-29 09:00 여러 줄 정의의 줄바꿈 표시 -->
+          <span>정의</span><div id="definition" style="white-space:pre-line"></div>
           <span>최종 수정</span><div id="updated"></div>
         </div>
       </div>
@@ -55,8 +56,9 @@
       <div class="card">
         <div class="row">
           <h2 style="margin:0">DA권고</h2>
-          <!-- 2026-11-29 01:36 권고 작성 시안으로 연결 -->
-          <a class="right a-only" href="advice.html?write=1"><button>권고 작성</button></a>
+          <!-- 2026-11-29 17:25 화면 이동 없이 여러 권고를 추가하고 일괄 저장 -->
+          <button class="right a-only" id="writeAdvice">권고 작성</button>
+          <button class="primary a-only" id="saveAdvices" hidden>일괄 저장</button>
         </div>
         <table>
           <thead><tr><th>종류</th><th>등록일</th><th>내용</th><th>상태</th></tr></thead>
@@ -66,11 +68,26 @@
       <div class="row">
         <button class="danger" id="remove">삭제</button>
         <button class="a-only" id="cancelEdit">수정 취소</button>
-        <a class="right" href="table-list.html"><button>목록</button></a>
+        <!-- 2026-11-29 09:00 팝업에서는 목록 버튼 대신 팝업의 닫기 사용 -->
+        <a class="right to-list" href="table-list.html"><button>목록</button></a>
         <button class="primary" id="edit">수정</button>
       </div>
     </main>
   </div>
+
+  <!-- 2026-11-29 17:25 권고 입력 팝업 -->
+  <dialog id="adviceDialog">
+    <div>
+      <h2>권고 작성</h2>
+      <div class="form">
+        <span>종류</span><select id="adviceKind"><option>컬럼 변경</option><option>테이블 변경</option></select>
+        <span>컬럼</span><select id="adviceColumn"></select>
+        <span>내용 *</span><textarea id="adviceText" rows="3"></textarea>
+      </div>
+      <div id="adviceMissing" class="msg" hidden style="margin-top:8px">권고 내용을 입력하세요.</div>
+    </div>
+    <footer><button data-close>닫기</button><button class="primary" id="addAdvice">추가</button></footer>
+  </dialog>
 
   <dialog id="historyDialog">
     <div>

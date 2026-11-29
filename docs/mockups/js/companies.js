@@ -43,6 +43,9 @@
     editingSystem = system;
     $("#systemTitle").textContent = system ? "대상 시스템 수정" : "대상 시스템 등록";
     $("#systemName").value = system ? system.name : "";
+    /* 2026-11-29 18:22 수정할 때 시스템명은 고정, DBMS는 저장된 값 표시 */
+    $("#systemName").readOnly = Boolean(system);
+    $("#systemDbms").value = system ? system.dbms : "PostgreSQL";
     show("#systemMessage", "");
     $("#systemDialog").showModal();
   };
@@ -88,7 +91,7 @@
     if (!name) return show("#systemMessage", "시스템명을 입력하세요.");
     if (selected.systems.some((s) => s !== editingSystem && s.name === name)) return show("#systemMessage", "이미 있는 시스템명입니다.");
     if (!confirm("저장할까요?")) return;
-    if (editingSystem) editingSystem.name = name;
+    if (editingSystem) editingSystem.dbms = $("#systemDbms").value;
     else selected.systems.push({ name, dbms: $("#systemDbms").value });
     $("#systemDialog").close();
     render();

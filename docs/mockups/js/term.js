@@ -1,9 +1,10 @@
+/* 2026-11-29 12:34 사용처의 임시저장 행에 (수정)·(신규) 표시 예시 */
 (() => {
   const $ = (selector) => document.querySelector(selector);
   const words = { 주문: "ORD", 번호: "NO", 일자: "DT", 고객: "CUST", 명: "NM", 결재: "APRV", 상태: "STAT", 코드: "CD", 금액: "AMT", 반품: "RTN", 사유: "RSN" };
   const terms = [
-    { name: "주문번호", eng: "ORD_NO", domain: "번호_vc20", type: "VARCHAR(20)", state: "사용", usage: [["상생협업포털", "주문", "주문번호"], ["상생협업포털", "배송", "주문번호"]] },
-    { name: "주문일자", eng: "ORD_DT", domain: "일자_dt", type: "DATE", state: "사용", usage: [["상생협업포털", "주문", "주문일자"]] },
+    { name: "주문번호", eng: "ORD_NO", domain: "번호_vc20", type: "VARCHAR(20)", state: "사용", usage: [["상생협업포털", "주문", "주문번호"], ["상생협업포털", "배송", "주문번호"], ["상생협업포털", "반품요청(신규)", "주문번호"]] },
+    { name: "주문일자", eng: "ORD_DT", domain: "일자_dt", type: "DATE", state: "사용", usage: [["상생협업포털", "주문", "주문일자"], ["상생협업포털", "배송(수정)", "주문일자"]] },
     { name: "고객명", eng: "CUST_NM", domain: "명_vc128", type: "VARCHAR(128)", state: "사용", usage: [] },
     { name: "결재상태코드", eng: "APRV_STAT_CD", domain: "결재상태코드", type: "VARCHAR(1)", state: "사용", usage: [] },
     { name: "주문금액", eng: "ORD_AMT", domain: "금액_n15", type: "NUMERIC(15)", state: "사용 불가", usage: [] },
@@ -19,14 +20,30 @@
   const domainFormats = { 명_vc128: "VARCHAR(128)", 일자_dt: "DATE", 금액_n15: "NUMERIC(15)", 결재상태코드: "VARCHAR(1)", 번호_vc20: "VARCHAR(20)" };
   /* 2026-11-29 00:43 분류어 목록과 마지막 단어 점검 */
   const classWords = ["번호", "일자", "명", "코드", "금액"];
-  const endsWithGeneral = (parts) => {
+  /* 2026-11-29 17:15 일반여부 삭제에 따른 이름 정리, 승인 대기 중복 예시, 길이·코드 점검 */
+  const pendingTerms = ["배송희망일자", "반품사유코드"];
+  const domainProblem = () => {
+    const type = $("#dataType").value;
+    const length = $("#length").value.trim();
+    const precision = $("#precision").value.trim();
+    if (!["DATE", "TIMESTAMP"].includes(type) && !/^[1-9]\d*$/.test(length)) return "도메인의 길이를 입력하세요.";
+    if (precision && (!/^\d+$/.test(precision) || Number(precision) > Number(length))) return "정밀도는 길이 이하의 숫자여야 합니다.";
+    const codes = $("#domainGroup").value === "코드" ? [...$("#codeRows").rows].map((r) => r.cells[0].firstChild.value.trim()).filter(Boolean) : [];
+    return new Set(codes).size === codes.length ? "" : "코드값이 중복됩니다.";
+  };
+  const showTermMessage = (text) => {
+    $("#termMessage").textContent = text;
+    $("#termMessage").hidden = !text;
+  };
+  const notClassEnd = (parts) => {
     const last = parts[parts.length - 1];
     return Boolean(words[last]) && !classWords.includes(last);
   };
   let uploadData = [];
   let current = null;
   /* 2026-11-28 21:02 목록 페이지 이동 */
-  const pageSize = 3;
+  /* 2026-11-29 17:35 페이지당 건수 선택 */
+  const pageSize = () => Number($("#pageSize").value);
   let page = 1;
 
   const cell = (row, content) => {
@@ -57,7 +74,7 @@
     $("#termWords").textContent = composition(parts);
     $("#termEng").value = english(parts);
     /* 2026-11-29 00:43 입력 중 안내 */
-    $("#notClass").hidden = !endsWithGeneral(parts);
+    $("#notClass").hidden = !notClassEnd(parts);
     /* 2026-11-29 01:14 미등록 단어 안내 */
     $("#missingWord").hidden = parts.every((p) => words[p]);
   };
@@ -80,7 +97,7 @@
       [english(parts) === current.eng, "영문명이 단어 약어 조합과 일치"],
       [true, "금칙어 없음"],
       /* 2026-11-29 00:43 마지막 단어 점검 */
-      [!endsWithGeneral(parts), "마지막 단어가 분류어"],
+      [!notClassEnd(parts), "마지막 단어가 분류어"],
       [Boolean(domain), domain ? `도메인 ${domain} 사용 가능` : "도메인이 없음"],
     ]);
   };
@@ -129,7 +146,10 @@
       $("#domainSelect").value = "";
     }
     updateDomain();
-    ["#termDef","#domainSelect", "#withDomain", "#requestReason", "#saveTerm"].forEach((s) => { $(s).disabled = locked; });
+    /* 2026-11-29 17:15 사용 중인 용어도 정의는 수정 가능 */
+    ["#domainSelect", "#withDomain"].forEach((s) => { $(s).disabled = locked; });
+    ["#termDef", "#requestReason", "#saveTerm"].forEach((s) => { $(s).disabled = false; });
+    showTermMessage("");
     $("#termDialog").showModal();
   };
 
@@ -142,12 +162,12 @@
     $("#count").textContent = `${found.length}건`;
     $("#termRows").replaceChildren();
     /* 2026-11-28 21:02 현재 페이지의 행만 표시 */
-    const pages = Math.max(1, Math.ceil(found.length / pageSize));
+    const pages = Math.max(1, Math.ceil(found.length / pageSize()));
     page = Math.min(page, pages);
     $("#pageInfo").textContent = `${page} / ${pages}`;
     $("#prevPage").disabled = page === 1;
     $("#nextPage").disabled = page === pages;
-    found.slice((page - 1) * pageSize, page * pageSize).forEach((term) => {
+    found.slice((page - 1) * pageSize(), page * pageSize()).forEach((term) => {
       const row = $("#termRows").insertRow();
       const link = document.createElement("a");
       link.href = "#";
@@ -171,12 +191,21 @@
     });
   };
 
+  /* 2026-11-29 18:39 단어분리로 용어명·영문명을 만들고 구성 단어를 점검 */
   const checkRow = (item) => {
-    if (!item.name) return "용어명이 없습니다";
+    const parts = item.split.split(/\s+/).filter(Boolean);
+    item.name = parts.join("");
+    item.eng = parts.length ? english(parts) : "";
+    if (!parts.length) return "단어분리가 없습니다";
+    const missing = parts.filter((p) => !words[p]);
+    if (missing.length) return `등록되지 않은 단어: ${missing.join(", ")}`;
+    /* 2026-11-29 17:15 파일 안의 뒤 행은 중복, 승인 대기 중복 */
+    if (uploadData.slice(0, uploadData.indexOf(item)).some((x) => x.name === item.name)) return "중복";
+    if (pendingTerms.includes(item.name)) return "승인 대기 중인 용어";
     /* 2026-11-28 23:37 폐기한 용어는 중복 검사에서 제외 */
     if (terms.some((t) => t.name === item.name && t.state !== "폐기")) return "이미 등록된 용어";
     /* 2026-11-29 00:43 마지막 단어 점검 */
-    if (!classWords.some((w) => item.name.endsWith(w))) return "마지막 단어가 분류어가 아닙니다";
+    if (notClassEnd(parts)) return "마지막 단어가 분류어가 아닙니다";
     if (!item.domain) return "도메인이 없습니다";
     return "";
   };
@@ -184,12 +213,17 @@
   const renderUpload = () => {
     const errors = uploadData.filter((item) => item.error).length;
     $("#uploadSummary").textContent = `전체 ${uploadData.length}건, 오류 ${errors}건`;
+    $("#downloadErrors").disabled = !errors;
     $("#saveUpload").disabled = errors > 0 || !uploadData.length;
     $("#uploadRows").replaceChildren();
     uploadData.filter((item) => !$("#errorOnly").checked || item.error).forEach((item) => {
       const row = $("#uploadRows").insertRow();
       cell(row, badge(item.error ? "오류" : "정상", item.error ? "bad" : "ok"));
-      ["name", "domain"].forEach((key) => {
+      ["split", "name", "eng", "domain", "def"].forEach((key) => {
+        if (key === "name" || key === "eng") {
+          cell(row, item[key]);
+          return;
+        }
         const input = document.createElement("input");
         input.value = item[key];
         input.addEventListener("input", () => { item[key] = input.value.trim(); $("#saveUpload").disabled = true; });
@@ -207,6 +241,7 @@
 
   /* 2026-11-28 21:02 조회하면 1페이지부터, 이전·다음 이동 */
   $("#search").addEventListener("click", () => { page = 1; render(); });
+  $("#pageSize").addEventListener("change", () => { page = 1; render(); });
   $("#prevPage").addEventListener("click", () => { page -= 1; render(); });
   $("#nextPage").addEventListener("click", () => { page += 1; render(); });
   $("#newTerm").addEventListener("click", () => openTerm(null));
@@ -255,9 +290,19 @@
   });
   $("#saveTerm").addEventListener("click", () => {
     /* 2026-11-29 00:43 새 용어는 마지막 단어가 분류어여야 저장·신청 */
-    if (!current && endsWithGeneral(wordParts())) return;
+    if (!current && notClassEnd(wordParts())) return;
     /* 2026-11-29 01:14 미등록 단어가 있으면 저장·신청 불가 */
     if (!current && !wordParts().every((p) => words[p])) return;
+    /* 2026-11-29 17:15 용어명·도메인 필수, 중복과 도메인 길이·코드 점검. 사용 중이면 정의만 변경 */
+    const name = $("#termName").value.trim();
+    if (!current && !name) return showTermMessage("단어를 입력하세요.");
+    if (!current && terms.some((t) => t.name === name && t.state !== "폐기")) return showTermMessage("이미 등록된 용어입니다.");
+    if (!current && pendingTerms.includes(name)) return showTermMessage("승인 대기 중인 같은 용어가 있습니다.");
+    if (!(current && current.usage.length)) {
+      if (!$("#withDomain").checked && !$("#domainSelect").value) return showTermMessage("도메인을 선택하거나 도메인 함께 신청을 선택하세요.");
+      if ($("#withDomain").checked && domainProblem()) return showTermMessage(domainProblem());
+    }
+    showTermMessage("");
     /* 2026-11-28 23:46 신청이면 신청사유 필수 */
     const missing = document.body.dataset.role === "USER" && !$("#requestReason").value.trim();
     $("#requestReasonMissing").hidden = !missing;
@@ -268,11 +313,15 @@
     $("#termDialog").close();
   });
   $("#checkUpload").addEventListener("click", () => {
-    uploadData = [{ name: "반품사유코드", domain: "반품사유코드" }, { name: "주문번호", domain: "번호_vc20" }, { name: "반품일자", domain: "" }, { name: "주문반품", domain: "번호_vc20" }];
+    /* 2026-11-29 18:34 정의 입력 */
+    /* 2026-11-29 18:39 단어분리 입력 */
+    uploadData = [{ split: "반품 사유 코드", domain: "반품사유코드", def: "반품 사유를 나타내는 코드" }, { split: "주문 번호", domain: "번호_vc20", def: "" }, { split: "반품 일자", domain: "", def: "" }, { split: "주문 반품", domain: "번호_vc20", def: "" }, { split: "반품 일자", domain: "일자_dt", def: "" }, { split: "반품 메모", domain: "명_vc128", def: "" }];
     $("#uploadResult").hidden = false;
     check();
   });
   $("#recheck").addEventListener("click", check);
+  /* 2026-11-29 18:34 점검 결과의 오류 행만 엑셀로 내려받기 */
+  $("#downloadErrors").addEventListener("click", () => alert(`[시안] 오류 ${uploadData.filter((item) => item.error).length}건의 목록을 엑셀로 내려받습니다.`));
   $("#errorOnly").addEventListener("change", renderUpload);
   $("#saveUpload").addEventListener("click", () => {
     /* 2026-11-28 23:48 신청이면 신청사유 필수 */
@@ -286,4 +335,14 @@
   });
 
   render();
+  /* 2026-11-29 17:15 반려된 신청의 재신청은 등록 팝업을 사용 */
+  const retry = new URLSearchParams(location.search);
+  if (retry.get("retry")) {
+    openTerm(null);
+    $("#wordInput").value = retry.get("retry");
+    $("#domainSelect").value = retry.get("domain") || "";
+    $("#requestReason").value = retry.get("reason") || "";
+    updateName();
+    updateDomain();
+  }
 })();

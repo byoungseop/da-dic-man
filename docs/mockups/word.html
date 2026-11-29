@@ -44,11 +44,12 @@
         </div>
         <div class="scroll">
           <table>
-            <thead><tr><th>한글명</th><th>영문약어</th><th>영문정식명</th><th>단어구분</th><th>우선순위</th><th>사용처</th></tr></thead>
+            <thead><tr><th>한글명</th><th>영문약어</th><th>영문정식명</th><th>분류어여부</th><th>우선순위</th><th>사용처</th></tr></thead>
             <tbody id="wordRows"></tbody>
           </table>
         </div>
-        <div class="row" style="justify-content:center;margin-top:8px"><button id="prevPage">이전</button><span id="pageInfo"></span><button id="nextPage">다음</button></div>
+        <!-- 2026-11-29 17:35 페이지당 건수 선택(기본 20) -->
+        <div class="row" style="justify-content:center;margin-top:8px"><label><select id="pageSize"><option>20</option><option>50</option><option>100</option><option>200</option><option>500</option></select>건씩</label><button id="prevPage">이전</button><span id="pageInfo"></span><button id="nextPage">다음</button></div>
       </div>
     </main>
   </div>
@@ -62,10 +63,10 @@
         <!-- 2026-11-29 00:52 한글명과 영문약어를 한 줄에 -->
         <span>한글명</span><div class="row" style="margin:0"><input id="wordName" size="16"><label>영문약어<input id="wordAbbr" size="12"></label></div>
         <span>영문정식명</span><input id="wordFull">
-        <!-- 2026-11-29 00:43 단어구분(일반어·분류어) 추가 -->
-        <span>단어구분</span>
+        <!-- 2026-11-29 17:15 일반여부 삭제, 분류어여부만 선택 -->
+        <!-- 2026-11-29 17:58 엑셀 열 이름에 맞춰 분류어여부로 변경 -->
+        <span>분류어여부</span>
         <div class="row" style="margin:0">
-          <label><input type="checkbox" id="kindGeneral">일반어</label>
           <label><input type="checkbox" id="kindClass">분류어</label>
           <span class="hint">분류어만 용어의 마지막에 올 수 있습니다.</span>
         </div>
@@ -118,18 +119,22 @@
     <footer><button data-close>닫기</button></footer>
   </dialog>
 
-  <dialog id="uploadDialog">
+  <!-- 2026-11-29 18:34 정의 열 추가에 맞춰 너비 1.5배 -->
+  <dialog id="uploadDialog" style="width:min(1020px, 96vw)">
     <div>
       <h2>단어 엑셀 업로드</h2>
       <div class="row">
         <input type="file" accept=".xlsx">
         <button id="checkUpload">점검 (예시 데이터)</button>
-        <button data-notice="단어 업로드 양식을 내려받습니다.">양식 받기</button>
+        <!-- 2026-11-29 18:34 점검 후 오류 목록 내려받기 -->
+        <button data-notice="단어 업로드 양식을 내려받습니다.">양식 받기</button><button id="downloadErrors" disabled>오류 목록 다운받기</button>
       </div>
+      <!-- 2026-11-29 17:15 분류어여부 입력 안내 -->
+      <div class="hint">분류어여부는 Y 또는 N이며 비우면 N입니다.</div>
       <div id="uploadResult" hidden>
         <div class="row"><span id="uploadSummary"></span><label class="right"><input type="checkbox" id="errorOnly">오류만 보기</label><button id="recheck">다시 점검</button></div>
         <div class="scroll vscroll-popup"><table>
-          <thead><tr><th>상태</th><th>한글명</th><th>영문약어</th><th>영문정식명</th><th>단어구분</th><th>사유</th><th></th></tr></thead>
+          <thead><tr><th>상태</th><th>한글명</th><th>영문약어</th><th>영문정식명</th><th>분류어여부</th><th>정의</th><th>금칙어</th><th>사유</th><th></th></tr></thead>
           <tbody id="uploadRows"></tbody>
         </table></div>
       </div>

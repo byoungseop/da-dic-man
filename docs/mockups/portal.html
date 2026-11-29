@@ -30,46 +30,67 @@
       <!-- 2026-11-29 01:36 목록의 링크를 새 시안으로 연결 -->
       <div class="grid2">
         <section class="card">
-          <h2>내 신청</h2>
+          <!-- 2026-11-29 09:11 카드에 더보기 추가, 링크는 팝업으로 열기 -->
+          <!-- 2026-11-29 12:43 더보기의 건수 제거, 카드는 최대 5건 -->
+          <h2>내 신청<a class="more" href="my-requests.html">&gt;더보기</a></h2>
           <!-- 2026-11-28 23:18 작업 회사와 관계없이 전체 신청을 보여 주므로 회사 열 추가 -->
           <table>
             <tr><th>회사</th><th>종류</th><th>대상</th><th>신청일</th><th>상태</th></tr>
-            <tr><td>샘플회사</td><td>용어</td><td><a href="my-requests.html">배송희망일자</a></td><td>2026-11-26</td><td><span class="badge warn">대기</span></td></tr>
-            <tr><td>협력회사</td><td>단어</td><td><a href="my-requests.html">희망</a></td><td>2026-11-24</td><td><span class="badge ok">승인</span></td></tr>
-            <tr><td>샘플회사</td><td>용어</td><td><a href="my-requests.html">주문메모</a></td><td>2026-11-20</td><td><span class="badge bad">반려</span></td></tr>
+            <tr><td>샘플회사</td><td>용어</td><td><a href="my-requests.html?detail=배송희망일자" data-detail>배송희망일자</a></td><td>2026-11-26</td><td><span class="badge warn">대기</span></td></tr>
+            <tr><td>협력회사</td><td>단어</td><td><a href="my-requests.html?detail=희망" data-detail>희망</a></td><td>2026-11-24</td><td><span class="badge ok">승인</span></td></tr>
+            <tr><td>샘플회사</td><td>용어</td><td><a href="my-requests.html?detail=주문메모" data-detail>주문메모</a></td><td>2026-11-20</td><td><span class="badge bad">반려</span></td></tr>
+            <tr><td>협력회사2</td><td>회사 추가</td><td><a href="my-requests.html?detail=협력회사2 / USER" data-detail>협력회사2 / USER</a></td><td>2026-11-18</td><td><span class="badge warn">대기</span></td></tr>
           </table>
         </section>
         <section class="card a-only">
-          <h2>내 승인 <span class="badge warn">2</span></h2>
+          <h2>내 승인 <span class="badge warn">5</span><a class="more" href="approvals.html">&gt;더보기</a></h2>
           <table>
             <tr><th>종류</th><th>대상</th><th>신청자</th><th>신청일</th></tr>
-            <tr><td>용어(묶음)</td><td><a href="approvals.html">반품사유코드</a></td><td>김모델</td><td>2026-11-27</td></tr>
-            <tr><td>가입</td><td><a href="approvals.html">이개발</a></td><td>이개발</td><td>2026-11-27</td></tr>
+            <!-- 2026-11-29 17:25 대기 예시 추가에 맞춤 -->
+            <tr><td>단어</td><td><a href="approvals.html?detail=수령" data-detail>수령</a></td><td>최개발(choid)</td><td>2026-11-28</td></tr>
+            <tr><td>용어(묶음)</td><td><a href="approvals.html?detail=반품사유코드" data-detail>반품사유코드</a></td><td>김모델(kimm)</td><td>2026-11-27</td></tr>
+            <!-- 2026-11-29 12:34 신청자를 이름(아이디)로 표시 -->
+            <tr><td>가입</td><td><a href="approvals.html?detail=이개발" data-detail>이개발(leed)</a></td><td>이개발(leed)</td><td>2026-11-27</td></tr>
+            <tr><td>가입</td><td><a href="approvals.html?detail=박설계" data-detail>박설계(parks)</a></td><td>박설계(parks)</td><td>2026-11-26</td></tr>
+            <tr><td>기간 연장</td><td><a href="approvals.html?detail=최개발 / USER" data-detail>최개발(choid) / USER</a></td><td>최개발(choid)</td><td>2026-11-25</td></tr>
           </table>
         </section>
         <!-- 2026-11-28 23:20 DA권고를 "변경 중 테이블" 앞으로 옮기고 회사·시스템 열 추가 -->
         <!-- 2026-11-28 23:22 열이 잘리지 않도록 DA권고를 2칸 폭으로 -->
         <section class="card" style="grid-column:span 2">
-          <h2>DA권고</h2>
+          <!-- 2026-11-29 12:34 더보기는 전체 회사 권고, 다른 회사 테이블·권고는 처리 버튼 숨김 -->
+          <h2>DA권고<a class="more" href="advice.html?all=1">&gt;더보기</a></h2>
           <!-- 2026-11-29 01:14 속한 모든 회사의 권고, 처리 중에는 작업자 표시 -->
           <table>
             <tr><th>회사</th><th>시스템</th><th>테이블명</th><th>등록일</th><th>내용</th><th>상태</th></tr>
-            <tr><td>샘플회사</td><td>상생협업포털</td><td><a href="table-detail.html">주문</a></td><td>2026-11-27</td><td><a href="advice.html">[주문메모] 표준 용어 적용</a></td><td><span class="badge bad">미확인</span></td></tr>
-            <tr><td>샘플회사</td><td>상생협업포털</td><td><a href="table-detail.html">배송</a></td><td>2026-11-24</td><td><a href="advice.html">테이블 정의 보완</a></td><td><span class="badge warn">김모델 처리 중</span></td></tr>
-            <tr><td>협력회사</td><td>협력시스템</td><td><a href="table-detail.html">정산</a></td><td>2026-11-22</td><td><a href="advice.html">[정산금액] 타입 확인</a></td><td><span class="badge bad">미확인</span></td></tr>
+            <!-- 2026-11-29 09:04 테이블 링크를 팝업으로 열기 -->
+            <tr><td>샘플회사</td><td>상생협업포털</td><td><a href="table-detail.html?id=order&amp;company=샘플회사" data-popup>주문</a></td><td>2026-11-27</td><td><a href="advice.html?detail=주문" data-detail>[주문메모] 표준 용어 적용</a></td><td><span class="badge bad">미확인</span></td></tr>
+            <tr><td>샘플회사</td><td>상생협업포털</td><td><a href="table-detail.html?id=order&amp;company=샘플회사" data-popup>주문</a></td><td>2026-11-26</td><td><a href="advice.html?detail=주문&amp;column=주문금액" data-detail>[주문금액] 사용 불가 용어 교체</a></td><td><span class="badge bad">미확인</span></td></tr>
+            <tr><td>샘플회사</td><td>상생협업포털</td><td><a href="table-detail.html?id=delivery&amp;company=샘플회사" data-popup>배송</a></td><td>2026-11-24</td><td><a href="advice.html?detail=배송" data-detail>테이블 정의 보완</a></td><td><span class="badge warn">김모델 처리 중</span></td></tr>
+            <tr><td>협력회사</td><td>협력시스템</td><td><a href="table-detail.html?id=settlement&amp;company=협력회사" data-popup>정산</a></td><td>2026-11-22</td><td><a href="advice.html?detail=정산" data-detail>[정산금액] 타입 확인</a></td><td><span class="badge bad">미확인</span></td></tr>
           </table>
         </section>
         <section class="card">
-          <h2>변경 중 테이블</h2>
+          <!-- 2026-11-29 12:34 USER는 본인 것, APPROVER 이상은 전체(작업 사용자 표시) -->
+          <h2>변경 중 테이블<a class="more" href="table-list.html">&gt;더보기</a></h2>
           <table>
-            <tr><th>시스템</th><th>테이블</th><th>상태</th><th>마지막 저장</th></tr>
-            <tr><td>상생협업포털</td><td><a href="table-edit.html">주문</a></td><td><span class="badge warn">수정 중</span></td><td>2026-11-27</td></tr>
-            <tr><td>상생협업포털</td><td><a href="table-edit.html">반품요청</a></td><td><span class="badge">임시저장</span></td><td>2026-11-25</td></tr>
+            <tr><th>시스템</th><th>테이블</th><th>상태</th><th class="a-only">작업 사용자</th><th>마지막 저장</th></tr>
+            <tr><td>상생협업포털</td><td><a href="table-edit.html?mode=edit" data-popup>주문</a></td><td><span class="badge warn">수정 중</span></td><td class="a-only">홍길동</td><td>2026-11-27</td></tr>
+            <tr><td>상생협업포털</td><td><a href="table-edit.html" data-popup>반품요청</a></td><td><span class="badge">임시저장</span></td><td class="a-only">홍길동</td><td>2026-11-25</td></tr>
+            <tr class="a-only"><td>상생협업포털</td><td><a href="table-detail.html?id=delivery" data-popup>배송</a></td><td><span class="badge warn">수정 중</span></td><td>김모델</td><td>2026-11-26</td></tr>
+            <tr class="a-only"><td>상생협업포털</td><td><a href="table-detail.html?id=return" data-popup>반품</a></td><td><span class="badge">임시저장</span></td><td>김모델</td><td>2026-11-18</td></tr>
           </table>
         </section>
       </div>
     </main>
   </div>
+  <!-- 2026-11-29 09:04 테이블 상세·수정 팝업 -->
+  <dialog id="tableDialog" class="page">
+    <iframe title="테이블"></iframe>
+    <footer><button data-popup-close>닫기</button></footer>
+  </dialog>
+  <!-- 2026-11-29 09:11 신청·권고 상세 팝업 -->
+  <dialog id="detailPopup" class="embed"><iframe title="상세"></iframe></dialog>
   <script src="js/common.js"></script>
 </body>
 </html>

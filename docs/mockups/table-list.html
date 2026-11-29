@@ -41,7 +41,8 @@
         <div class="row">
           <span id="count" class="hint"></span>
           <button class="right" id="check">표준 점검</button>
-          <a href="table-edit.html"><button class="primary">테이블 등록</button></a>
+          <!-- 2026-11-29 09:00 테이블 등록을 팝업으로 분리 -->
+          <button class="primary" data-popup="table-edit.html">테이블 등록</button>
           <button data-open="uploadDialog">엑셀 업로드</button>
           <button data-notice="조회 결과를 엑셀로 내려받습니다.">엑셀 다운로드</button>
         </div>
@@ -52,23 +53,34 @@
           </table>
         </div>
         <!-- 2026-11-28 21:02 목록 페이지 이동 추가 (시안은 3건씩) -->
-        <div class="row" style="justify-content:center;margin-top:8px"><button id="prevPage">이전</button><span id="pageInfo"></span><button id="nextPage">다음</button></div>
+        <!-- 2026-11-29 17:35 페이지당 건수 선택(기본 20) -->
+        <div class="row" style="justify-content:center;margin-top:8px"><label><select id="pageSize"><option>20</option><option>50</option><option>100</option><option>200</option><option>500</option></select>건씩</label><button id="prevPage">이전</button><span id="pageInfo"></span><button id="nextPage">다음</button></div>
       </div>
     </main>
   </div>
   <!-- 2026-11-29 01:36 테이블 엑셀 업로드 팝업(SC-45) -->
-  <dialog id="uploadDialog" style="width:min(960px, 96vw)">
+  <dialog id="uploadDialog" style="width:min(1280px, 96vw)">
     <div>
       <h2>테이블 엑셀 업로드</h2>
-      <div class="row"><input type="file" accept=".xlsx"><button id="checkUpload">점검 (예시 데이터)</button><button data-notice="테이블 업로드 양식을 내려받습니다.">양식 받기</button></div>
+      <!-- 2026-11-29 18:22 대상 시스템 선택과 기존 시트의 열 -->
+      <div class="row"><label>대상 시스템<select id="uploadSystem"><option>상생협업포털</option></select></label></div>
+      <!-- 2026-11-29 18:34 점검 후 오류 목록 내려받기 -->
+      <div class="row"><input type="file" accept=".xlsx"><button id="checkUpload">점검 (예시 데이터)</button><button data-notice="테이블 업로드 양식을 내려받습니다.">양식 받기</button><button id="downloadErrors" disabled>오류 목록 다운받기</button></div>
       <div id="uploadResult" hidden>
         <div class="row"><span id="uploadSummary"></span><label class="right"><input type="checkbox" id="errorOnly">오류만 보기</label><button id="recheck">다시 점검</button></div>
-        <div class="scroll vscroll-popup"><table><thead><tr><th>상태</th><th>테이블명</th><th>영문 테이블명</th><th>컬럼 논리명</th><th>영문명</th><th>타입</th><th>사유</th><th></th></tr></thead><tbody id="uploadRows"></tbody></table></div>
+        <div class="scroll vscroll-popup"><table><thead><tr><th>상태</th><th>테이블명</th><th>영문 테이블명</th><th>테이블 정의</th><th>PK</th><th>컬럼 논리명</th><th>영문명</th><th>도메인</th><th>타입</th><th>NN</th><th>기본값</th><th>설명</th><th>사유</th><th></th></tr></thead><tbody id="uploadRows"></tbody></table></div>
       </div>
       <div id="uploadMessage" class="msg" hidden style="margin-top:8px"></div>
-      <div class="hint">신규 테이블만 받습니다. 비표준 컬럼은 저장할 수 있습니다.</div>
+      <!-- 2026-11-29 18:07 영문 테이블명 저장 기준 안내 -->
+      <div class="hint">신규 테이블만 받습니다. 비표준 컬럼은 저장할 수 있습니다. 같은 테이블의 영문 테이블명이 다르면 첫 행의 값으로 저장합니다.</div>
     </div>
     <footer><button data-close>닫기</button><button id="saveDraftUpload" disabled>임시저장</button><button class="primary" id="saveUpload" disabled>등록</button></footer>
+  </dialog>
+
+  <!-- 2026-11-29 09:00 테이블 상세·등록·수정 팝업 -->
+  <dialog id="tableDialog" class="page">
+    <iframe id="tableFrame" title="테이블"></iframe>
+    <footer><button data-popup-close>닫기</button></footer>
   </dialog>
 
   <script src="js/common.js"></script>
