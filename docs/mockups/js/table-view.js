@@ -157,6 +157,8 @@
       ["#edit", "#remove"].forEach((s) => { $(s).hidden = draftView || otherCompany; });
       $("#cancelEdit").hidden = draftView || otherCompany || table.state !== "수정 중";
       $("#check").hidden = draftView;
+      /* 2026-11-29 19:07 표준 점검을 숨기면 변경 이력을 오른쪽에 */
+      $("[data-open=historyDialog]").classList.toggle("right", draftView);
       /* 2026-11-29 18:10 임시저장 내용 보기에서도 권고 작성 허용 */
       $("#writeAdvice").hidden = otherCompany;
       $("#saveAdvices").hidden = otherCompany || !pending.length;

@@ -24,6 +24,14 @@
     { name: "결재상태코드", eng: "APRV_STAT_CD", domain: "결재상태코드", state: "사용" },
     { name: "주문금액", eng: "ORD_AMT", domain: "금액_n15", state: "사용 불가" },
   ];
+  /* 2026-11-29 20:09 도메인을 쓰는 컬럼도 사용처에 포함 (예시: 한글명, 영문명, 도메인) */
+  const columns = [
+    { name: "주문번호", eng: "ORD_NO", domain: "번호_vc20" },
+    { name: "주문일자", eng: "ORD_DT", domain: "일자_dt" },
+    { name: "고객명", eng: "CUST_NM", domain: "명_vc128" },
+    { name: "주문금액", eng: "ORD_AMT", domain: "금액_n15" },
+    { name: "임시처리금액", eng: "TMP_PROC_AMT", domain: "금액_n15" },
+  ];
   /* 2026-11-29 17:35 페이지당 건수 선택 */
   const pageSize = () => Number($("#pageSize").value);
   let page = 1;
@@ -47,12 +55,14 @@
     el.textContent = text;
     return el;
   };
-  const stateBadge = (state) => badge(state, state === "사용" ? "ok" : "bad");
   const isUser = () => document.body.dataset.role === "USER";
   const saveLabel = () => (isUser() ? "신청" : "저장");
   const format = (type, length, precision) => (length ? `${type}(${length}${precision ? `,${precision}` : ""})` : type);
   // 폐기한 용어는 사용처에서 제외한다(R-S-19)
-  const usageOf = (item) => terms.filter((t) => t.state !== "폐기" && t.domain === item.name);
+  const usageOf = (item) => [
+    ...terms.filter((t) => t.state !== "폐기" && t.domain === item.name).map((t) => ({ kind: "용어", name: t.name, eng: t.eng })),
+    ...columns.filter((c) => c.domain === item.name).map((c) => ({ kind: "컬럼", name: c.name, eng: c.eng })),
+  ];
 
   /* 2026-11-29 17:15 승인 대기 중복 예시, 길이 필수·정밀도 ≤ 길이, 코드값 중복 점검 */
   const pendingDomains = ["반품사유코드"];
@@ -75,9 +85,9 @@
     const usage = usageOf(item);
     $("#usageName").textContent = item.name;
     $("#usageRows").replaceChildren();
-    usage.forEach((t) => {
+    usage.forEach((u) => {
       const row = $("#usageRows").insertRow();
-      [t.name, t.eng, stateBadge(t.state)].forEach((v) => cell(row, v));
+      [u.kind, u.name, u.eng].forEach((v) => cell(row, v));
     });
     if (!usage.length) cell($("#usageRows").insertRow(), "사용처가 없습니다.").colSpan = 3;
     $("#usageDialog").showModal();

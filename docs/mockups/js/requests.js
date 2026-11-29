@@ -69,8 +69,6 @@
     return item.role === "APPROVER" ? [] : ["USER"];
   };
 
-  const blocked = (item) => isMember(item) && !roleChoices(item).length;
-
   const open = (item) => {
     current = item;
     $("#detailTitle").textContent = `${item.kind} 신청 상세`;
@@ -93,6 +91,9 @@
       const member = waiting && isMember(item);
       const choices = roleChoices(item);
       $("#grant").hidden = !member;
+      /* 2026-11-29 19:07 부여할 수 있는 롤이 없으면 부여 롤 칸 숨김 */
+      $("#grantRole").hidden = !choices.length;
+      $("#grantRole").previousElementSibling.hidden = !choices.length;
       $("#grantRole").replaceChildren(...choices.map((name) => new Option(name)));
       if (choices.includes(item.role)) $("#grantRole").value = item.role;
       $("#grantStart").value = item.start || "";
@@ -134,7 +135,8 @@
         const check = document.createElement("input");
         check.type = "checkbox";
         check.className = "pick";
-        check.disabled = item.state !== "대기" || blocked(item);
+        /* 2026-11-29 19:32 사용자 신청은 일괄 처리하지 않음(상세에서 처리) */
+        check.disabled = item.state !== "대기" || isMember(item);
         check.addEventListener("change", () => { if (check.checked) selected.add(item); else selected.delete(item); });
         values.unshift(check);
       }
@@ -204,12 +206,12 @@
       $("#reasonDialog").showModal();
     };
     $("#reject").addEventListener("click", () => { bulk = false; openReason("반려"); });
-    /* 2026-11-29 17:25 선택한 건의 일괄 승인·반려. 사용자 요청은 상세에서 승인 */
+    /* 2026-11-29 19:32 선택한 표준 신청의 일괄 승인·반려 */
     const handleAll = (state, rejectReason) => {
       const targets = [...selected];
       const failed = [];
       targets.forEach((item) => {
-        const problem = state === "승인" && (isMember(item) ? "가입·회사 추가·기간 연장은 상세에서 승인하세요." : item.fail);
+        const problem = state === "승인" && item.fail;
         if (problem) {
           failed.push(`- ${targetText(item)}: ${problem}`);
           return;
