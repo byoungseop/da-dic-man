@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="DA-DIC-MAN">
+  <title>DA-DIC-MAN</title>
+  <rect width="64" height="64" rx="14" fill="#00a99d"/>
+  <!-- 사람(Man): 머리 -->
+  <circle cx="32" cy="19" r="7.5" fill="#ffffff"/>
+  <!-- 사전(Dictionary): 펼친 책이 어깨 역할 -->
+  <path d="M31 53V33.5C26 30.5 17 30.5 9 33.5V50.5C17 47.5 26 47.5 31 53Z" fill="#ffffff"/>
+  <path d="M33 53V33.5C38 30.5 47 30.5 55 33.5V50.5C47 47.5 38 47.5 33 53Z" fill="#ffffff"/>
+  <!-- 책의 글줄 -->
+  <g stroke="#00a99d" stroke-width="1.6" stroke-linecap="round" opacity=".55">
+    <path d="M14 37.5C18 36.3 23 36.3 27 37.7"/>
+    <path d="M14 41.5C18 40.3 23 40.3 27 41.7"/>
+    <path d="M37 37.7C41 36.3 46 36.3 50 37.5"/>
+    <path d="M37 41.7C41 40.3 46 40.3 50 41.5"/>
+  </g>
+  <!-- 매니저·비즈니스: 넥타이 -->
+  <path d="M29.6 27.5H34.4L33.6 31L35 38L32 41.5L29 38L30.4 31Z" fill="#00685f"/>
+</svg>

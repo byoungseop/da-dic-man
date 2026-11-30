@@ -30,7 +30,10 @@ a:hover { text-decoration: underline; }
 
 /* 상단 바 */
 header { display: flex; align-items: center; gap: 16px; height: 48px; padding: 0 16px; background: #fff; color: var(--c-text); border-bottom: 1px solid var(--c-line-strong); }
-header strong { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; font-size: 13px; color: var(--c-text-sub); }
+header strong { display: inline-flex; align-items: center; gap: 14px; margin-right: auto; font-size: 13px; color: var(--c-text-sub); }
+header strong a.brand { display: block; padding-left: 14px; border-left: 1px solid var(--c-line-soft); }
+header strong a.brand:hover { text-decoration: none; }
+header strong a.brand img { display: block; height: 34px; width: auto; }
 header strong::before { content: ""; width: 101px; height: 32px; background: url("img/logo-gsitm.png") no-repeat left center / contain; }
 header a { color: var(--c-text); }
 header select { margin-left: 4px; }
@@ -51,6 +54,7 @@ h2 { margin: 0 0 8px; font-size: 13px; }
 
 /* 카드 */
 .card { background: #fff; border: 1px solid var(--c-line); border-radius: 2px; padding: 12px; margin-bottom: 12px; }
+.card > h1:first-child { margin-top: -12px; }
 .card > h2 { padding-bottom: 6px; border-bottom: 1px solid var(--c-line-strong); }
 /* 2026-11-29 12:34 포털 카드의 표가 잘리지 않도록 최소 폭 확대 */
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 12px; }
@@ -89,6 +93,7 @@ th, td { padding: 4px 8px; border-bottom: 1px solid var(--c-line-soft); text-ali
 th { background: var(--c-bg-th); font-size: 12px; font-weight: bold; color: var(--c-text-sub); border-top: 1px solid var(--c-line-strong); }
 tbody tr:hover td, table tr:not(:first-child):hover > td { background: var(--c-bg-hover); }
 td input { width: 100%; }
+.vscroll-popup td input:not([type="checkbox"]):not([type="radio"]) { min-width: 70px; }
 table.columns { table-layout: fixed; min-width: 900px; }
 table.columns th, table.columns td { padding: 4px; }
 table.columns td { white-space: normal; }
@@ -100,16 +105,17 @@ table.columns button { padding: 2px 8px; white-space: nowrap; }
 .badge.warn { background: #fff3d6; color: #9a6200; }
 .badge.bad { background: #fde4e4; color: #b42323; }
 .msg { padding: 8px 12px; border-radius: 2px; background: #fff3d6; color: #9a6200; margin-bottom: 8px; }
-.hint { color: var(--c-text-mute); font-size: 12px; }
+.hint { color: #6d6e71; font-size: 12px; }
 /* 2026-11-29 01:36 로그인·가입 화면 폭 */
-.auth { max-width: 440px; margin: 48px auto; }
+.auth { max-width: 480px; margin: 48px auto; }
 
 /* 팝업: 청록 타이틀 바 / 흰 본문 / 연회색 버튼 띠 */
 dialog { width: min(680px, 94vw); padding: 0; border: 1px solid var(--c-line-strong); border-radius: 0; box-shadow: 0 0 5px rgba(0, 0, 0, .6); color: var(--c-text); }
-dialog::backdrop { background: rgba(0, 0, 0, .45); }
+dialog::backdrop { background: rgba(0, 0, 0, .3); }
 dialog > div { padding: 16px; }
 dialog > div > h2:first-child { margin: -16px -16px 12px; padding: 8px 12px; font-size: 12px; color: #fff; background: var(--c-primary-dark); border: 0; }
 dialog > div > h2:first-child .hint { color: #cfeeea; }
+dialog footer button:not(.primary) { border-color: #8f8f8f; }
 dialog footer { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--c-line-soft); background: #f2f2f2; }
 /* 2026-11-29 09:00 테이블 상세·편집 팝업 */
 dialog.page { width: min(1280px, 96vw); max-width: 96vw; height: 92vh; }
@@ -128,7 +134,7 @@ body.embed > header, body.embed > .shell { display: none; }
 
 /* 폼: 라벨 | 값 */
 .form { display: grid; grid-template-columns: 110px 1fr; gap: 8px; align-items: center; }
-.form > label, .form > span:first-child { color: var(--c-text-sub); }
+.form > label, .form > span:first-child { color: var(--c-text); }
 [hidden] { display: none !important; }
 /* 2026-11-28 23:46 신청(USER)에만 필요한 입력 */
 body:not([data-role="USER"]) .u-only { display: none !important; }

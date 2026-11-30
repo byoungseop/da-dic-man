@@ -1,0 +1,43 @@
+const {run}=require('./harness');
+const clickText=(p,sel,txt,root)=>p.evaluate((sel,txt)=>{const e=[...document.querySelectorAll(sel)].find(x=>x.textContent.trim()===txt);e.click();},sel,txt);
+run(async (h)=>{
+  let p;
+  // SC-00
+  p=await h.open('word.html','APPROVER');
+  await h.shot(p,'SC-00-01',[['header select:not(#role)',1],['header a:not(.brand)',2],['nav h4',3],['nav a.a-only',4],['h1',5]]);
+  await h.shot(p,'SC-00-02',[['#searchName',1],['#search',2],['#count',3],['#newWord',4],['[data-open=uploadDialog]',5],['[data-notice]',6],['#pageSize',7],['#prevPage',8]]);
+  await p.click('[data-open=uploadDialog]'); await p.click('#checkUpload'); await h.sleep(300);
+  await h.shot(p,'SC-00-03',[['#uploadDialog input[type=file]',1],['#uploadDialog [data-notice]',2],['#downloadErrors',3],['#uploadSummary',4],['#errorOnly',5],['#recheck',6],['#uploadRows tr input',7],['#uploadRows button',8],['#saveUpload',9]]);
+  await p.close();
+  p=await h.open('word.html','APPROVER');
+  await clickText(p,'tbody a','대금'); await h.sleep(300);
+  await p.click('#retireWord'); await h.sleep(300);
+  await h.shot(p,'SC-00-04',[['#reasonText',1],['#reason',2],['#reasonDialog [data-close]',3],['#saveReason',4]]);
+  await p.close();
+  // SC-01
+  p=await h.open('login.html','USER');
+  await p.type('#loginId','fail'); await p.type('#loginPassword','x'); await p.click('#loginForm button'); await h.sleep(300);
+  await p.$eval('#loginPassword',e=>e.value='');
+  await h.shot(p,'SC-01-01',[['#loginId',1],['#loginPassword',2],['#message',3],['#loginForm a',4],['#loginForm button',5]]);
+  await p.close();
+  p=await h.open('signup.html','USER');
+  await h.shot(p,'SC-01-02',[['#newId',1],['#checkId',2],['#newName',3],['#newPassword',4],['#newPasswordConfirm',5],['#signupForm select',6,0],['#signupForm select',7,1],['#start',8],['#signupForm button.primary',9],['#signupForm a',10]]);
+  await p.close();
+  p=await h.open('profile.html','USER');
+  await h.shot(p,'SC-01-03',[['.card .form',1],['#changePassword',2],['a.right button',3],['#addCompany',4],['main th',5],['[data-extend]',6]]);
+  await p.click('#addCompany'); await h.sleep(300);
+  await h.shot(p,'SC-01-05',[['#joinDialog select',1,0],['#joinDialog select',2,1],['#joinStart',3],['#saveJoin',4]]);
+  await p.close();
+  p=await h.open('profile.html','USER');
+  const n=await p.$$eval('[data-extend]',e=>e.length); console.log('extend btns',n);
+  await p.evaluate(()=>{const b=document.querySelectorAll('[data-extend]');b[b.length-1].click();}); await h.sleep(300);
+  await p.click('#saveExtend'); await h.sleep(300);
+  await h.shot(p,'SC-01-06',[['#extendCompany',1],['#extendEnd',2],['#extendMessage',3],['#saveExtend',4]]);
+  await p.close();
+  p=await h.open('profile.html?forced=1','USER');
+  await h.shot(p,'SC-01-04',[['#currentPassword',1],['#nextPassword',2],['#nextPasswordConfirm',3],['#savePassword',4]]);
+  await p.close();
+  p=await h.open('profile.html?expired=1','USER');
+  await h.shot(p,'SC-01-07',[['#expiredNotice',1],['main td .badge',2],['[data-extend]',3]]);
+  await p.close();
+});
