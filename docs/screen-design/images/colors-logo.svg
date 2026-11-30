@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="732" height="166" viewBox="0 0 732 166" font-family="Malgun Gothic, Arial, sans-serif">
+<rect width="732" height="166" fill="#ffffff"/>
+<rect x="12" y="12" width="132" height="96" rx="2" fill="#0070b8" stroke="#dedede"/>
+<text x="12" y="125" font-size="12" font-weight="bold" fill="#333">#0070b8</text>
+<text x="12" y="141" font-size="11" fill="#666">GS 파랑</text>
+<rect x="156" y="12" width="132" height="96" rx="2" fill="#808080" stroke="#dedede"/>
+<text x="156" y="125" font-size="12" font-weight="bold" fill="#333">#808080</text>
+<text x="156" y="141" font-size="11" fill="#666">ITM 회색</text>
+<rect x="300" y="12" width="132" height="96" rx="2" fill="#00a898" stroke="#dedede"/>
+<text x="300" y="125" font-size="12" font-weight="bold" fill="#333">#00a898</text>
+<text x="300" y="141" font-size="11" fill="#666">로고 청록</text>
+<rect x="444" y="12" width="132" height="96" rx="2" fill="#f08018" stroke="#dedede"/>
+<text x="444" y="125" font-size="12" font-weight="bold" fill="#333">#f08018</text>
+<text x="444" y="141" font-size="11" fill="#666">로고 주황</text>
+<rect x="588" y="12" width="132" height="96" rx="2" fill="#08b078" stroke="#dedede"/>
+<text x="588" y="125" font-size="12" font-weight="bold" fill="#333">#08b078</text>
+<text x="588" y="141" font-size="11" fill="#666">로고 초록</text>
+</svg>
