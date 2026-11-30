@@ -1,0 +1,26 @@
+const {run}=require('./harness');
+run(async (h)=>{
+  let p=await h.open('word.html','APPROVER');
+  await h.shot(p,'SC-21-01',[['#searchName',1],['#searchFull',2],['#search',3],['#newWord',4],['[data-open=uploadDialog]',5],['#wordRows a',6],['#wordRows button',7]]);
+  await p.close();
+  p=await h.open('word.html','USER');
+  await p.click('#newWord');
+  await p.type('#wordName','적립금'); await p.type('#wordAbbr','AMT'); await p.type('#wordFull','Accumulated money');
+  await h.sleep(200); await p.evaluate(()=>document.activeElement&&document.activeElement.blur());
+  await h.shot(p,'SC-21-02',[['#wordName',1],['#wordAbbr',2],['#wordFull',3],['#kindClass',4],['#wordDef',5],['#wordBanned',6],['#synonymRows tr',7],['#requestReason',8],['#saveWord',9]]);
+  await p.close();
+  p=await h.open('word.html','APPROVER');
+  await p.click('#wordRows a');
+  await h.sleep(200); await p.evaluate(()=>document.activeElement&&document.activeElement.blur());
+  await h.shot(p,'SC-21-03',[['#inUse',1],['#wordAbbr',2],['#kindClass',3],['#synonymRows input',4],['#saveWord',5]]);
+  await p.close();
+  p=await h.open('word.html','APPROVER');
+  await p.click('#wordRows button');
+  await h.sleep(200); await p.evaluate(()=>document.activeElement&&document.activeElement.blur());
+  await h.shot(p,'SC-21-04',[['#usageDialog h2',1],['#usageDialog table',2],['#usageDialog [data-close]',3]]);
+  await p.close();
+  p=await h.open('word.html','APPROVER');
+  await p.click('[data-open=uploadDialog]'); await p.click('#checkUpload');
+  await h.sleep(200); await p.evaluate(()=>document.activeElement&&document.activeElement.blur());
+  await h.shot(p,'SC-21-05',[['#uploadDialog th',1,1],['#uploadDialog th',2,4],['#uploadDialog th',3,5],['#uploadDialog th',4,6],['#uploadDialog th',5,7]]);
+});

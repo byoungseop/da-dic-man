@@ -1,0 +1,6 @@
+{
+  "name": "da-dic-capture",
+  "private": true,
+  "description": "화면설계서 캡처 스크립트 (puppeteer-core + Chrome)",
+  "dependencies": { "puppeteer-core": "^24" }
+}

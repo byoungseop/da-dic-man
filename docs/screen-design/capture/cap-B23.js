@@ -1,0 +1,31 @@
+const {run}=require('./harness');
+const blur=(p)=>p.evaluate(()=>document.activeElement&&document.activeElement.blur());
+run(async (h)=>{
+  let p=await h.open('domain.html','APPROVER');
+  await h.shot(p,'SC-23-01',[['#searchName',1],['#searchGroup',2],['#searchClass',3],['#search',4],['#newDomain',5],['#domainRows a',6],['#domainRows button',7]]);
+  await p.close();
+  p=await h.open('domain.html','USER');
+  await p.click('#newDomain');
+  await p.type('#domainName','수량_n10');
+  await p.select('#domainGroup','금액/숫자');
+  await p.select('#domainClass','수');
+  await p.select('#dataType','NUMERIC');
+  await p.type('#length','10');
+  await h.sleep(200); await blur(p);
+  await h.shot(p,'SC-23-02',[['#domainName',1],['#domainGroup',2],['#domainClass',3],['#dataType',4],['#length',5],['#precision',6],['#domainFormat',7],['#domainDef',8],['#requestReason',9],['#saveDomain',10]]);
+  await p.close();
+  p=await h.open('domain.html','APPROVER');
+  const links=await p.$$('#domainRows a');
+  for(const l of links){ const t=await l.evaluate(e=>e.textContent); if(t==='결재상태코드'){await l.click();break;} }
+  await h.sleep(200);
+  await p.click('#addCode'); await h.sleep(200); await blur(p);
+  await h.shot(p,'SC-23-03',[['#inUse',1],['#codeBox input[name=codeType]',2],['#codeRows input',3],['#codeRows input[type=checkbox]',4],['#addCode',5],['#saveDomain',6]]);
+  await p.close();
+  p=await h.open('domain.html','APPROVER');
+  await p.click('#domainRows button'); await h.sleep(200);
+  await h.shot(p,'SC-23-04',[['#usageDialog h2',1],['#usageDialog table',2],['#usageDialog [data-close]',3]]);
+  await p.close();
+  p=await h.open('domain.html','APPROVER');
+  await p.click('[data-open=uploadDialog]'); await p.click('#checkUpload'); await h.sleep(200); await blur(p);
+  await h.shot(p,'SC-23-05',[['#uploadDialog th',1,1],['#uploadDialog th',2,2],['#uploadDialog th',3,4],['#uploadDialog th',4,7],['#uploadDialog th',5,8]]);
+});

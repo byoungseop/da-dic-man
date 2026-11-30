@@ -2,8 +2,23 @@
 
 설계서 이미지를 다시 찍을 때 같은 모양이 나오도록 조건을 남긴다. 캡처를 추가하거나 바꾸면 이 문서도 고친다.
 
-## 공통
-- 시안 서버: 프로젝트 루트에서 `python -m http.server 8765 --bind 127.0.0.1 --directory docs/mockups`
+## v2.0 (GS ITM 업무 시스템 디자인 적용)
+v2.0은 디자인 적용(`docs/mockups/common.css`)에 맞춰 캡처 72장 전체를 다시 찍었다. 화면 상태와 번호 표시는 아래 v1.x 조건과 같고, 파일명은 `images/{화면ID}-{순번}_v2.0.jpg`이다. 이전 버전 이미지는 `images/`에 그대로 두었다.
+
+- 시안 서버: 프로젝트 루트에서 `npx http-server docs/mockups -p 8080 -c-1` (`.claude/launch.json`의 `mockups`와 같다)
+- 캡처 스크립트: `docs/screen-design/capture/`. 화면 묶음별 스크립트(`cap-*.js`)와 공통 도구(`harness.js`)로, puppeteer-core와 Chrome으로 상태를 만들고 번호를 표시해 찍는다.
+  - 준비: `cd docs/screen-design/capture` 후 `npm install`. Chrome 위치가 다르면 환경 변수 `CHROME`에 지정한다.
+  - 실행: 시안 서버를 켠 뒤 `node cap-A.js`처럼 묶음별로 실행한다. `images/`에 `_v2.0.jpg`를 쓰므로 다시 찍으면 덮어쓴다.
+  - 묶음: `cap-A`·`cap-A2`(SC-00·01·10), `cap-B20`·`cap-B21`·`cap-B23`·`cap-B25`(SC-20·21·23·25), `cap-C`(SC-40·47·50), `cap-D`(SC-60·61·70·72)
+- v1.x 대비 달라진 점
+  - SC-61-01, SC-61-05: 사용자 신청은 선택할 수 없어 대기 중인 표준 신청 2건을 선택한 상태로 찍었다.
+  - SC-40-06의 7번(삭제)은 첫 행에 붙였다.
+  - SC-23-04, SC-23-01: 시안의 사용처가 용어와 컬럼을 함께 보여 주는 현재 상태로 찍었다.
+  - 팝업을 열면 생기는 입력 칸 포커스는 찍기 전에 해제했다.
+- 아래 "공통" 이하의 서버 주소·파일명 규칙 중 파일명은 v2.0에도 같게 쓰고, 서버와 캡처 방식은 위 내용으로 바꾼다.
+
+## 공통 (v1.x 기준)
+- 시안 서버(v1.x): 프로젝트 루트에서 `python -m http.server 8765 --bind 127.0.0.1 --directory docs/mockups`
 - 캡처 크기: 1345 × 880 (Chrome), jpg
 - 작업 회사 샘플회사. 롤은 항목에 적는다(적지 않은 SC-20은 USER).
 - 찍기 전에 마우스를 오른쪽 아래 구석에 둔다. 비밀번호 칸은 값이 있으면 캡처에서 가려지므로 비운다.
@@ -47,7 +62,7 @@ window.mark = (list, doc) => {
 
 | 이미지 | 상태 | 번호 표시 |
 |---|---|---|
-| SC-00-01 | 화면을 연 상태 | `['header select:not(#role)',1]`, `['header a',2]`, `['nav h4',3]`, `['nav a.a-only',4]`, `['h1',5]` |
+| SC-00-01 | 화면을 연 상태 | `['header select:not(#role)',1]`, `['header a:not(.brand)',2]`, `['nav h4',3]`, `['nav a.a-only',4]`, `['h1',5]` |
 | SC-00-02 | 화면을 연 상태 | `['#searchName',1]`, `['#search',2]`, `['#count',3]`, `['#newWord',4]`, `['[data-open=uploadDialog]',5]`, `['[data-notice]',6]`, `['#pageSize',7]`, `['#prevPage',8]` |
 | SC-00-03 | 업로드 팝업 → 점검 | `['#uploadDialog input[type=file]',1]`, `['#uploadDialog [data-notice]',2]`, `['#downloadErrors',3]`, `['#uploadSummary',4]`, `['#errorOnly',5]`, `['#recheck',6]`, `['#uploadRows tr input',7]`, `['#uploadRows button',8]`, `['#saveUpload',9]` |
 | SC-00-04 | 단어 "대금" → 폐기 | `['#reasonText',1]`, `['#reason',2]`, `['#reasonDialog [data-close]',3]`, `['#saveReason',4]` |

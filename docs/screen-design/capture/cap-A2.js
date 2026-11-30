@@ -1,0 +1,23 @@
+const {run}=require('./harness');
+const clickText=(p,sel,txt)=>p.evaluate((sel,txt)=>{[...document.querySelectorAll(sel)].find(x=>x.textContent.trim()===txt).click();},sel,txt);
+run(async (h)=>{
+  let p=await h.open('portal.html','APPROVER');
+  await p.close();
+  p=await h.open('portal.html','USER');
+  const m=[0,1,2].map(i=>['.grid2 section:not(.a-only) h2',i+1,i]);
+  await clickText(p,'a[data-detail]','주문메모'); await h.sleep(800); await (await (await p.$('#detailPopup iframe')).contentFrame()).evaluate(()=>document.activeElement.blur());
+  await h.shot(p,'SC-10-03',[['#info',1],['#cancelRequest, #retry',2,1],['[data-close]',3]],{frame:'#detailPopup iframe'});
+  await p.close();
+  p=await h.open('portal.html','USER');
+  await clickText(p,'a[data-detail]','[주문메모] 표준 용어 적용'); await h.sleep(800); await (await (await p.$('#detailPopup iframe')).contentFrame()).evaluate(()=>document.activeElement.blur());
+  await h.shot(p,'SC-10-04',[['#info',1],['#start',2],['#done',3]],{frame:'#detailPopup iframe'});
+  await p.close();
+  p=await h.open('portal.html','USER');
+  await clickText(p,'a[data-detail]','[정산금액] 타입 확인'); await h.sleep(800); await (await (await p.$('#detailPopup iframe')).contentFrame()).evaluate(()=>document.activeElement.blur());
+  await h.shot(p,'SC-10-05',[['#info',1],['#companyNotice',2],['#detailDialog [data-close]',3]],{frame:'#detailPopup iframe'});
+  await p.close();
+  p=await h.open('portal.html','USER',{height:880});
+  await p.evaluate(()=>{[...document.querySelectorAll('a[data-popup]')].find(x=>x.textContent.trim()==='주문'&&x.href.includes('table-detail')).click();}); await h.sleep(1000);
+  await h.shot(p,'SC-10-06',[['.card .form',1],['#columnRows',2],['#adviceRows',3],['#edit',4]],{frame:'#tableDialog iframe'});
+  await p.close();
+});
