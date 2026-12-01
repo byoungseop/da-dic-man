@@ -31,10 +31,10 @@ a:hover { text-decoration: underline; }
 /* 상단 바 */
 header { display: flex; align-items: center; gap: 16px; height: 48px; padding: 0 16px; background: #fff; color: var(--c-text); border-bottom: 1px solid var(--c-line-strong); }
 header strong { display: inline-flex; align-items: center; gap: 14px; margin-right: auto; font-size: 13px; color: var(--c-text-sub); }
-header strong a.brand { display: block; padding-left: 14px; border-left: 1px solid var(--c-line-soft); }
+/* 2026-12-01 22:52 GS ITM 로고와 구분선 제거 */
+header strong a.brand { display: block; }
 header strong a.brand:hover { text-decoration: none; }
 header strong a.brand img { display: block; height: 34px; width: auto; }
-header strong::before { content: ""; width: 101px; height: 32px; background: url("img/logo-gsitm.png") no-repeat left center / contain; }
 header a { color: var(--c-text); }
 header select { margin-left: 4px; }
 
