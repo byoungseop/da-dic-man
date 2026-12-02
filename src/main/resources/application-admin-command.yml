@@ -1,0 +1,13 @@
+spring:
+  main:
+    banner-mode: "off"
+  datasource:
+    hikari:
+      maximum-pool-size: 2
+
+logging:
+  file:
+    name: logs/dadic-admin.log
+  level:
+    root: WARN
+    dadic: INFO

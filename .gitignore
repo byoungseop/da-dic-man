@@ -1,0 +1,22 @@
+# build
+.gradle/
+build/
+out/
+*.class
+
+# local settings and secrets (never commit)
+config/application-local.yml
+*.env
+
+# logs
+logs/
+*.log
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# reference materials (not committed)
+docs/reference/
+node_modules/

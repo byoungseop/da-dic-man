@@ -1,0 +1,74 @@
+/* 로그인 화면 전용 스타일 (2026-11-30). 공통 토큰은 common.css 참조 */
+body.login-page { background: #fff; }
+.login-wrap { display: flex; min-height: 100vh; }
+
+/* 왼쪽 브랜드 패널: 어두운 청록 면 + 큰 영문 타이틀 + 키워드 */
+.login-hero { position: relative; flex: 1 1 56%; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 40px 56px 48px; color: #fff; overflow: hidden;
+  background: linear-gradient(140deg, rgba(0, 169, 157, .92) 0%, rgba(0, 104, 95, .96) 55%, #00403b 100%); }
+.hero-art { position: absolute; right: -40px; top: 90px; width: 520px; max-width: 70%; fill: none; stroke: #fff; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; opacity: .14; pointer-events: none; }
+.hero-body { position: relative; }
+.hero-kicker { margin: 0 0 12px; font-size: 13px; letter-spacing: 4px; opacity: .85; }
+.login-hero h1 { margin: 0; padding: 0; background: none; font-size: 68px; line-height: 1.05; font-weight: 800; letter-spacing: 1px; color: #fff; }
+.login-hero h1 span { font-weight: 300; opacity: .9; }
+.hero-lead { margin: 14px 0 36px; font-size: 22px; font-weight: 300; letter-spacing: .5px; }
+.hero-keys { margin: 0; max-width: 460px; }
+.hero-keys > div { display: flex; align-items: baseline; gap: 20px; padding: 12px 0; border-top: 1px solid rgba(255, 255, 255, .35); }
+.hero-keys > div:last-child { border-bottom: 1px solid rgba(255, 255, 255, .35); }
+.hero-keys dt { flex: none; width: 118px; font-size: 14px; font-weight: 700; letter-spacing: 2px; }
+.hero-keys dd { margin: 0; font-size: 14px; opacity: .9; }
+
+/* 오른쪽 로그인 영역 */
+.login-panel { flex: 1 1 44%; min-width: 360px; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 40px 24px 24px; }
+.login-box { width: 100%; max-width: 380px; margin: auto 0; }
+/* 2026-12-01 22:52 GS ITM 로고 스타일 제거 */
+.login-logos { display: flex; align-items: center; gap: 14px; margin-bottom: 44px; }
+.login-logo { display: block; height: 52px; width: auto; margin-bottom: 44px; }
+.login-logos .login-logo { margin-bottom: 0; }
+.login-hero .hero-body { margin-top: auto; }
+.login-eyebrow { margin: 0 0 4px; font-size: 12px; letter-spacing: 3px; color: var(--c-primary-dark); font-weight: 700; }
+.login-eyebrow small { margin-left: 10px; letter-spacing: 0; font-weight: 400; color: var(--c-text-mute); }
+.login-box h2 { margin: 0; font-size: 40px; font-weight: 800; letter-spacing: 2px; color: var(--c-text); }
+.login-sub { margin: 6px 0 30px; color: var(--c-text-sub); font-size: 13px; }
+.field { display: block; margin-bottom: 18px; }
+.field span { display: block; margin-bottom: 4px; font-size: 11px; letter-spacing: 1.5px; color: var(--c-text-sub); }
+.field input { width: 100%; height: 42px; padding: 0 2px; font-size: 14px; border: 0; border-bottom: 1px solid var(--c-line-strong); border-radius: 0; background: transparent; }
+.field input::placeholder { color: #b5b5b5; }
+.field input:focus { outline: 0; border-bottom: 2px solid var(--c-primary); }
+.login-box .msg { margin: 0 0 14px; padding: 9px 12px; background: #fde4e4; color: #b42323; border-left: 3px solid var(--c-danger); border-radius: 0; }
+.login-btn { display: block; width: 100%; height: 48px; margin-top: 8px; font-size: 15px; letter-spacing: 3px; border-radius: 0; }
+.login-join { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--c-line-soft); font-size: 13px; color: var(--c-text-sub); }
+.login-join a { font-weight: 700; color: var(--c-primary-dark); }
+.login-box .hint { margin-top: 26px; padding: 10px 12px; background: var(--c-bg-hover); border-radius: 2px; font-size: 11px; line-height: 1.6; }
+.login-copy { margin: 24px 0 0; font-size: 11px; color: var(--c-text-mute); }
+
+/* 좁은 화면: 브랜드 패널을 위로 줄여서 쌓는다 */
+@media (max-width: 900px) {
+  .login-wrap { flex-direction: column; }
+  .login-hero { flex: none; padding: 24px 24px 28px; }
+  .hero-art, .hero-keys, .hero-lead { display: none; }
+  .login-hero h1 { font-size: 38px; }
+  .hero-kicker { margin-bottom: 6px; }
+  .login-hero { gap: 24px; }
+  .login-panel { min-width: 0; padding: 32px 20px 20px; }
+  .login-logo { margin-bottom: 28px; }
+}
+
+/* 회원가입: 같은 틀을 쓰되 입력 항목이 많아 간격을 줄인다 */
+.signup-page .login-panel { justify-content: flex-start; }
+.signup-page .login-logo { height: 44px; margin-bottom: 26px; }
+.signup-page .login-box h2 { font-size: 32px; letter-spacing: 1px; }
+.signup-page .login-sub { margin-bottom: 18px; }
+.signup-page .field { margin-bottom: 12px; }
+.signup-page .field input, .signup-page .field select { height: 36px; }
+.field select { width: 100%; padding: 0 2px; font-size: 14px; border: 0; border-bottom: 1px solid var(--c-line-strong); border-radius: 0; background: transparent; }
+.field select:focus { outline: 0; border-bottom: 2px solid var(--c-primary); }
+.field-line { display: flex; align-items: flex-end; gap: 8px; }
+.field-line input { flex: 1; min-width: 0; }
+.field-line button { flex: none; height: 30px; margin-bottom: 4px; }
+.field-line em { font-style: normal; color: var(--c-text-sub); padding-bottom: 8px; }
+.field-line.period input { font-size: 13px; }
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.field .hint { margin: 4px 0 0; padding: 0; background: none; font-size: 11px; }
+.signup-page .login-btn { margin-top: 14px; }
+.signup-page .login-join { margin-top: 16px; padding-top: 14px; }
+.signup-page .login-panel { padding-top: 24px; }

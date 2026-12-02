@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="dadic.common.menu.MenuMapper">
+
+    <select id="findByRole" resultType="dadic.common.menu.MenuRow">
+        select m.menu_no, m.higher_menu_no, m.menu_nm, m.menu_path, m.sort_seqno
+          from tb_cm_menu m
+          join tb_cm_menu_role r on r.menu_no = m.menu_no
+         where r.role_cd = #{roleCd}
+         order by m.sort_seqno, m.menu_no
+    </select>
+</mapper>

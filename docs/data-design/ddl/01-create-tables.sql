@@ -50,7 +50,7 @@ CREATE TABLE tb_us_sbj_sys (
 );
 CREATE TABLE tb_us_user (
     user_no numeric(12) DEFAULT nextval('sq_us_user') NOT NULL,
-    user_id varchar(50) NOT NULL,
+    user_id varchar(100) NOT NULL,
     user_nm varchar(50) NOT NULL,
     passwd_hash_val varchar(200) NOT NULL,
     user_stat_cd varchar(20) NOT NULL,
@@ -104,6 +104,13 @@ CREATE TABLE tb_us_belon_chg_hist (
     mod_user_no numeric(12),
     rqt_no numeric(12),
     CONSTRAINT pk_us_belon_chg_hist PRIMARY KEY (hist_no)
+);
+CREATE TABLE tb_us_co_mail_domain (
+    co_id varchar(20) NOT NULL,
+    mail_domain_nm varchar(100) NOT NULL,
+    reg_dttm timestamp(6) NOT NULL,
+    reg_user_no numeric(12) NOT NULL,
+    CONSTRAINT pk_us_co_mail_domain PRIMARY KEY (co_id, mail_domain_nm)
 );
 CREATE TABLE tb_us_user_proc_hist (
     hist_no numeric(12) DEFAULT nextval('sq_us_user_proc_hist') NOT NULL,
@@ -247,7 +254,7 @@ CREATE TABLE tb_rq_rqt (
     rqt_sp_cd varchar(20) NOT NULL,
     rqt_stat_cd varchar(20) NOT NULL,
     rqt_user_no numeric(12),
-    rqt_user_id varchar(50) NOT NULL,
+    rqt_user_id varchar(100) NOT NULL,
     rqt_user_nm varchar(50) NOT NULL,
     rqt_resn_cnts varchar(500),
     rqt_dttm timestamp(6) NOT NULL,
@@ -498,6 +505,8 @@ ALTER TABLE tb_us_belon ADD CONSTRAINT fk_us_belon_reg_user_no FOREIGN KEY (reg_
 ALTER TABLE tb_us_belon ADD CONSTRAINT fk_us_belon_mod_user_no FOREIGN KEY (mod_user_no) REFERENCES tb_us_user (user_no);
 ALTER TABLE tb_us_belon_chg_hist ADD CONSTRAINT fk_us_belon_chg_hist_belon_no FOREIGN KEY (belon_no) REFERENCES tb_us_belon (belon_no);
 ALTER TABLE tb_us_belon_chg_hist ADD CONSTRAINT fk_us_belon_chg_hist_rqt_no FOREIGN KEY (rqt_no) REFERENCES tb_rq_rqt (rqt_no);
+ALTER TABLE tb_us_co_mail_domain ADD CONSTRAINT fk_us_co_mail_domain_co_id FOREIGN KEY (co_id) REFERENCES tb_us_co (co_id);
+ALTER TABLE tb_us_co_mail_domain ADD CONSTRAINT fk_us_co_mail_domain_reg_user_no FOREIGN KEY (reg_user_no) REFERENCES tb_us_user (user_no);
 ALTER TABLE tb_us_user_proc_hist ADD CONSTRAINT fk_us_user_proc_hist_user_no FOREIGN KEY (user_no) REFERENCES tb_us_user (user_no);
 ALTER TABLE tb_us_user_proc_hist ADD CONSTRAINT fk_us_user_proc_hist_proc_user_no FOREIGN KEY (proc_user_no) REFERENCES tb_us_user (user_no);
 ALTER TABLE tb_cm_menu ADD CONSTRAINT fk_cm_menu_higher_menu_no FOREIGN KEY (higher_menu_no) REFERENCES tb_cm_menu (menu_no);
@@ -698,6 +707,11 @@ COMMENT ON COLUMN tb_us_belon_chg_hist.mod_dttm IS '수정일시';
 COMMENT ON COLUMN tb_us_belon_chg_hist.mod_user_no IS '수정사용자번호';
 COMMENT ON COLUMN tb_us_belon_chg_hist.rqt_no IS '신청번호';
 COMMENT ON TABLE tb_us_belon_chg_hist IS '소속변경이력';
+COMMENT ON COLUMN tb_us_co_mail_domain.co_id IS '회사ID';
+COMMENT ON COLUMN tb_us_co_mail_domain.mail_domain_nm IS '메일도메인명';
+COMMENT ON COLUMN tb_us_co_mail_domain.reg_dttm IS '등록일시';
+COMMENT ON COLUMN tb_us_co_mail_domain.reg_user_no IS '등록사용자번호';
+COMMENT ON TABLE tb_us_co_mail_domain IS '회사메일도메인';
 COMMENT ON COLUMN tb_us_user_proc_hist.hist_no IS '이력번호';
 COMMENT ON COLUMN tb_us_user_proc_hist.user_no IS '사용자번호';
 COMMENT ON COLUMN tb_us_user_proc_hist.proc_kind_cd IS '처리종류코드';

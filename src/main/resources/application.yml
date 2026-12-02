@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: dadic
+  config:
+    import: optional:file:./config/application-local.yml
+  datasource:
+    url: jdbc:postgresql://localhost:5432/dadic
+
+server:
+  port: 8080
+  servlet:
+    session:
+      timeout: 60m
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${DADIC_COOKIE_SECURE:false}
+  error:
+    include-stacktrace: never
+    include-message: never
+
+mybatis:
+  mapper-locations: classpath:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+logging:
+  file:
+    name: logs/dadic.log
+  level:
+    root: INFO

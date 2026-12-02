@@ -65,10 +65,10 @@
 
 | 방식 | 주소 | 하는 일 | 권한 | 조건 |
 |---|---|---|---|---|
-| POST | `/login`, `/logout` | 로그인, 로그아웃 | N / L | 02 공통 구조 3절 |
+| POST | `/login`, `/logout` | 로그인(캡차 포함), 로그아웃 | N / L | 02 공통 구조 3절, R-M-37 |
 | GET | `/api/signup/companies` | 가입할 회사 목록 | N | 회사ID와 회사명만 |
-| GET | `/api/signup/id-availability?userId=` | 아이디 중복 확인(SC-02) | N | 사용 가능 여부만 |
-| POST | `/api/signup` | 가입 요청 | N | USER·APPROVER만. 승인 거절 아이디는 이전 계정 삭제 후 저장(R-U-28) |
+| GET | `/api/captcha` | 캡차 이미지(로그인, 가입) | N | 이미지만 응답하고 정답은 세션에 둠. 호출마다 새 문자, 새로 고침 분당 10회(R-M-37) |
+| POST | `/api/signup` | 가입 요청 | N | USER·APPROVER만. 이메일 형식, 회사 메일 도메인, 캡차. 거부는 "가입이 불가합니다" 한 문구(R-M-36). 승인 거절 아이디는 이전 계정 삭제 후 저장(R-U-28) |
 | GET | `/api/profile` | 소속, 대기 신청(SC-03) | L | 본인 |
 | POST | `/api/profile/company-requests` | 회사 추가 신청 | L | 본인, LR-21 |
 | POST | `/api/profile/extension-requests` | 기간 연장 신청 | L | 본인 소속, LR-21 |
@@ -172,14 +172,14 @@
 | 방식 | 주소 | 하는 일 | 권한 | 조건 |
 |---|---|---|---|---|
 | GET | `/api/users`, `/api/users/{번호}` | 목록, 상세(SC-70, 71) | A | A는 작업 회사(`?coId=`)의 USER만, 본인 제외 |
-| POST | `/api/users` | 사용자 추가(SC-75) | M |  |
+| POST | `/api/users` | 사용자 추가(SC-75) | M | 이메일 형식 확인, 도메인 비교 없음(R-M-36) |
 | PATCH | `/api/users/{번호}/memberships/{소속번호}` | 기간 연장 | A | 종료일만 |
 | DELETE | `/api/users/{번호}/memberships/{소속번호}` | 회사 연결 해제 | A | 해제 표시. ADMIN 해제는 M(LR-04), 본인 불가 |
 | POST | `/api/users/{번호}/password-resets` | 비밀번호 초기화 | M | 임시 비밀번호는 응답에 한 번, 그 사용자 세션 종료 |
 | PATCH | `/api/users/{번호}` | 잠금 해제 | M | 잠금 해제만 |
 | GET | `/api/companies` | 회사 목록(SC-72) | A | A는 작업 회사(`?coId=`)만 |
-| POST | `/api/companies` | 회사 등록 | M |  |
-| PUT | `/api/companies/{회사ID}` | 회사 수정 | M | 회사ID는 수정 불가, R-M-19 |
+| POST | `/api/companies` | 회사 등록 | M | 메일 도메인 목록 1개 이상(R-M-35) |
+| PUT | `/api/companies/{회사ID}` | 회사 수정 | M | 회사ID는 수정 불가, R-M-19. 메일 도메인 목록 전체를 바꿈(R-M-35) |
 | POST | `/api/companies/{회사ID}/systems` | 등록 | A | A는 작업 회사만 |
 | PUT | `/api/companies/{회사ID}/systems/{시스템번호}` | 수정 | A | 시스템명은 수정 불가 |
 

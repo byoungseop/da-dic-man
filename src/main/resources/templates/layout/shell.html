@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:fragment="shell(title, content)">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="_csrf" th:content="${_csrf.token}">
+  <meta name="_csrf_header" th:content="${_csrf.headerName}">
+  <title th:text="'DA-DIC ' + ${title}">DA-DIC</title>
+  <link rel="stylesheet" th:href="@{/css/common.css}">
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+  <script th:src="@{/js/shell.js}" defer></script>
+</head>
+<body>
+  <header>
+    <strong><a class="brand" th:href="@{/portal}" title="포털로 이동"><img th:src="@{/img/logo-horizontal.svg}" alt="DA-DIC-MAN"></a></strong>
+    <label th:if="${!ctx.companies.isEmpty()}">작업 회사
+      <select id="workCompany">
+        <option th:each="c : ${ctx.companies}" th:value="${c.coId}" th:text="${c.coNm}" th:selected="${c.coId == ctx.workCoId}"></option>
+      </select>
+    </label>
+    <a th:href="@{/profile}" th:text="${ctx.userName} + ' (' + ${ctx.role == null ? '소속 없음' : ctx.role} + ')'">사용자</a>
+    <form th:action="@{/logout}" method="post"><button type="submit">로그아웃</button></form>
+  </header>
+  <div class="shell">
+    <nav th:if="${!ctx.menus.isEmpty()}">
+      <th:block th:each="group : ${ctx.menus}">
+        <h4 th:text="${group.menuNm}">대메뉴</h4>
+        <a th:each="item : ${group.children}" th:href="@{${item.menuPath}}" th:text="${item.menuNm}"
+           th:classappend="${item.menuPath == ctx.currentPath} ? 'on'"></a>
+      </th:block>
+    </nav>
+    <th:block th:replace="${content}"></th:block>
+  </div>
+</body>
+</html>
