@@ -3,19 +3,80 @@
       th:replace="~{layout/shell :: shell('프로필', ~{::main})}">
 <head><title>프로필</title></head>
 <body>
-<main>
+<main id="profilePage" th:data-pw-need="${ctx.passwordChangeNeeded}">
   <h1>프로필<small>SC-03</small></h1>
-  <p class="notice" th:if="${ctx.passwordChangeNeeded}">비밀번호를 변경해야 합니다. 변경 화면은 다음 단계에서 만듭니다.</p>
-  <p class="notice" th:if="${!ctx.hasValidBelonging()}">유효한 소속이 없습니다. 기간 연장 신청 화면은 다음 단계에서 만듭니다.</p>
-  <table>
-    <tbody>
-      <tr><th>이름</th><td th:text="${ctx.userName}">이름</td></tr>
-      <tr><th>아이디</th><td th:text="${ctx.userId}">아이디</td></tr>
-      <tr><th>롤</th><td th:text="${ctx.role == null ? '-' : ctx.role}">롤</td></tr>
-      <tr><th>소속 회사</th><td th:text="${#strings.listJoin(ctx.companies.![coNm], ', ')}">회사</td></tr>
-    </tbody>
-  </table>
-  <p class="notice">소속 목록, 회사 추가·기간 연장 신청, 비밀번호 변경은 다음 단계에서 만듭니다.</p>
+  <p class="notice" th:if="${ctx.passwordChangeNeeded}">비밀번호를 변경해야 다른 화면을 쓸 수 있습니다.</p>
+  <p class="notice" th:if="${!ctx.hasValidBelonging()}">유효한 소속이 없습니다. 기간 연장이나 회사 추가를 신청하세요.</p>
+  <div class="card">
+    <div class="row"><h2>내 정보</h2><button class="right" id="openPassword">비밀번호 변경</button></div>
+    <table>
+      <tbody>
+        <tr><th>이름</th><td id="userNm"></td></tr>
+        <tr><th>아이디</th><td id="userId"></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card">
+    <div class="row"><h2>소속</h2><button class="primary right" id="openCompany">회사 추가 신청</button></div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>회사</th><th>롤</th><th>시작일</th><th>종료일</th><th>상태</th><th></th></tr></thead>
+        <tbody id="belongRows"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row"><h2>처리 대기 중인 신청</h2></div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>종류</th><th>회사</th><th>롤</th><th>기간</th><th>신청일시</th></tr></thead>
+        <tbody id="pendingRows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <dialog id="passwordDialog">
+    <div>
+      <h2>비밀번호 변경</h2>
+      <div class="form">
+        <span>현재 비밀번호</span><input id="currentPassword" type="password" autocomplete="current-password">
+        <span>새 비밀번호</span><input id="newPassword" type="password" autocomplete="new-password">
+        <span>새 비밀번호 확인</span><input id="newPasswordConfirm" type="password" autocomplete="new-password">
+      </div>
+      <div class="hint">영문자로 시작하고 숫자와 특수문자를 1자 이상 포함해야 합니다.</div>
+      <div id="passwordMessage" class="msg" hidden></div>
+    </div>
+    <footer><button data-close>닫기</button><button class="primary" id="savePassword">변경</button></footer>
+  </dialog>
+
+  <dialog id="companyDialog">
+    <div>
+      <h2>회사 추가 신청</h2>
+      <div class="form">
+        <span>회사</span><select id="reqCo"></select>
+        <span>요청 롤</span><select id="reqRole"><option value="USER">USER</option><option value="APPROVER">APPROVER</option></select>
+        <span>시작일</span><input type="date" id="reqBegin">
+        <span>종료일</span><input type="date" id="reqEnd">
+      </div>
+      <div id="companyMessage" class="msg" hidden></div>
+    </div>
+    <footer><button data-close>닫기</button><button class="primary" id="saveCompany">신청</button></footer>
+  </dialog>
+
+  <dialog id="extendDialog">
+    <div>
+      <h2>기간 연장 신청</h2>
+      <div class="form">
+        <span>회사</span><span id="extCo"></span>
+        <span>현재 종료일</span><span id="extCurrent"></span>
+        <span>새 종료일</span><input type="date" id="extEnd">
+      </div>
+      <div id="extendMessage" class="msg" hidden></div>
+    </div>
+    <footer><button data-close>닫기</button><button class="primary" id="saveExtend">신청</button></footer>
+  </dialog>
+
+  <script type="module" th:src="@{/js/profile.js}"></script>
 </main>
 </body>
 </html>

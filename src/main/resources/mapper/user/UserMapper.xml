@@ -18,6 +18,39 @@
         where user_no = #{userNo}
     </select>
 
+    <select id="lockByNo" resultType="dadic.user.UserRow">
+        select <include refid="userColumns"/>
+        from tb_us_user
+        where user_no = #{userNo}
+        for update
+    </select>
+
+    <delete id="deleteUser">
+        delete from tb_us_user where user_no = #{userNo}
+    </delete>
+
+    <update id="activate">
+        update tb_us_user
+           set user_stat_cd = 'ACTIVE', mod_dttm = #{now}, mod_user_no = #{modUserNo}
+         where user_no = #{userNo}
+    </update>
+
+    <update id="reject">
+        update tb_us_user
+           set user_stat_cd = 'REJECTED', mod_dttm = #{now}, mod_user_no = #{modUserNo}
+         where user_no = #{userNo}
+    </update>
+
+    <update id="changePassword">
+        update tb_us_user
+           set passwd_hash_val = #{hash},
+               login_fail_num = 0,
+               passwd_chg_need_yn = 'N',
+               mod_dttm = #{now},
+               mod_user_no = #{userNo}
+         where user_no = #{userNo}
+    </update>
+
     <update id="increaseFail">
         update tb_us_user
            set login_fail_num = login_fail_num + 1,

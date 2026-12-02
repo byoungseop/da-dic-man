@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="dadic.request.RequestMapper">
+
+    <sql id="detailColumns">
+        r.rqt_no, r.co_id, c.co_nm, r.rqt_kind_cd, r.rqt_sp_cd, r.rqt_stat_cd, r.rqt_user_no, r.rqt_user_id, r.rqt_user_nm,
+        r.rqt_dttm, r.proc_user_no, pu.user_nm as proc_user_nm, r.proc_dttm, r.rfs_resn_cnts,
+        b.belon_no, b.role_cd, b.begin_dt, b.end_dt, b.give_role_cd, b.give_begin_dt, b.give_end_dt
+    </sql>
+
+    <sql id="detailFrom">
+        from tb_rq_rqt r
+        join tb_us_co c on c.co_id = r.co_id
+        join tb_rq_belon_rqt b on b.rqt_no = r.rqt_no
+        left join tb_us_user pu on pu.user_no = r.proc_user_no
+    </sql>
+
+    <insert id="insertRequest" useGeneratedKeys="true" keyProperty="rqtNo" keyColumn="rqt_no">
+        insert into tb_rq_rqt (co_id, rqt_kind_cd, rqt_sp_cd, rqt_stat_cd, rqt_user_no, rqt_user_id, rqt_user_nm, rqt_dttm)
+        values (#{coId}, #{rqtKindCd}, #{rqtSpCd}, #{rqtStatCd}, #{rqtUserNo}, #{rqtUserId}, #{rqtUserNm}, #{rqtDttm})
+    </insert>
+
+    <insert id="insertBelonRequest">
+        insert into tb_rq_belon_rqt (rqt_no, belon_no, role_cd, begin_dt, end_dt)
+        values (#{rqtNo}, #{belonNo}, #{roleCd}, #{beginDt}, #{endDt})
+    </insert>
+
+    <select id="findDetail" resultType="dadic.request.RequestRow">
+        select <include refid="detailColumns"/>
+        <include refid="detailFrom"/>
+        where r.rqt_no = #{rqtNo}
+    </select>
+
+    <select id="lockDetail" resultType="dadic.request.RequestRow">
+        select <include refid="detailColumns"/>
+        <include refid="detailFrom"/>
+        where r.rqt_no = #{rqtNo}
+        for update of r
+    </select>
+
+    <select id="findWaitingByUser" resultType="dadic.request.RequestRow">
+        select <include refid="detailColumns"/>
+        <include refid="detailFrom"/>
+        where r.rqt_user_no = #{userNo}
+          and r.rqt_stat_cd = 'WAIT'
+          and r.rqt_kind_cd in ('SIGNUP', 'CO_ADD', 'DUR_EXTEND')
+        order by r.rqt_dttm, r.rqt_no
+    </select>
+
+    <sql id="searchWhere">
+        where r.rqt_kind_cd in ('SIGNUP', 'CO_ADD', 'DUR_EXTEND')
+          and r.rqt_stat_cd &lt;&gt; 'CANCELED'
+        <if test="coId != null">
+          and r.co_id = #{coId}
+        </if>
+        <if test="userRoleOnly">
+          and b.role_cd = 'USER'
+        </if>
+        <if test="status != null">
+          and r.rqt_stat_cd = #{status}
+        </if>
+        <if test="status != 'WAIT'">
+          and (r.rqt_stat_cd = 'WAIT'
+               or (
+               <choose>
+                 <when test="basis == 'handled'">r.proc_dttm</when>
+                 <otherwise>r.rqt_dttm</otherwise>
+               </choose>
+               &gt;= #{from}
+               and
+               <choose>
+                 <when test="basis == 'handled'">r.proc_dttm</when>
+                 <otherwise>r.rqt_dttm</otherwise>
+               </choose>
+               &lt; #{to}))
+        </if>
+    </sql>
+
+    <select id="search" resultType="dadic.request.RequestRow">
+        select <include refid="detailColumns"/>
+        <include refid="detailFrom"/>
+        <include refid="searchWhere"/>
+        order by case when r.rqt_stat_cd = 'WAIT' then 0 else 1 end, r.rqt_dttm, r.rqt_no
+        limit #{limit} offset #{offset}
+    </select>
+
+    <select id="count" resultType="int">
+        select count(*)
+        <include refid="detailFrom"/>
+        <include refid="searchWhere"/>
+    </select>
+
+    <update id="markProcessed">
+        update tb_rq_rqt
+           set rqt_stat_cd = #{status},
+               proc_user_no = #{procUserNo},
+               proc_dttm = #{now},
+               rfs_resn_cnts = #{reason}
+         where rqt_no = #{rqtNo}
+           and rqt_stat_cd = 'WAIT'
+    </update>
+
+    <update id="saveGrant">
+        update tb_rq_belon_rqt
+           set give_role_cd = #{roleCd}, give_begin_dt = #{beginDt}, give_end_dt = #{endDt}
+         where rqt_no = #{rqtNo}
+    </update>
+
+    <select id="countWaitingBelonRequests" resultType="int">
+        select count(*)
+          from tb_rq_rqt
+         where rqt_user_no = #{userNo}
+           and co_id = #{coId}
+           and rqt_kind_cd in ('CO_ADD', 'DUR_EXTEND')
+           and rqt_stat_cd = 'WAIT'
+    </select>
+
+    <update id="clearRequestUser">
+        update tb_rq_rqt set rqt_user_no = null where rqt_user_no = #{userNo}
+    </update>
+</mapper>

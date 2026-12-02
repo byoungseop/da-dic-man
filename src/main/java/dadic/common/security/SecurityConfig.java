@@ -48,7 +48,7 @@ public class SecurityConfig {
         http
             .securityContext(context -> context.securityContextRepository(repository))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/login", "/api/captcha", "/css/**", "/js/**", "/img/**", "/error").permitAll()
+                .requestMatchers("/login", "/signup", "/api/signup", "/api/signup/companies", "/api/captcha", "/css/**", "/js/**", "/img/**", "/error").permitAll()
                 .anyRequest().authenticated())
             .exceptionHandling(handling -> handling.authenticationEntryPoint(entryPoint))
             .logout(logout -> logout

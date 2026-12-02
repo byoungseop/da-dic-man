@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/shell :: shell('회사 관리', ~{::main})}">
+<head><title>회사 관리</title></head>
+<body>
+<main id="companyPage" th:data-admin="${ctx.role == 'ADMIN'}" th:data-co="${ctx.workCoId}">
+  <h1>회사 관리<small>SC-72</small></h1>
+  <div class="card">
+    <div class="row"><h2>회사</h2><button class="primary right" id="newCompany" hidden>회사 등록</button></div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>회사아이디</th><th>회사명</th><th>가입 허용 메일 도메인</th><th></th></tr></thead>
+        <tbody id="companyRows"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row"><h2>대상 시스템 <span id="selectedName" class="hint"></span></h2><button class="primary right" id="newSystem" disabled>대상 시스템 등록</button></div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>시스템명</th><th>DBMS</th></tr></thead>
+        <tbody id="systemRows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <dialog id="companyDialog">
+    <div>
+      <h2 id="companyTitle"></h2>
+      <div class="form">
+        <span>회사아이디</span><input id="companyId" maxlength="20">
+        <span>회사명</span><input id="companyName" maxlength="100">
+        <span>메일 도메인</span><textarea id="companyDomains" rows="3" placeholder="한 줄에 하나씩. 예: company.com"></textarea>
+      </div>
+      <div class="hint">가입할 때 아이디(이메일)의 도메인이 이 목록 중 하나와 같아야 합니다. 도메인이 없는 회사에는 가입할 수 없습니다.</div>
+      <div id="companyMessage" class="msg" hidden></div>
+    </div>
+    <footer><button data-close>닫기</button><button class="primary" id="saveCompany">저장</button></footer>
+  </dialog>
+
+  <dialog id="systemDialog">
+    <div>
+      <h2 id="systemTitle"></h2>
+      <div class="form">
+        <span>시스템명</span><input id="systemName" maxlength="100">
+        <span>DBMS</span><select id="systemDbms"></select>
+      </div>
+      <div id="systemMessage" class="msg" hidden></div>
+    </div>
+    <footer><button data-close>닫기</button><button class="primary" id="saveSystem">저장</button></footer>
+  </dialog>
+
+  <script type="module" th:src="@{/js/companies.js}"></script>
+</main>
+</body>
+</html>

@@ -25,14 +25,9 @@ public class PortalController {
         return "portal/portal";
     }
 
-    @GetMapping("/profile")
-    public String profile() {
-        return "auth/profile";
-    }
-
     /** 아직 만들지 않은 메뉴. 롤에 허용된 메뉴만 열린다(메뉴롤 확인) */
     @GetMapping({ "/search", "/words", "/domains", "/terms", "/tables", "/drafts", "/advices", "/my-requests",
-            "/approvals", "/users", "/companies" })
+            "/users" })
     public String placeholder(HttpServletRequest request, Model model) {
         ViewContext context = (ViewContext) request.getAttribute(ViewContext.ATTR);
         String path = request.getRequestURI();

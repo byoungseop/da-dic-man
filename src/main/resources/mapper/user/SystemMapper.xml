@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="dadic.user.SystemMapper">
+
+    <sql id="systemColumns">sys_no, co_id, sys_nm, dbms_cd, reg_dttm, mod_dttm</sql>
+
+    <select id="findByCompany" resultType="dadic.user.SystemRow">
+        select <include refid="systemColumns"/> from tb_us_sbj_sys where co_id = #{coId} order by sys_nm, sys_no
+    </select>
+
+    <select id="lockById" resultType="dadic.user.SystemRow">
+        select <include refid="systemColumns"/> from tb_us_sbj_sys where sys_no = #{sysNo} for update
+    </select>
+
+    <insert id="insertSystem" useGeneratedKeys="true" keyProperty="system.sysNo" keyColumn="sys_no">
+        insert into tb_us_sbj_sys (co_id, sys_nm, dbms_cd, reg_dttm, reg_user_no)
+        values (#{system.coId}, #{system.sysNm}, #{system.dbmsCd}, #{now}, #{regUserNo})
+    </insert>
+
+    <update id="updateDbms">
+        update tb_us_sbj_sys set dbms_cd = #{dbmsCd}, mod_dttm = #{now}, mod_user_no = #{modUserNo} where sys_no = #{sysNo}
+    </update>
+</mapper>

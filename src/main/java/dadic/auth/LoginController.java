@@ -62,6 +62,10 @@ public class LoginController {
         LoginResult result = loginService.attempt(userId, password, captcha, session, request.getRemoteAddr());
         if (!result.success()) {
             redirect.addFlashAttribute("message", result.message());
+            String keep = userId.trim();
+            if (!keep.isEmpty() && keep.length() <= 100) {
+                redirect.addFlashAttribute("lastUserId", keep);
+            }
             return "redirect:/login";
         }
 

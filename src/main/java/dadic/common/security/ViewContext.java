@@ -3,6 +3,8 @@ package dadic.common.security;
 import java.util.List;
 import java.util.Set;
 
+import jakarta.servlet.http.HttpServletRequest;
+
 /** 요청 하나에서 화면 틀과 권한 확인에 쓰는 값 */
 public class ViewContext {
 
@@ -57,6 +59,10 @@ public class ViewContext {
         this.menus = menus;
         this.menuPaths = menuPaths;
         this.currentPath = currentPath;
+    }
+
+    public static ViewContext from(HttpServletRequest request) {
+        return (ViewContext) request.getAttribute(ATTR);
     }
 
     public boolean hasValidBelonging() {

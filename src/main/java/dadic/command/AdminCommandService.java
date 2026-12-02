@@ -102,6 +102,6 @@ public class AdminCommandService {
         belon.beginDt = LocalDate.now(clock).format(DateTimeFormatter.BASIC_ISO_DATE);
         belon.endDt = "99991231";
         belonMapper.insertBelon(belon, user.userNo, now);
-        belonMapper.insertHist(belon.belonNo, now);
+        belonMapper.insertHist(belon.belonNo, null, now);
     }
 }

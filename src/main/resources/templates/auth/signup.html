@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="_csrf" th:content="${_csrf.token}">
+  <meta name="_csrf_header" th:content="${_csrf.headerName}">
+  <title>DA-DIC 회원가입</title>
+  <link rel="stylesheet" th:href="@{/css/common.css}">
+  <link rel="stylesheet" th:href="@{/css/login.css}">
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+  <script type="module" th:src="@{/js/signup.js}"></script>
+</head>
+<body class="login-page signup-page">
+  <div class="login-wrap">
+    <aside class="login-hero" aria-label="DA-DIC-MAN 소개">
+      <div class="hero-body">
+        <p class="hero-kicker">DATA DICTIONARY MANAGEMENT</p>
+        <h1>DA-DIC<span>-MAN</span></h1>
+        <p class="hero-lead">작지만 든든한 업무 표준 사전</p>
+      </div>
+    </aside>
+
+    <main class="login-panel">
+      <form id="signupForm" class="login-box" autocomplete="off" novalidate>
+        <div class="login-logos"><img class="login-logo" th:src="@{/img/logo-horizontal.svg}" alt="DA-DIC-MAN"></div>
+        <p class="login-eyebrow">SIGN UP<small>SC-02</small></p>
+        <h2>JOIN</h2>
+        <p class="login-sub">회사를 고르고 회사 이메일로 가입을 요청하세요.</p>
+        <label class="field"><span>COMPANY 회사</span><select id="coId"></select></label>
+        <label class="field"><span>ID 아이디(회사 이메일)</span><input id="userId" maxlength="100" autocomplete="off" placeholder="이메일 주소를 입력하세요"></label>
+        <label class="field"><span>NAME 이름</span><input id="userNm" maxlength="50" autocomplete="off"></label>
+        <label class="field"><span>PASSWORD 비밀번호</span><input id="password" type="password" autocomplete="new-password" placeholder="영문자로 시작, 숫자·특수문자 포함"></label>
+        <label class="field"><span>PASSWORD 확인</span><input id="passwordConfirm" type="password" autocomplete="new-password"></label>
+        <label class="field"><span>ROLE 요청 롤</span><select id="roleCd"><option value="USER">USER</option><option value="APPROVER">APPROVER</option></select></label>
+        <label class="field"><span>BEGIN 시작일</span><input id="beginDt" type="date"></label>
+        <label class="field"><span>END 종료일</span><input id="endDt" type="date"></label>
+        <div class="field">
+          <span>CAPTCHA 자동 입력 방지</span>
+          <div class="captcha-line">
+            <img id="captchaImage" src="/api/captcha" width="160" height="50" alt="자동 입력 방지 문자">
+            <button type="button" id="captchaReload">새로 고침</button>
+          </div>
+          <input id="captcha" class="captcha-input" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="5" placeholder="이미지의 문자를 입력하세요">
+        </div>
+        <div class="msg" id="signupMessage" hidden></div>
+        <button class="primary login-btn" type="submit">가입 요청</button>
+        <div class="login-join"><span>이미 계정이 있나요?</span><a th:href="@{/login}">로그인</a></div>
+      </form>
+      <p class="login-copy">Copyright © KBS. All rights reserved.</p>
+    </main>
+  </div>
+</body>
+</html>
