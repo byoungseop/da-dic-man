@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/shell :: shell('프로필', ~{::main})}">
+<head><title>프로필</title></head>
+<body>
+<main>
+  <h1>프로필<small>SC-03</small></h1>
+  <p class="notice" th:if="${ctx.passwordChangeNeeded}">비밀번호를 변경해야 합니다. 변경 화면은 다음 단계에서 만듭니다.</p>
+  <p class="notice" th:if="${!ctx.hasValidBelonging()}">유효한 소속이 없습니다. 기간 연장 신청 화면은 다음 단계에서 만듭니다.</p>
+  <table>
+    <tbody>
+      <tr><th>이름</th><td th:text="${ctx.userName}">이름</td></tr>
+      <tr><th>아이디</th><td th:text="${ctx.userId}">아이디</td></tr>
+      <tr><th>롤</th><td th:text="${ctx.role == null ? '-' : ctx.role}">롤</td></tr>
+      <tr><th>소속 회사</th><td th:text="${#strings.listJoin(ctx.companies.![coNm], ', ')}">회사</td></tr>
+    </tbody>
+  </table>
+  <p class="notice">소속 목록, 회사 추가·기간 연장 신청, 비밀번호 변경은 다음 단계에서 만듭니다.</p>
+</main>
+</body>
+</html>

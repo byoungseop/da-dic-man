@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="dadic.user.CompanyMapper">
+
+    <select id="findById" resultType="dadic.user.CompanyRow">
+        select co_id, co_nm from tb_us_co where co_id = #{coId}
+    </select>
+
+    <insert id="insertCompany">
+        insert into tb_us_co (co_id, co_nm, reg_dttm, reg_user_no)
+        values (#{coId}, #{coNm}, #{now}, #{regUserNo})
+    </insert>
+</mapper>

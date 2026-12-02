@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="dadic.user.RoleMapper">
+
+    <select id="countRoles" resultType="int">
+        select count(*) from tb_us_role where role_cd in ('USER', 'APPROVER', 'ADMIN')
+    </select>
+
+    <select id="lockAdminRole" resultType="string">
+        select role_cd from tb_us_role where role_cd = 'ADMIN' for update
+    </select>
+</mapper>
