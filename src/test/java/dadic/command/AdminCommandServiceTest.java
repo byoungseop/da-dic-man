@@ -116,7 +116,7 @@ class AdminCommandServiceTest {
         order.verify(userMapper).insertUser(any());
         order.verify(companyMapper).insertCompany(eq("ITM"), eq("본사"), eq(11L), any());
         order.verify(belonMapper).insertBelon(any(), eq(11L), any());
-        order.verify(belonMapper).insertHist(eq(21L), any());
+        order.verify(belonMapper).insertHist(eq(21L), any(), any());
     }
 
     @Test

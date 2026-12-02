@@ -32,24 +32,25 @@
     </aside>
 
     <main class="login-panel">
-      <form id="loginForm" class="login-box" th:action="@{/login}" method="post">
+      <form id="loginForm" class="login-box" th:action="@{/login}" method="post" autocomplete="off">
         <div class="login-logos"><img class="login-logo" th:src="@{/img/logo-horizontal.svg}" alt="DA-DIC-MAN"></div>
         <p class="login-eyebrow">SIGN IN<small>SC-01</small></p>
         <h2>LOGIN</h2>
         <p class="login-sub">표준 사전에 로그인하세요.</p>
-        <label class="field"><span>ID 아이디(회사 이메일)</span><input name="userId" autocomplete="off" maxlength="100" placeholder="이메일 주소를 입력하세요"></label>
-        <label class="field"><span>PASSWORD 비밀번호</span><input type="password" name="password" autocomplete="off" placeholder="비밀번호를 입력하세요"></label>
+        <label class="field"><span>ID 아이디(회사 이메일)</span><input id="userId" name="userId" autocomplete="off" maxlength="100" placeholder="이메일 주소를 입력하세요" th:value="${lastUserId}" th:attr="data-initial=${lastUserId}"></label>
+        <label class="field"><span>PASSWORD 비밀번호</span><input id="password" type="password" name="password" autocomplete="new-password" placeholder="비밀번호를 입력하세요"></label>
         <div class="field">
           <span>CAPTCHA 자동 입력 방지</span>
           <div class="captcha-line">
             <img id="captchaImage" th:src="@{/api/captcha}" width="160" height="50" alt="자동 입력 방지 문자">
             <button type="button" id="captchaReload">새로 고침</button>
           </div>
-          <input name="captcha" autocomplete="off" maxlength="5" placeholder="이미지의 문자를 입력하세요">
+          <input id="captcha" class="captcha-input" name="captcha" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="5" placeholder="이미지의 문자를 입력하세요">
           <div class="hint" id="captchaNotice" hidden>새 문자를 받지 못했습니다. 잠시 뒤 다시 시도하세요.</div>
         </div>
         <div class="msg" th:if="${message}" th:text="${message}"></div>
         <button class="primary login-btn" type="submit">로그인</button>
+        <div class="login-join"><span>계정이 없나요?</span><a th:href="@{/signup}">회원가입</a></div>
       </form>
       <p class="login-copy">Copyright © KBS. All rights reserved.</p>
     </main>

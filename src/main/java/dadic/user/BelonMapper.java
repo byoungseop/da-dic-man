@@ -14,6 +14,17 @@ public interface BelonMapper {
 
     int insertBelon(@Param("belon") BelonRow belon, @Param("regUserNo") Long regUserNo, @Param("now") LocalDateTime now);
 
-    /** 변경 직후의 소속을 이력에 복사한다 */
-    int insertHist(@Param("belonNo") Long belonNo, @Param("now") LocalDateTime now);
+    /** 변경 직후의 소속을 이력에 복사한다. 신청으로 바꾼 것이면 신청번호를 함께 남긴다 */
+    int insertHist(@Param("belonNo") Long belonNo, @Param("rqtNo") Long rqtNo, @Param("now") LocalDateTime now);
+
+    BelonRow findById(@Param("belonNo") Long belonNo);
+
+    BelonRow lockById(@Param("belonNo") Long belonNo);
+
+    BelonRow findUnreleased(@Param("userNo") Long userNo, @Param("coId") String coId);
+
+    List<BelonRow> findUnreleasedByUser(@Param("userNo") Long userNo);
+
+    int updateEnd(@Param("belonNo") Long belonNo, @Param("endDt") String endDt, @Param("modUserNo") Long modUserNo,
+            @Param("now") LocalDateTime now);
 }

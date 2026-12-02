@@ -22,8 +22,42 @@
         insert into tb_us_belon_chg_hist (belon_no, user_no, co_id, role_cd, begin_dt, end_dt, reles_yn, reles_dttm, reles_user_no,
                                           reg_dttm, reg_user_no, mod_dttm, mod_user_no, rqt_no)
         select belon_no, user_no, co_id, role_cd, begin_dt, end_dt, reles_yn, reles_dttm, reles_user_no,
-               reg_dttm, reg_user_no, mod_dttm, mod_user_no, null
+               reg_dttm, reg_user_no, mod_dttm, mod_user_no, #{rqtNo}
           from tb_us_belon
          where belon_no = #{belonNo}
     </insert>
+
+    <sql id="belonColumns">b.belon_no, b.user_no, b.co_id, c.co_nm, b.role_cd, b.begin_dt, b.end_dt, b.reles_yn</sql>
+
+    <select id="findById" resultType="dadic.user.BelonRow">
+        select <include refid="belonColumns"/>
+          from tb_us_belon b join tb_us_co c on c.co_id = b.co_id
+         where b.belon_no = #{belonNo}
+    </select>
+
+    <select id="lockById" resultType="dadic.user.BelonRow">
+        select <include refid="belonColumns"/>
+          from tb_us_belon b join tb_us_co c on c.co_id = b.co_id
+         where b.belon_no = #{belonNo}
+           for update of b
+    </select>
+
+    <select id="findUnreleased" resultType="dadic.user.BelonRow">
+        select <include refid="belonColumns"/>
+          from tb_us_belon b join tb_us_co c on c.co_id = b.co_id
+         where b.user_no = #{userNo} and b.co_id = #{coId} and b.reles_yn = 'N'
+    </select>
+
+    <select id="findUnreleasedByUser" resultType="dadic.user.BelonRow">
+        select <include refid="belonColumns"/>
+          from tb_us_belon b join tb_us_co c on c.co_id = b.co_id
+         where b.user_no = #{userNo} and b.reles_yn = 'N'
+         order by c.co_nm, b.co_id
+    </select>
+
+    <update id="updateEnd">
+        update tb_us_belon
+           set end_dt = #{endDt}, mod_dttm = #{now}, mod_user_no = #{modUserNo}
+         where belon_no = #{belonNo}
+    </update>
 </mapper>

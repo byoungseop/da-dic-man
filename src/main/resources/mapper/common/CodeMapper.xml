@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="dadic.common.code.CodeMapper">
+
+    <select id="findByGroup" resultType="dadic.common.code.CodeRow">
+        select cd_val, cd_nm
+          from tb_cm_comm_cd
+         where cd_grp_id = #{grpId}
+           and use_yn = 'Y'
+         order by sort_seqno, cd_val
+    </select>
+
+    <select id="countUsable" resultType="int">
+        select count(*)
+          from tb_cm_comm_cd
+         where cd_grp_id = #{grpId}
+           and cd_val = #{cdVal}
+           and use_yn = 'Y'
+    </select>
+</mapper>

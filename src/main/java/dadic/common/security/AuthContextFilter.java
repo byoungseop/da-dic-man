@@ -32,7 +32,8 @@ public class AuthContextFilter extends OncePerRequestFilter {
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
         return path.startsWith("/css/") || path.startsWith("/js/") || path.startsWith("/img/")
-                || path.equals("/login") || path.equals("/api/captcha") || path.equals("/error");
+                || path.equals("/login") || path.equals("/signup") || path.startsWith("/api/signup")
+                || path.equals("/api/captcha") || path.equals("/error");
     }
 
     @Override

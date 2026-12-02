@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -17,7 +18,10 @@ import java.time.format.DateTimeFormatter;
 
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -45,8 +49,9 @@ import dadic.user.UserRow;
  * 데이터를 만들기 때문에 이름이 dadic_it인 일회용 DB에서만 실행한다.
  * 환경 변수: DADIC_IT_URL(예: jdbc:postgresql://127.0.0.1:55433/dadic_it), DADIC_IT_USER, DADIC_IT_PASSWORD
  */
-@SpringBootTest
+@SpringBootTest(properties = "logging.file.name=build/logs/it.log")
 @EnabledIfEnvironmentVariable(named = "DADIC_IT_URL", matches = ".+/dadic_it")
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class FlowIT {
 
     private static final String ADMIN_ID = "admin@company.com";
@@ -116,6 +121,7 @@ class FlowIT {
     }
 
     @Test
+    @Order(1)
     void wholeFlow() throws Exception {
         Assumptions.assumeTrue(adminCommandService.roleCount() == 3, "seed data is required");
 
@@ -163,6 +169,9 @@ class FlowIT {
         MvcResult wrongPassword = login(session, ADMIN_ID, "wrong", issue(session));
         assertEquals("아이디 또는 비밀번호가 올바르지 않습니다.", wrongPassword.getFlashMap().get("message"));
         assertEquals(1, failCount(ADMIN_ID));
+        // 실패하면 아이디만 돌려주고 비밀번호는 돌려주지 않는다
+        assertEquals(ADMIN_ID, wrongPassword.getFlashMap().get("lastUserId"));
+        assertEquals(null, wrongPassword.getFlashMap().get("password"));
         MvcResult unknown = login(session, "nobody@company.com", PASSWORD, issue(session));
         assertEquals("아이디 또는 비밀번호가 올바르지 않습니다.", unknown.getFlashMap().get("message"));
 
@@ -250,7 +259,171 @@ class FlowIT {
         assertEquals("/login?logout", logout.getResponse().getRedirectedUrl());
     }
 
+    private MvcResult sendJson(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder builder,
+            MockHttpSession session, String json) throws Exception {
+        return mvc.perform(builder.with(csrf()).session(session).contentType("application/json").content(json))
+                .andReturn();
+    }
+
+    private MvcResult signup(String id, String coId, String role) throws Exception {
+        MockHttpSession session = newSession();
+        String answer = issue(session);
+        String json = "{\"userId\":\"" + id + "\",\"userNm\":\"가입자\",\"password\":\"" + PASSWORD
+                + "\",\"passwordConfirm\":\"" + PASSWORD + "\",\"coId\":\"" + coId + "\",\"roleCd\":\"" + role
+                + "\",\"beginDt\":\"" + LocalDate.now() + "\",\"endDt\":\"2099-12-31\",\"captcha\":\"" + answer
+                + "\"}";
+        return sendJson(post("/api/signup"), session, json);
+    }
+
+    private long requestNo(String userId, String kind) {
+        return jdbc.queryForObject("select max(rqt_no) from tb_rq_rqt where rqt_user_id = ? and rqt_kind_cd = ?",
+                Long.class, userId, kind);
+    }
+
+    private MvcResult decide(MockHttpSession session, long rqtNo, String json) throws Exception {
+        return sendJson(patch("/api/requests/" + rqtNo), session, json);
+    }
+
     @Test
+    @Order(2)
+    void accountFlow() throws Exception {
+        Assumptions.assumeTrue(adminCommandService.roleCount() == 3, "seed data is required");
+        Assumptions.assumeTrue(
+                jdbc.queryForObject("select count(*) from tb_us_user where lower(user_id) = ?", Integer.class, ADMIN_ID) == 1,
+                "the admin account of wholeFlow is required");
+        String today = LocalDate.now().toString();
+        MockHttpSession admin = loginAs(ADMIN_ID);
+
+        // 회사와 가입 허용 메일 도메인은 ADMIN만 만든다
+        String company = "{\"coId\":\"ACME\",\"coNm\":\"에이시엠이\",\"mailDomains\":[\"acme.com\"]}";
+        assertEquals(201, sendJson(post("/api/companies"), admin, company).getResponse().getStatus());
+        assertEquals(409, sendJson(post("/api/companies"), admin, company).getResponse().getStatus());
+
+        // 가입 화면은 로그인 없이 열리고 메일 도메인이 있는 회사만 보여 준다
+        mvc.perform(get("/signup")).andExpect(status().isOk());
+        String options = mvc.perform(get("/api/signup/companies")).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsString();
+        assertTrue(options.contains("ACME"));
+        assertFalse(options.contains("\"ITM\""));
+
+        // 다른 회사 도메인, 중복은 같은 문구로 거부한다
+        MvcResult wrongDomain = signup("kim@other.com", "ACME", "USER");
+        assertEquals(400, wrongDomain.getResponse().getStatus());
+        assertTrue(wrongDomain.getResponse().getContentAsString().contains("가입이 불가합니다."));
+        assertEquals(0, jdbc.queryForObject("select count(*) from tb_us_user where user_id = 'kim@other.com'", Integer.class));
+        assertEquals(201, signup("kim@acme.com", "ACME", "USER").getResponse().getStatus());
+        MvcResult duplicate = signup("KIM@acme.com", "ACME", "USER");
+        assertEquals(400, duplicate.getResponse().getStatus());
+        assertTrue(duplicate.getResponse().getContentAsString().contains("가입이 불가합니다."));
+        assertEquals(201, signup("lee@acme.com", "ACME", "APPROVER").getResponse().getStatus());
+
+        // 승인 대기 계정은 로그인할 수 없다
+        MockHttpSession pending = newSession();
+        MvcResult pendingLogin = login(pending, "kim@acme.com", PASSWORD, issue(pending));
+        assertEquals("아이디 또는 비밀번호가 올바르지 않습니다.", pendingLogin.getFlashMap().get("message"));
+
+        // 내 승인: ADMIN은 대기 신청을 본다
+        String list = mvc.perform(get("/api/requests?view=approval").session(admin)).andExpect(status().isOk()).andReturn()
+                .getResponse().getContentAsString();
+        assertTrue(list.contains("kim@acme.com"));
+        assertTrue(list.contains("lee@acme.com"));
+        mvc.perform(get("/approvals").session(admin)).andExpect(status().isOk());
+
+        // 승인: 계정이 사용으로 바뀌고 소속과 변경이력(신청번호 포함)이 남는다
+        long kimRqt = requestNo("kim@acme.com", "SIGNUP");
+        String approve = "{\"status\":\"APPROVED\",\"roleCd\":\"USER\",\"beginDt\":\"" + today
+                + "\",\"endDt\":\"2030-12-31\"}";
+        assertEquals(200, decide(admin, kimRqt, approve).getResponse().getStatus());
+        assertEquals("ACTIVE", jdbc.queryForObject("select user_stat_cd from tb_us_user where user_id = 'kim@acme.com'", String.class));
+        assertEquals(1, jdbc.queryForObject("select count(*) from tb_us_belon b join tb_us_user u on u.user_no = b.user_no"
+                + " where u.user_id = 'kim@acme.com' and b.co_id = 'ACME' and b.role_cd = 'USER' and b.end_dt = '20301231'",
+                Integer.class));
+        assertEquals(1, jdbc.queryForObject("select count(*) from tb_us_belon_chg_hist where rqt_no = ?", Integer.class, kimRqt));
+        assertEquals("APPROVED", jdbc.queryForObject("select rqt_stat_cd from tb_rq_rqt where rqt_no = ?", String.class, kimRqt));
+        assertEquals(409, decide(admin, kimRqt, approve).getResponse().getStatus());
+
+        // 반려: 사유가 필요하고 계정은 승인 거절이 되며, 같은 아이디로 다시 가입하면 이전 계정을 바꾼다
+        long leeRqt = requestNo("lee@acme.com", "SIGNUP");
+        assertEquals(400, decide(admin, leeRqt, "{\"status\":\"REJECTED\",\"reason\":\" \"}").getResponse().getStatus());
+        assertEquals(200, decide(admin, leeRqt, "{\"status\":\"REJECTED\",\"reason\":\"회사 확인 불가\"}").getResponse().getStatus());
+        assertEquals("REJECTED", jdbc.queryForObject("select user_stat_cd from tb_us_user where user_id = 'lee@acme.com'", String.class));
+        MockHttpSession leeSession = newSession();
+        MvcResult leeLogin = login(leeSession, "lee@acme.com", PASSWORD, issue(leeSession));
+        assertTrue(String.valueOf(leeLogin.getFlashMap().get("message")).contains("회사 확인 불가"));
+        assertEquals(201, signup("lee@acme.com", "ACME", "USER").getResponse().getStatus());
+        assertEquals("PENDING", jdbc.queryForObject("select user_stat_cd from tb_us_user where user_id = 'lee@acme.com'", String.class));
+        assertEquals(1, jdbc.queryForObject("select count(*) from tb_us_user where user_id = 'lee@acme.com'", Integer.class));
+        assertEquals(1, jdbc.queryForObject("select count(*) from tb_rq_rqt where rqt_user_id = 'lee@acme.com' and rqt_user_no is null",
+                Integer.class));
+
+        // USER는 승인·회사 화면과 API를 열 수 없다
+        MockHttpSession kim = loginAs("kim@acme.com");
+        mvc.perform(get("/approvals").session(kim)).andExpect(status().isForbidden());
+        mvc.perform(get("/companies").session(kim)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/requests?view=approval").session(kim)).andExpect(status().isForbidden());
+        assertEquals(403, decide(kim, requestNo("lee@acme.com", "SIGNUP"), approve).getResponse().getStatus());
+        assertEquals(403, sendJson(post("/api/companies"), kim, company).getResponse().getStatus());
+        mvc.perform(get("/api/profile").session(kim)).andExpect(status().isOk());
+
+        // 로그인하지 않으면 프로필 API와 승인 화면은 열리지 않는다
+        mvc.perform(get("/api/profile")).andExpect(status().isUnauthorized());
+        assertTrue(mvc.perform(get("/approvals")).andReturn().getResponse().getRedirectedUrl().endsWith("/login"));
+
+        // 회사 추가 신청: 이미 소속이거나 같은 회사에 대기 신청이 있으면 막는다
+        String addItm = "{\"coId\":\"ITM\",\"roleCd\":\"USER\",\"beginDt\":\"" + today + "\",\"endDt\":\"2099-12-31\"}";
+        String addAcme = "{\"coId\":\"ACME\",\"roleCd\":\"USER\",\"beginDt\":\"" + today + "\",\"endDt\":\"2099-12-31\"}";
+        assertEquals(409, sendJson(post("/api/profile/company-requests"), kim, addAcme).getResponse().getStatus());
+        assertEquals(201, sendJson(post("/api/profile/company-requests"), kim, addItm).getResponse().getStatus());
+        assertEquals(409, sendJson(post("/api/profile/company-requests"), kim, addItm).getResponse().getStatus());
+        long addRqt = requestNo("kim@acme.com", "CO_ADD");
+        assertEquals(200, decide(admin, addRqt, approve).getResponse().getStatus());
+        assertEquals(1, jdbc.queryForObject("select count(*) from tb_us_belon b join tb_us_user u on u.user_no = b.user_no"
+                + " where u.user_id = 'kim@acme.com' and b.co_id = 'ITM'", Integer.class));
+
+        // 기간 연장 신청: 현재 종료일보다 뒤여야 하고 승인하면 종료일만 바뀐다
+        long acmeBelon = jdbc.queryForObject("select b.belon_no from tb_us_belon b join tb_us_user u on u.user_no = b.user_no"
+                + " where u.user_id = 'kim@acme.com' and b.co_id = 'ACME'", Long.class);
+        assertEquals(400, sendJson(post("/api/profile/extension-requests"), kim,
+                "{\"belonNo\":" + acmeBelon + ",\"endDt\":\"2030-12-31\"}").getResponse().getStatus());
+        assertEquals(201, sendJson(post("/api/profile/extension-requests"), kim,
+                "{\"belonNo\":" + acmeBelon + ",\"endDt\":\"2031-12-31\"}").getResponse().getStatus());
+        assertEquals(409, sendJson(post("/api/profile/extension-requests"), kim,
+                "{\"belonNo\":" + acmeBelon + ",\"endDt\":\"2032-12-31\"}").getResponse().getStatus());
+        long extRqt = requestNo("kim@acme.com", "DUR_EXTEND");
+        assertEquals(200, decide(admin, extRqt, "{\"status\":\"APPROVED\",\"endDt\":\"2031-12-31\"}").getResponse().getStatus());
+        assertEquals("20311231", jdbc.queryForObject("select end_dt from tb_us_belon where belon_no = ?", String.class, acmeBelon));
+        assertEquals(1, jdbc.queryForObject("select count(*) from tb_us_belon_chg_hist where rqt_no = ?", Integer.class, extRqt));
+
+        // 비밀번호 변경: 현재 비밀번호가 틀리면 실패 횟수가 늘고, 성공하면 세션은 유지되며 이전 비밀번호는 쓸 수 없다
+        String wrongCurrent = "{\"currentPassword\":\"nope\",\"newPassword\":\"Newpass1!x\",\"newPasswordConfirm\":\"Newpass1!x\"}";
+        assertEquals(400, sendJson(put("/api/profile/password"), kim, wrongCurrent).getResponse().getStatus());
+        assertEquals(1, failCount("kim@acme.com"));
+        String change = "{\"currentPassword\":\"" + PASSWORD + "\",\"newPassword\":\"Newpass1!x\",\"newPasswordConfirm\":\"Newpass1!x\"}";
+        assertEquals(200, sendJson(put("/api/profile/password"), kim, change).getResponse().getStatus());
+        assertEquals(0, failCount("kim@acme.com"));
+        mvc.perform(get("/portal").session(kim)).andExpect(status().isOk());
+        MockHttpSession oldPassword = newSession();
+        MvcResult oldLogin = login(oldPassword, "kim@acme.com", PASSWORD, issue(oldPassword));
+        assertEquals("/login", oldLogin.getResponse().getRedirectedUrl());
+        MockHttpSession newPassword = newSession();
+        MvcResult newLogin = login(newPassword, "kim@acme.com", "Newpass1!x", issue(newPassword));
+        assertEquals("/portal", newLogin.getResponse().getRedirectedUrl());
+        // 새 로그인이 이전 세션을 끊는다
+        assertTrue(mvc.perform(get("/portal").session(kim)).andReturn().getResponse().getRedirectedUrl().endsWith("/login"));
+
+        // 현재 비밀번호를 5번 틀리면 계정이 잠기고 세션이 끝난다
+        MockHttpSession locking = newSession();
+        login(locking, "kim@acme.com", "Newpass1!x", issue(locking));
+        int last = 0;
+        for (int i = 0; i < 5; i++) {
+            last = sendJson(put("/api/profile/password"), locking, wrongCurrent).getResponse().getStatus();
+        }
+        assertEquals(403, last);
+        assertEquals("Y", jdbc.queryForObject("select lck_yn from tb_us_user where user_id = 'kim@acme.com'", String.class));
+    }
+
+    @Test
+    @Order(3)
     void captchaRefreshIsLimited() throws Exception {
         MockHttpSession session = newSession();
         int ok = 1;

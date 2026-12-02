@@ -2,12 +2,50 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="dadic.user.CompanyMapper">
 
+    <sql id="companyColumns">co_id, co_nm, reg_dttm, mod_dttm</sql>
+
     <select id="findById" resultType="dadic.user.CompanyRow">
-        select co_id, co_nm from tb_us_co where co_id = #{coId}
+        select <include refid="companyColumns"/> from tb_us_co where co_id = #{coId}
+    </select>
+
+    <select id="findAll" resultType="dadic.user.CompanyRow">
+        select <include refid="companyColumns"/> from tb_us_co order by co_nm, co_id
+    </select>
+
+    <select id="findJoinable" resultType="dadic.user.CompanyRow">
+        select <include refid="companyColumns"/>
+          from tb_us_co c
+         where exists (select 1 from tb_us_co_mail_domain d where d.co_id = c.co_id)
+         order by co_nm, co_id
+    </select>
+
+    <select id="lockById" resultType="dadic.user.CompanyRow">
+        select <include refid="companyColumns"/> from tb_us_co where co_id = #{coId} for update
     </select>
 
     <insert id="insertCompany">
         insert into tb_us_co (co_id, co_nm, reg_dttm, reg_user_no)
         values (#{coId}, #{coNm}, #{now}, #{regUserNo})
     </insert>
+
+    <update id="updateName">
+        update tb_us_co set co_nm = #{coNm}, mod_dttm = #{now}, mod_user_no = #{modUserNo} where co_id = #{coId}
+    </update>
+
+    <select id="findAllDomains" resultType="dadic.user.DomainRow">
+        select co_id, mail_domain_nm from tb_us_co_mail_domain order by co_id, mail_domain_nm
+    </select>
+
+    <select id="findDomains" resultType="string">
+        select mail_domain_nm from tb_us_co_mail_domain where co_id = #{coId} order by mail_domain_nm
+    </select>
+
+    <insert id="insertDomain">
+        insert into tb_us_co_mail_domain (co_id, mail_domain_nm, reg_dttm, reg_user_no)
+        values (#{coId}, #{domain}, #{now}, #{regUserNo})
+    </insert>
+
+    <delete id="deleteDomains">
+        delete from tb_us_co_mail_domain where co_id = #{coId}
+    </delete>
 </mapper>
