@@ -1,0 +1,393 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="dadic.schema.mapper.TableMapper">
+
+    <!-- 수정 중인 테이블은 작업 사용자에게만 임시 수정본의 값을 보여 준다 -->
+    <sql id="listFrom">
+          from (select st.tbl_no, tt.temp_tbl_no, st.sys_no, st.tbl_nm, st.tbl_eng_nm,
+                       case when tt.temp_tbl_no is null then 'REGISTERED' else 'EDITING' end as status,
+                       tt.wrk_user_no,
+                       case when tt.wrk_user_no = #{userNo} then tt.mod_dttm else coalesce(st.mod_dttm, st.reg_dttm) end as mod_dttm,
+                       case when tt.wrk_user_no = #{userNo} then tt.temp_tbl_no end as shown_temp_no
+                  from tb_sc_tbl st
+                  left join tb_sc_temp_tbl tt on tt.tbl_no = st.tbl_no
+                 where st.del_yn = 'N'
+                 union all
+                select null, tt.temp_tbl_no, tt.sys_no, tt.tbl_nm, tt.tbl_eng_nm, 'NEW_DRAFT', tt.wrk_user_no, tt.mod_dttm,
+                       tt.temp_tbl_no
+                  from tb_sc_temp_tbl tt
+                 where tt.tbl_no is null
+        <if test="!privileged">
+                   and tt.wrk_user_no = #{userNo}
+        </if>
+               ) v
+          join tb_us_sbj_sys s on s.sys_no = v.sys_no
+          cross join lateral (
+               select count(*) as column_count,
+                      count(*) filter (where c.trm_no is null or coalesce(c.nstd_cnts, '') &lt;&gt; '') as non_standard_count
+                 from (select trm_no, nstd_cnts from tb_sc_column
+                        where v.shown_temp_no is null and tbl_no = v.tbl_no and del_yn = 'N'
+                        union all
+                       select trm_no, nstd_cnts from tb_sc_temp_column
+                        where temp_tbl_no = v.shown_temp_no and del_yn = 'N') c) n
+         where s.co_id = #{coId}
+        <if test="sysNo != null">
+           and v.sys_no = #{sysNo}
+        </if>
+        <if test="name != null">
+           and (v.tbl_nm ilike '%' || #{name} || '%' escape '\' or v.tbl_eng_nm ilike '%' || #{name} || '%' escape '\')
+        </if>
+        <if test="status != null">
+           and v.status = #{status}
+        </if>
+        <if test="nonStandard">
+           and n.non_standard_count &gt; 0
+        </if>
+    </sql>
+
+    <select id="countList" resultType="int">
+        select count(*) <include refid="listFrom"/>
+    </select>
+
+    <select id="findList" resultType="dadic.schema.row.TableRow">
+        select v.tbl_no, v.temp_tbl_no, v.sys_no, s.sys_nm, v.tbl_nm, v.tbl_eng_nm, v.status, v.wrk_user_no,
+               (select u.user_nm from tb_us_user u where u.user_no = v.wrk_user_no) as wrk_user_nm,
+               v.mod_dttm, n.column_count, n.non_standard_count
+        <include refid="listFrom"/>
+         order by s.sys_nm, v.tbl_nm, v.tbl_no
+         limit #{limit} offset #{offset}
+    </select>
+
+    <select id="findEditing" resultType="dadic.schema.row.TableRow">
+        select tt.tbl_no, tt.temp_tbl_no, s.sys_nm, tt.tbl_nm,
+               case when tt.tbl_no is null then 'NEW_DRAFT' else 'EDITING' end as status,
+               tt.wrk_user_no, u.user_nm as wrk_user_nm, tt.mod_dttm
+          from tb_sc_temp_tbl tt
+          join tb_us_sbj_sys s on s.sys_no = tt.sys_no
+          join tb_us_user u on u.user_no = tt.wrk_user_no
+         where s.co_id = #{coId}
+        <if test="!privileged">
+           and tt.wrk_user_no = #{userNo}
+        </if>
+         order by tt.mod_dttm, tt.temp_tbl_no
+         limit #{limit}
+    </select>
+
+    <sql id="draftFrom">
+          from tb_sc_temp_tbl tt
+          join tb_us_sbj_sys s on s.sys_no = tt.sys_no
+          join tb_us_user u on u.user_no = tt.wrk_user_no
+         where s.co_id = #{coId}
+        <if test="worker != null">
+           and u.user_nm ilike '%' || #{worker} || '%' escape '\'
+        </if>
+        <if test="savedBefore != null">
+           and tt.reg_dttm &lt; #{savedBefore}
+        </if>
+    </sql>
+
+    <select id="countDrafts" resultType="int">
+        select count(*) <include refid="draftFrom"/>
+    </select>
+
+    <select id="findDrafts" resultType="dadic.schema.row.TableRow">
+        select tt.temp_tbl_no, tt.tbl_no, s.sys_nm, tt.tbl_nm, tt.wrk_user_no, u.user_nm as wrk_user_nm, tt.reg_dttm
+        <include refid="draftFrom"/>
+         order by tt.reg_dttm, tt.temp_tbl_no
+         limit #{limit} offset #{offset}
+    </select>
+
+    <select id="findWorkerCandidates" resultType="dadic.user.row.UserRow">
+        select u.user_no, u.user_id, u.user_nm
+          from tb_us_user u
+         where u.user_stat_cd = 'ACTIVE'
+           and u.user_no &lt;&gt; #{workerNo}
+           and exists (select 1 from tb_us_belon b
+                        where b.user_no = u.user_no and b.co_id = #{coId} and b.role_cd in ('USER', 'APPROVER')
+                          and b.reles_yn = 'N' and b.begin_dt &lt;= #{today} and b.end_dt &gt;= #{today})
+         order by u.user_nm, u.user_id
+    </select>
+
+    <!-- LR-39: 작업 사용자를 바꿔도 마지막 저장 일시는 그대로 둔다 -->
+    <update id="updateWorker">
+        update tb_sc_temp_tbl set wrk_user_no = #{workerNo} where temp_tbl_no = #{tempTblNo}
+    </update>
+
+    <insert id="insertWorkerHist">
+        insert into tb_sc_wrk_user_chg_hist (temp_tbl_no, tbl_no, sys_no, tbl_nm, bfr_user_no, new_user_no, proc_user_no,
+                                             proc_dttm, chg_resn_cnts)
+        values (#{temp.tempTblNo}, #{temp.tblNo,jdbcType=NUMERIC}, #{temp.sysNo}, #{temp.tblNm}, #{temp.wrkUserNo},
+                #{newUserNo}, #{userNo}, #{now}, #{reason})
+    </insert>
+
+    <sql id="tableSelect">
+        select st.tbl_no, st.sys_no, s.sys_nm, s.co_id, st.tbl_nm, st.tbl_eng_nm, st.tbl_defin_cnts, st.del_yn, st.ver_no,
+               st.reg_dttm, coalesce(st.mod_dttm, st.reg_dttm) as mod_dttm,
+               (select u.user_nm from tb_us_user u where u.user_no = coalesce(st.mod_user_no, st.reg_user_no)) as mod_user_nm
+          from tb_sc_tbl st
+          join tb_us_sbj_sys s on s.sys_no = st.sys_no
+    </sql>
+
+    <select id="findTable" resultType="dadic.schema.row.TableRow">
+        <include refid="tableSelect"/>
+         where st.tbl_no = #{tblNo}
+    </select>
+
+    <select id="lockTable" resultType="dadic.schema.row.TableRow">
+        <include refid="tableSelect"/>
+         where st.tbl_no = #{tblNo}
+           for update of st
+    </select>
+
+    <sql id="tempSelect">
+        select tt.temp_tbl_no, tt.tbl_no, tt.sys_no, s.sys_nm, s.co_id, tt.tbl_nm, tt.tbl_eng_nm, tt.tbl_defin_cnts,
+               tt.org_ver_no, tt.wrk_user_no, u.user_nm as wrk_user_nm, u.user_nm as mod_user_nm, tt.reg_dttm, tt.mod_dttm
+          from tb_sc_temp_tbl tt
+          join tb_us_sbj_sys s on s.sys_no = tt.sys_no
+          join tb_us_user u on u.user_no = tt.wrk_user_no
+    </sql>
+
+    <select id="findTemp" resultType="dadic.schema.row.TableRow">
+        <include refid="tempSelect"/>
+         where tt.temp_tbl_no = #{tempTblNo}
+    </select>
+
+    <select id="findTempByTable" resultType="dadic.schema.row.TableRow">
+        <include refid="tempSelect"/>
+         where tt.tbl_no = #{tblNo}
+    </select>
+
+    <select id="lockTemp" resultType="dadic.schema.row.TableRow">
+        <include refid="tempSelect"/>
+         where tt.temp_tbl_no = #{tempTblNo}
+           for update of tt
+    </select>
+
+    <sql id="columnNames">
+          left join tb_st_trm t on t.trm_no = c.trm_no
+          left join tb_st_domain d on d.domain_no = c.domain_no
+    </sql>
+
+    <select id="findColumnTerm" resultType="long">
+        select c.trm_no
+          from tb_sc_column c
+          join tb_sc_tbl st on st.tbl_no = c.tbl_no
+          join tb_us_sbj_sys s on s.sys_no = st.sys_no
+         where c.column_no = #{columnNo}
+           and s.co_id = #{coId}
+    </select>
+
+    <select id="findColumns" resultType="dadic.schema.row.ColumnDefRow">
+        select c.column_no, c.column_seqno, c.column_nm, c.column_eng_nm, c.trm_no, t.trm_nm, c.domain_no, d.domain_nm,
+               c.data_type_cnts, c.pk_yn, c.nn_yn, c.base_val_cnts, c.column_desc, c.nstd_cnts, c.del_yn
+          from tb_sc_column c
+        <include refid="columnNames"/>
+         where c.tbl_no = #{tblNo}
+           and c.del_yn = 'N'
+         order by c.column_seqno, c.column_no
+    </select>
+
+    <select id="findTempColumns" resultType="dadic.schema.row.ColumnDefRow">
+        select c.temp_column_no, c.column_no, c.column_seqno, c.column_nm, c.column_eng_nm, c.trm_no, t.trm_nm, c.domain_no,
+               d.domain_nm, c.data_type_cnts, c.pk_yn, c.nn_yn, c.base_val_cnts, c.column_desc, c.nstd_cnts, c.del_yn
+          from tb_sc_temp_column c
+        <include refid="columnNames"/>
+         where c.temp_tbl_no = #{tempTblNo}
+         order by c.column_seqno, c.temp_column_no
+    </select>
+
+    <select id="countTableName" resultType="int">
+        select count(*) from tb_sc_tbl
+         where sys_no = #{sysNo} and del_yn = 'N' and tbl_nm = #{tblNm}
+        <if test="excludeTblNo != null">
+           and tbl_no &lt;&gt; #{excludeTblNo}
+        </if>
+    </select>
+
+    <select id="countTableEngName" resultType="int">
+        select count(*) from tb_sc_tbl
+         where sys_no = #{sysNo} and del_yn = 'N' and upper(tbl_eng_nm) = upper(#{tblEngNm})
+        <if test="excludeTblNo != null">
+           and tbl_no &lt;&gt; #{excludeTblNo}
+        </if>
+    </select>
+
+    <select id="findTempConflict" resultType="dadic.schema.row.TableRow">
+        <include refid="tempSelect"/>
+         where tt.sys_no = #{sysNo}
+           and (tt.tbl_nm = #{tblNm} or upper(tt.tbl_eng_nm) = upper(#{tblEngNm}))
+        <if test="excludeTempTblNo != null">
+           and tt.temp_tbl_no &lt;&gt; #{excludeTempTblNo}
+        </if>
+        <if test="excludeTblNo != null">
+           and (tt.tbl_no is null or tt.tbl_no &lt;&gt; #{excludeTblNo})
+        </if>
+         order by tt.temp_tbl_no
+         limit 1
+    </select>
+
+    <insert id="insertTemp" useGeneratedKeys="true" keyProperty="table.tempTblNo" keyColumn="temp_tbl_no">
+        insert into tb_sc_temp_tbl (sys_no, tbl_no, org_ver_no, tbl_nm, tbl_eng_nm, tbl_defin_cnts, wrk_user_no,
+                                    reg_dttm, reg_user_no, mod_dttm, mod_user_no)
+        values (#{table.sysNo}, #{table.tblNo,jdbcType=NUMERIC}, #{table.orgVerNo,jdbcType=NUMERIC}, #{table.tblNm},
+                #{table.tblEngNm}, #{table.tblDefinCnts,jdbcType=VARCHAR}, #{userNo}, #{now}, #{userNo}, #{now}, #{userNo})
+    </insert>
+
+    <update id="updateTemp">
+        update tb_sc_temp_tbl
+           set sys_no = #{table.sysNo}, tbl_nm = #{table.tblNm}, tbl_eng_nm = #{table.tblEngNm},
+               tbl_defin_cnts = #{table.tblDefinCnts,jdbcType=VARCHAR}, mod_dttm = #{now}, mod_user_no = #{userNo}
+         where temp_tbl_no = #{table.tempTblNo}
+    </update>
+
+    <delete id="deleteTemp">
+        delete from tb_sc_temp_tbl where temp_tbl_no = #{tempTblNo}
+    </delete>
+
+    <insert id="insertTempColumn" useGeneratedKeys="true" keyProperty="column.tempColumnNo" keyColumn="temp_column_no">
+        insert into tb_sc_temp_column (temp_tbl_no, column_no, column_seqno, column_nm, column_eng_nm, trm_no, domain_no,
+                                       data_type_cnts, pk_yn, nn_yn, base_val_cnts, column_desc, nstd_cnts, del_yn,
+                                       reg_dttm, reg_user_no, mod_dttm, mod_user_no)
+        values (#{tempTblNo}, #{column.columnNo,jdbcType=NUMERIC}, #{column.columnSeqno}, #{column.columnNm},
+                #{column.columnEngNm,jdbcType=VARCHAR}, #{column.trmNo,jdbcType=NUMERIC}, #{column.domainNo,jdbcType=NUMERIC},
+                #{column.dataTypeCnts,jdbcType=VARCHAR}, #{column.pkYn}, #{column.nnYn},
+                #{column.baseValCnts,jdbcType=VARCHAR}, #{column.columnDesc,jdbcType=VARCHAR},
+                #{column.nstdCnts,jdbcType=VARCHAR}, #{column.delYn}, #{now}, #{userNo}, #{now}, #{userNo})
+    </insert>
+
+    <sql id="columnValues">column_seqno = #{column.columnSeqno}, column_nm = #{column.columnNm},
+        column_eng_nm = #{column.columnEngNm,jdbcType=VARCHAR}, trm_no = #{column.trmNo,jdbcType=NUMERIC},
+        domain_no = #{column.domainNo,jdbcType=NUMERIC}, data_type_cnts = #{column.dataTypeCnts,jdbcType=VARCHAR},
+        pk_yn = #{column.pkYn}, nn_yn = #{column.nnYn}, base_val_cnts = #{column.baseValCnts,jdbcType=VARCHAR},
+        column_desc = #{column.columnDesc,jdbcType=VARCHAR}, nstd_cnts = #{column.nstdCnts,jdbcType=VARCHAR},
+        mod_dttm = #{now}, mod_user_no = #{userNo}</sql>
+
+    <update id="updateTempColumn">
+        update tb_sc_temp_column
+           set <include refid="columnValues"/>, del_yn = #{column.delYn}
+         where temp_column_no = #{column.tempColumnNo}
+    </update>
+
+    <!-- 이름을 맞바꿔도 유일 제약에 걸리지 않게 먼저 겹치지 않는 값으로 둔다(LR-11) -->
+    <update id="parkTempColumns">
+        update tb_sc_temp_column set column_nm = '~#' || temp_column_no, column_eng_nm = null where temp_tbl_no = #{tempTblNo}
+    </update>
+
+    <delete id="deleteTempColumn">
+        delete from tb_sc_temp_column where temp_column_no = #{tempColumnNo}
+    </delete>
+
+    <delete id="deleteTempColumns">
+        delete from tb_sc_temp_column where temp_tbl_no = #{tempTblNo}
+    </delete>
+
+    <insert id="insertTable" useGeneratedKeys="true" keyProperty="table.tblNo" keyColumn="tbl_no">
+        insert into tb_sc_tbl (sys_no, tbl_nm, tbl_eng_nm, tbl_defin_cnts, del_yn, ver_no, reg_dttm, reg_user_no, mod_dttm, mod_user_no)
+        values (#{table.sysNo}, #{table.tblNm}, #{table.tblEngNm}, #{table.tblDefinCnts,jdbcType=VARCHAR}, 'N', 1,
+                #{now}, #{userNo}, #{now}, #{userNo})
+    </insert>
+
+    <update id="updateTable">
+        update tb_sc_tbl
+           set tbl_defin_cnts = #{definition,jdbcType=VARCHAR}, ver_no = ver_no + 1, mod_dttm = #{now}, mod_user_no = #{userNo}
+         where tbl_no = #{tblNo}
+    </update>
+
+    <update id="deleteTable">
+        update tb_sc_tbl set del_yn = 'Y', ver_no = ver_no + 1, mod_dttm = #{now}, mod_user_no = #{userNo} where tbl_no = #{tblNo}
+    </update>
+
+    <insert id="insertColumn" useGeneratedKeys="true" keyProperty="column.columnNo" keyColumn="column_no">
+        insert into tb_sc_column (tbl_no, column_seqno, column_nm, column_eng_nm, trm_no, domain_no, data_type_cnts, pk_yn,
+                                  nn_yn, base_val_cnts, column_desc, nstd_cnts, del_yn, reg_dttm, reg_user_no, mod_dttm, mod_user_no)
+        values (#{tblNo}, #{column.columnSeqno}, #{column.columnNm}, #{column.columnEngNm}, #{column.trmNo,jdbcType=NUMERIC},
+                #{column.domainNo,jdbcType=NUMERIC}, #{column.dataTypeCnts,jdbcType=VARCHAR}, #{column.pkYn}, #{column.nnYn},
+                #{column.baseValCnts,jdbcType=VARCHAR}, #{column.columnDesc,jdbcType=VARCHAR},
+                #{column.nstdCnts,jdbcType=VARCHAR}, 'N', #{now}, #{userNo}, #{now}, #{userNo})
+    </insert>
+
+    <update id="updateColumn">
+        update tb_sc_column
+           set <include refid="columnValues"/>
+         where column_no = #{column.columnNo}
+    </update>
+
+    <update id="parkColumn">
+        update tb_sc_column set column_nm = '~#' || column_no, column_eng_nm = '~#' || column_no where column_no = #{columnNo}
+    </update>
+
+    <update id="deleteColumn">
+        update tb_sc_column set del_yn = 'Y', mod_dttm = #{now}, mod_user_no = #{userNo} where column_no = #{columnNo}
+    </update>
+
+    <insert id="insertTableLog">
+        insert into tb_sc_tbl_chg_log (tbl_no, chg_itm_nm, chg_pre_cnts, chg_user_no, chg_dttm)
+        values (#{tblNo}, #{item}, #{before,jdbcType=VARCHAR}, #{userNo}, #{now})
+    </insert>
+
+    <insert id="insertColumnLog">
+        insert into tb_sc_column_chg_log (column_no, chg_itm_nm, chg_pre_cnts, chg_user_no, chg_dttm)
+        values (#{columnNo}, #{item}, #{before,jdbcType=VARCHAR}, #{userNo}, #{now})
+    </insert>
+
+    <select id="findHistory" resultType="dadic.schema.row.HistoryRow">
+        select h.target_nm, h.chg_itm_nm, h.chg_pre_cnts, u.user_nm, h.chg_dttm
+          from (select '테이블' as target_nm, l.chg_itm_nm, l.chg_pre_cnts, l.chg_user_no, l.chg_dttm, l.log_no
+                  from tb_sc_tbl_chg_log l
+                 where l.tbl_no = #{tblNo}
+                 union all
+                select c.column_nm, l.chg_itm_nm, l.chg_pre_cnts, l.chg_user_no, l.chg_dttm, l.log_no
+                  from tb_sc_column_chg_log l
+                  join tb_sc_column c on c.column_no = l.column_no
+                 where c.tbl_no = #{tblNo}) h
+          join tb_us_user u on u.user_no = h.chg_user_no
+         order by h.chg_dttm desc, h.log_no desc
+    </select>
+
+    <sql id="closeSet">recm_stat_cd = 'DONE',
+        fin_sp_cd = case when recm_stat_cd = 'DONE' then fin_sp_cd else 'TARGET_DELETED' end,
+        fin_dttm = case when recm_stat_cd = 'DONE' then fin_dttm else #{now} end</sql>
+
+    <update id="closeTempColumnAdvices">
+        update tb_ad_recm set <include refid="closeSet"/>, temp_column_no = null, temp_tbl_no = null
+         where temp_column_no = #{tempColumnNo}
+    </update>
+
+    <update id="closeTempAdvices">
+        update tb_ad_recm set <include refid="closeSet"/>, temp_column_no = null, temp_tbl_no = null
+         where temp_tbl_no = #{tempTblNo}
+            or temp_column_no in (select temp_column_no from tb_sc_temp_column where temp_tbl_no = #{tempTblNo})
+    </update>
+
+    <update id="closeColumnAdvices">
+        update tb_ad_recm set <include refid="closeSet"/> where column_no = #{columnNo} and recm_stat_cd &lt;&gt; 'DONE'
+    </update>
+
+    <update id="closeTableAdvices">
+        update tb_ad_recm set <include refid="closeSet"/> where tbl_no = #{tblNo} and recm_stat_cd &lt;&gt; 'DONE'
+    </update>
+
+    <update id="moveTempColumnAdvices">
+        update tb_ad_recm
+           set tbl_no = #{tblNo}, column_no = #{columnNo}, temp_column_no = null, temp_tbl_no = null
+         where temp_column_no = #{tempColumnNo}
+    </update>
+
+    <update id="moveTempAdvices">
+        update tb_ad_recm set tbl_no = #{tblNo}, temp_tbl_no = null where temp_tbl_no = #{tempTblNo}
+    </update>
+
+    <insert id="insertProcHist">
+        insert into tb_sc_temp_tbl_proc_hist (temp_tbl_no, tbl_no, sys_no, tbl_nm, wrk_user_no, proc_sp_cd, proc_user_no, proc_dttm)
+        values (#{temp.tempTblNo}, #{temp.tblNo,jdbcType=NUMERIC}, #{temp.sysNo}, #{temp.tblNm}, #{temp.wrkUserNo},
+                #{procSpCd}, #{userNo}, #{now})
+    </insert>
+
+    <update id="fillProcHistTable">
+        update tb_sc_temp_tbl_proc_hist set tbl_no = #{tblNo} where temp_tbl_no = #{tempTblNo} and tbl_no is null
+    </update>
+
+    <update id="fillWorkerHistTable">
+        update tb_sc_wrk_user_chg_hist set tbl_no = #{tblNo} where temp_tbl_no = #{tempTblNo} and tbl_no is null
+    </update>
+</mapper>

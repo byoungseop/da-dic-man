@@ -1,25 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="dadic.user.CompanyMapper">
+<mapper namespace="dadic.user.mapper.CompanyMapper">
 
     <sql id="companyColumns">co_id, co_nm, reg_dttm, mod_dttm</sql>
 
-    <select id="findById" resultType="dadic.user.CompanyRow">
+    <select id="findById" resultType="dadic.user.row.CompanyRow">
         select <include refid="companyColumns"/> from tb_us_co where co_id = #{coId}
     </select>
 
-    <select id="findAll" resultType="dadic.user.CompanyRow">
+    <select id="findAll" resultType="dadic.user.row.CompanyRow">
         select <include refid="companyColumns"/> from tb_us_co order by co_nm, co_id
     </select>
 
-    <select id="findJoinable" resultType="dadic.user.CompanyRow">
+    <select id="findJoinable" resultType="dadic.user.row.CompanyRow">
         select <include refid="companyColumns"/>
           from tb_us_co c
          where exists (select 1 from tb_us_co_mail_domain d where d.co_id = c.co_id)
          order by co_nm, co_id
     </select>
 
-    <select id="lockById" resultType="dadic.user.CompanyRow">
+    <select id="lockById" resultType="dadic.user.row.CompanyRow">
         select <include refid="companyColumns"/> from tb_us_co where co_id = #{coId} for update
     </select>
 
@@ -32,7 +32,7 @@
         update tb_us_co set co_nm = #{coNm}, mod_dttm = #{now}, mod_user_no = #{modUserNo} where co_id = #{coId}
     </update>
 
-    <select id="findAllDomains" resultType="dadic.user.DomainRow">
+    <select id="findAllDomains" resultType="dadic.user.row.DomainRow">
         select co_id, mail_domain_nm from tb_us_co_mail_domain order by co_id, mail_domain_nm
     </select>
 

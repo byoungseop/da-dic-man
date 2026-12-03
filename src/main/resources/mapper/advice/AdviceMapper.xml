@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="dadic.advice.mapper.AdviceMapper">
+
+    <!-- 임시저장에 연결된 권고는 그 회사의 APPROVER 이상과 작업 사용자만 본다(LR-34) -->
+    <select id="findOpen" resultType="dadic.advice.row.AdviceRow">
+        select a.recm_no, s.co_id, c.co_nm, s.sys_nm, a.tbl_no, tt.temp_tbl_no, a.sbj_tbl_nm, a.sbj_column_nm,
+               a.recm_kind_cd, a.recm_cnts, a.recm_stat_cd, a.wrt_dttm,
+               (select u.user_nm from tb_us_user u where u.user_no = a.wrt_user_no) as wrt_user_nm,
+               (select u.user_nm from tb_us_user u where u.user_no = a.proc_user_no) as proc_user_nm
+          from tb_ad_recm a
+          join tb_us_sbj_sys s on s.sys_no = a.sys_no
+          join tb_us_co c on c.co_id = s.co_id
+          join lateral (select bool_or(b.role_cd in ('ADMIN', 'APPROVER')) as approver
+                          from tb_us_belon b
+                         where b.user_no = #{userNo} and b.co_id = s.co_id and b.reles_yn = 'N'
+                           and b.begin_dt &lt;= #{today} and b.end_dt &gt;= #{today}
+                        having count(*) &gt; 0) m on true
+          left join tb_sc_temp_column tc on tc.temp_column_no = a.temp_column_no
+          left join tb_sc_temp_tbl tt on tt.temp_tbl_no = coalesce(a.temp_tbl_no, tc.temp_tbl_no)
+         where a.recm_stat_cd &lt;&gt; 'DONE'
+           and (tt.temp_tbl_no is null or m.approver or #{admin} or tt.wrk_user_no = #{userNo})
+         order by case when a.recm_stat_cd = 'UNCHECKED' then 0 else 1 end, a.wrt_dttm, a.recm_no
+         limit #{limit}
+    </select>
+</mapper>

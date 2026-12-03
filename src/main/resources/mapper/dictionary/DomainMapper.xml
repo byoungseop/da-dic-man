@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="dadic.dictionary.mapper.DomainMapper">
+
+    <sql id="domainColumns">d.domain_no, d.co_id, d.domain_nm, d.domain_grp_cd, d.domain_clasf_cd, d.data_type_cd,
+        d.domain_lenth, d.precs, d.defin_cnts, d.cd_mgnt_type_cd, d.std_stat_cd, d.reg_dttm, d.mod_dttm,
+        g.cd_nm as domain_grp_nm, c.cd_nm as domain_clasf_nm, y.cd_nm as data_type_nm</sql>
+
+    <sql id="domainFrom">from tb_st_domain d
+        left join tb_cm_comm_cd g on g.cd_grp_id = 'DOMAIN_GRP_CD' and g.cd_val = d.domain_grp_cd
+        left join tb_cm_comm_cd c on c.cd_grp_id = 'DOMAIN_CLASF_CD' and c.cd_val = d.domain_clasf_cd
+        left join tb_cm_comm_cd y on y.cd_grp_id = 'DATA_TYPE_CD' and y.cd_val = d.data_type_cd</sql>
+
+    <!-- 화면 건수는 원본과 도메인이 같은 임시 컬럼을 빼고(R-S-25), 변경·폐기 판정은 모든 참조를 본다 -->
+    <sql id="termAndColumnCount">(select count(*) from tb_st_trm t where t.domain_no = d.domain_no and t.std_stat_cd &lt;&gt; 'DISCARDED')
+        + (select count(*) from tb_sc_column sc join tb_sc_tbl st on st.tbl_no = sc.tbl_no
+            where sc.domain_no = d.domain_no and sc.del_yn = 'N' and st.del_yn = 'N')</sql>
+
+    <sql id="usageCount"><include refid="termAndColumnCount"/>
+        + (select count(*) from tb_sc_temp_column tc
+            left join tb_sc_column oc on oc.column_no = tc.column_no
+            where tc.domain_no = d.domain_no and tc.del_yn = 'N'
+              and (oc.column_no is null or oc.domain_no is distinct from tc.domain_no))</sql>
+
+    <sql id="listWhere">
+        where d.co_id = #{coId}
+          and d.std_stat_cd &lt;&gt; 'DISCARDED'
+        <if test="name != null">
+          and d.domain_nm ilike '%' || #{name} || '%' escape '\'
+        </if>
+        <if test="groupCd != null">
+          and d.domain_grp_cd = #{groupCd}
+        </if>
+        <if test="classCd != null">
+          and d.domain_clasf_cd = #{classCd}
+        </if>
+    </sql>
+
+    <select id="countList" resultType="int">
+        select count(*) from tb_st_domain d
+        <include refid="listWhere"/>
+    </select>
+
+    <select id="findList" resultType="dadic.dictionary.row.StdDomainRow">
+        select <include refid="domainColumns"/>, <include refid="usageCount"/> as usage_count
+        <include refid="domainFrom"/>
+        <include refid="listWhere"/>
+         order by d.domain_nm, d.domain_no
+         limit #{limit} offset #{offset}
+    </select>
+
+    <select id="findUsable" resultType="dadic.dictionary.row.StdDomainRow">
+        select <include refid="domainColumns"/>
+        <include refid="domainFrom"/>
+         where d.co_id = #{coId}
+           and d.std_stat_cd = 'ACTIVE'
+        <if test="name != null">
+           and d.domain_nm ilike '%' || #{name} || '%' escape '\'
+        </if>
+         order by d.domain_nm, d.domain_no
+    </select>
+
+    <select id="findById" resultType="dadic.dictionary.row.StdDomainRow">
+        select <include refid="domainColumns"/>
+        <include refid="domainFrom"/>
+         where d.domain_no = #{domainNo}
+    </select>
+
+    <select id="lockById" resultType="dadic.dictionary.row.StdDomainRow">
+        select <include refid="domainColumns"/>
+        <include refid="domainFrom"/>
+         where d.domain_no = #{domainNo}
+           for update of d
+    </select>
+
+    <select id="lockShare" resultType="dadic.dictionary.row.StdDomainRow">
+        select <include refid="domainColumns"/>
+        <include refid="domainFrom"/>
+         where d.domain_no = #{domainNo}
+           for share of d
+    </select>
+
+    <select id="findByName" resultType="dadic.dictionary.row.StdDomainRow">
+        select <include refid="domainColumns"/>
+        <include refid="domainFrom"/>
+         where d.co_id = #{coId}
+           and d.domain_nm = #{domainNm}
+           and d.std_stat_cd &lt;&gt; 'DISCARDED'
+    </select>
+
+    <select id="countClassification" resultType="int">
+        select count(*) from tb_cm_comm_cd
+         where cd_grp_id = 'DOMAIN_CLASF_CD' and cd_val = #{classCd} and higher_cd_val = #{groupCd} and use_yn = 'Y'
+    </select>
+
+    <select id="countReferences" resultType="int">
+        select <include refid="termAndColumnCount"/>
+             + (select count(*) from tb_sc_temp_column tc where tc.domain_no = d.domain_no and tc.del_yn = 'N')
+          from tb_st_domain d
+         where d.domain_no = #{domainNo}
+    </select>
+
+    <insert id="insertDomain" useGeneratedKeys="true" keyProperty="domain.domainNo" keyColumn="domain_no">
+        insert into tb_st_domain (co_id, domain_nm, domain_grp_cd, domain_clasf_cd, data_type_cd, domain_lenth, precs,
+                                  defin_cnts, cd_mgnt_type_cd, std_stat_cd, reg_dttm, reg_user_no, mod_dttm, mod_user_no)
+        values (#{domain.coId}, #{domain.domainNm}, #{domain.domainGrpCd}, #{domain.domainClasfCd}, #{domain.dataTypeCd},
+                #{domain.domainLenth,jdbcType=NUMERIC}, #{domain.precs,jdbcType=NUMERIC}, #{domain.definCnts,jdbcType=VARCHAR},
+                #{domain.cdMgntTypeCd,jdbcType=VARCHAR}, #{domain.stdStatCd}, #{now}, #{userNo}, #{now}, #{userNo})
+    </insert>
+
+    <update id="updateDomain">
+        update tb_st_domain
+           set domain_grp_cd = #{domain.domainGrpCd},
+               domain_clasf_cd = #{domain.domainClasfCd},
+               data_type_cd = #{domain.dataTypeCd},
+               domain_lenth = #{domain.domainLenth,jdbcType=NUMERIC},
+               precs = #{domain.precs,jdbcType=NUMERIC},
+               defin_cnts = #{domain.definCnts,jdbcType=VARCHAR},
+               cd_mgnt_type_cd = #{domain.cdMgntTypeCd,jdbcType=VARCHAR},
+               mod_dttm = #{now},
+               mod_user_no = #{userNo}
+         where domain_no = #{domain.domainNo}
+    </update>
+
+    <update id="discard">
+        update tb_st_domain set std_stat_cd = 'DISCARDED', mod_dttm = #{now}, mod_user_no = #{userNo} where domain_no = #{domainNo}
+    </update>
+
+    <select id="findCodeValues" resultType="dadic.dictionary.row.CodeValueRow">
+        select cd_val, cd_nm, use_yn from tb_st_cd_valid_val where domain_no = #{domainNo} order by cd_val
+    </select>
+
+    <insert id="insertCodeValue">
+        insert into tb_st_cd_valid_val (domain_no, cd_val, cd_nm, use_yn, reg_dttm, reg_user_no, mod_dttm, mod_user_no)
+        values (#{domainNo}, #{value.cdVal}, #{value.cdNm}, #{value.useYn}, #{now}, #{userNo}, #{now}, #{userNo})
+    </insert>
+
+    <update id="updateCodeValue">
+        update tb_st_cd_valid_val
+           set cd_nm = #{value.cdNm}, use_yn = #{value.useYn}, mod_dttm = #{now}, mod_user_no = #{userNo}
+         where domain_no = #{domainNo} and cd_val = #{value.cdVal}
+    </update>
+
+    <insert id="insertHist">
+        insert into tb_st_std_chg_hist (co_id, std_sbj_sp_cd, sbj_no, cd_val, chg_itm_nm, chg_pre_cnts, chg_resn_cnts,
+                                        chg_user_no, chg_dttm)
+        values (#{coId}, #{sbjSpCd}, #{domainNo}, #{cdVal,jdbcType=VARCHAR}, #{itemNm}, #{before,jdbcType=VARCHAR},
+                #{reason,jdbcType=VARCHAR}, #{userNo}, #{now})
+    </insert>
+</mapper>

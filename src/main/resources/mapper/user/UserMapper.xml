@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="dadic.user.UserMapper">
+<mapper namespace="dadic.user.mapper.UserMapper">
 
     <sql id="userColumns">
         user_no, user_id, user_nm, passwd_hash_val, user_stat_cd, login_fail_num, lck_yn, passwd_chg_need_yn, last_login_dttm
     </sql>
 
-    <select id="findById" resultType="dadic.user.UserRow">
+    <select id="findById" resultType="dadic.user.row.UserRow">
         select <include refid="userColumns"/>
         from tb_us_user
         where lower(user_id) = #{userId}
     </select>
 
-    <select id="findByNo" resultType="dadic.user.UserRow">
+    <select id="findByNo" resultType="dadic.user.row.UserRow">
         select <include refid="userColumns"/>
         from tb_us_user
         where user_no = #{userNo}
     </select>
 
-    <select id="lockByNo" resultType="dadic.user.UserRow">
+    <select id="lockByNo" resultType="dadic.user.row.UserRow">
         select <include refid="userColumns"/>
         from tb_us_user
         where user_no = #{userNo}
@@ -77,8 +77,10 @@
     </select>
 
     <insert id="insertUser" useGeneratedKeys="true" keyProperty="userNo" keyColumn="user_no">
-        insert into tb_us_user (user_id, user_nm, passwd_hash_val, user_stat_cd, login_fail_num, lck_yn, passwd_chg_need_yn, reg_dttm, mod_dttm)
-        values (#{userId}, #{userNm}, #{passwdHashVal}, #{userStatCd}, 0, 'N', #{passwdChgNeedYn}, #{regDttm}, #{regDttm})
+        insert into tb_us_user (user_id, user_nm, passwd_hash_val, user_stat_cd, login_fail_num, lck_yn, passwd_chg_need_yn,
+                                reg_dttm, reg_user_no, mod_dttm, mod_user_no)
+        values (#{userId}, #{userNm}, #{passwdHashVal}, #{userStatCd}, 0, 'N', #{passwdChgNeedYn},
+                #{regDttm}, #{regUserNo}, #{regDttm}, #{regUserNo})
     </insert>
 
     <update id="resetPassword">
@@ -105,7 +107,7 @@
            and u.lck_yn = 'N'
     </select>
 
-    <select id="findAdminAccount" resultType="dadic.user.UserRow">
+    <select id="findAdminAccount" resultType="dadic.user.row.UserRow">
         select u.user_no, u.user_id, u.user_nm, u.passwd_hash_val, u.user_stat_cd, u.login_fail_num, u.lck_yn, u.passwd_chg_need_yn, u.last_login_dttm
           from tb_us_user u
          where lower(u.user_id) = #{userId}
@@ -116,6 +118,59 @@
 
     <insert id="insertProcHist">
         insert into tb_us_user_proc_hist (user_no, proc_kind_cd, proc_user_no, proc_dttm)
-        values (#{userNo}, #{procKindCd}, null, #{procDttm})
+        values (#{userNo}, #{procKindCd}, #{procUserNo}, #{procDttm})
     </insert>
+
+    <sql id="searchFrom">
+          from tb_us_user u
+         where u.user_stat_cd = 'ACTIVE'
+           and u.user_no != #{selfNo}
+        <if test="scopeCoId != null">
+           and exists (select 1 from tb_us_belon s
+                        where s.user_no = u.user_no and s.reles_yn = 'N' and s.co_id = #{scopeCoId} and s.role_cd = 'USER')
+        </if>
+        <if test="name != null">
+           and (u.user_nm ilike '%' || #{name} || '%' escape '\'
+                or u.user_id ilike '%' || #{name} || '%' escape '\')
+        </if>
+        <if test="coId != null or roleCd != null">
+           and exists (select 1 from tb_us_belon b
+                        where b.user_no = u.user_no and b.reles_yn = 'N'
+            <if test="scopeCoId != null">and b.co_id = #{scopeCoId}</if>
+            <if test="coId != null">and b.co_id = #{coId}</if>
+            <if test="roleCd != null">and b.role_cd = #{roleCd}</if>
+                      )
+        </if>
+        <if test="idleBefore != null">
+           and (u.last_login_dttm is null or u.last_login_dttm &lt; #{idleBefore})
+        </if>
+    </sql>
+
+    <select id="search" resultType="dadic.user.row.UserRow">
+        select <include refid="userColumns"/>
+        <include refid="searchFrom"/>
+         order by u.user_nm, u.user_id
+         limit #{limit} offset #{offset}
+    </select>
+
+    <select id="count" resultType="int">
+        select count(*) <include refid="searchFrom"/>
+    </select>
+
+    <update id="unlock">
+        update tb_us_user
+           set lck_yn = 'N', login_fail_num = 0, mod_dttm = #{now}, mod_user_no = #{modUserNo}
+         where user_no = #{userNo}
+    </update>
+
+    <update id="issueTemporaryPassword">
+        update tb_us_user
+           set passwd_hash_val = #{hash},
+               login_fail_num = 0,
+               lck_yn = 'N',
+               passwd_chg_need_yn = 'Y',
+               mod_dttm = #{now},
+               mod_user_no = #{modUserNo}
+         where user_no = #{userNo}
+    </update>
 </mapper>

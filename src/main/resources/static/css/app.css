@@ -6,3 +6,34 @@ header form button { height: var(--h); }
 .captcha-line img { display: block; width: 160px; height: 50px; border: 1px solid var(--c-line); }
 .captcha-line button { height: 30px; }
 .captcha-input { text-transform: uppercase; letter-spacing: 3px; }
+.combobox { display: inline-flex; }
+.combobox input { width: 200px; }
+.combobox button { min-width: 24px; padding: 0; margin-left: -1px; font-size: 9px; }
+.combobox ul { position: fixed; z-index: 10; margin: 0; padding: 0; overflow-y: auto; list-style: none; background: #fff; border: 1px solid var(--c-line-strong); box-shadow: 0 2px 6px rgba(0, 0, 0, .2); }
+.combobox li { display: flex; justify-content: space-between; gap: 16px; padding: 3px 8px; cursor: pointer; white-space: nowrap; }
+.combobox li:hover { background: var(--c-bg-hover); }
+.combobox li[aria-selected="true"] { font-weight: bold; }
+.combobox li.active { background: var(--c-primary-soft); }
+.combobox li.none { cursor: default; color: var(--c-text-mute); }
+dialog footer .to-left:not(:has(~ .to-left:not([hidden]))) { margin-right: auto; }
+.row .grow { flex: 1; }
+.row.pager { justify-content: center; margin-top: 8px; }
+.split .row h2 { margin: 0; }
+.split > .card.paged { display: flex; flex-direction: column; overflow: hidden; }
+.paged > .list { min-height: 0; overflow: auto; }
+.paged > .pager { margin-bottom: 0; }
+#companyRows tr { cursor: pointer; }
+#companyRows tr.on td { background: var(--c-bg-select); }
+dialog.page > div { flex: 1; min-height: 0; overflow: auto; }
+.multiline { white-space: pre-line; }
+table.columns .c-name { width: 14%; }
+table.columns .c-domain { width: 11%; }
+table.columns .c-type { width: 12%; }
+table.columns .c-default { width: 8%; }
+table.columns .c-icon { width: 44px; }
+table.columns .c-check { width: 30px; }
+table.columns .c-mark { width: 96px; }
+table.columns .c-delete { width: 56px; }
+table.columns td input[type="checkbox"] { width: auto; }
+.grid2 td { white-space: normal; }
+table.wrap td { white-space: normal; word-break: break-all; }

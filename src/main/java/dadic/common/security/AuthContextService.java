@@ -12,13 +12,13 @@ import java.util.Set;
 
 import org.springframework.stereotype.Service;
 
-import dadic.common.menu.MenuService;
 import dadic.common.security.ViewContext.CompanyItem;
 import dadic.common.security.ViewContext.MenuItem;
-import dadic.user.BelonMapper;
-import dadic.user.BelonRow;
-import dadic.user.UserMapper;
-import dadic.user.UserRow;
+import dadic.common.service.MenuService;
+import dadic.user.mapper.BelonMapper;
+import dadic.user.mapper.UserMapper;
+import dadic.user.row.BelonRow;
+import dadic.user.row.UserRow;
 import jakarta.servlet.http.HttpSession;
 
 /** 요청마다 계정 상태, 세션, 소속과 롤을 DB에서 다시 읽는다(02 공통 구조 3.3, 4절) */

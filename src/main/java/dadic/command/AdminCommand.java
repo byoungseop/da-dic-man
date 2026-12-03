@@ -10,8 +10,9 @@ import org.springframework.boot.ExitCodeGenerator;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
-import dadic.command.AdminCommandService.ApplyResult;
-import dadic.command.AdminCommandService.Kind;
+import dadic.command.service.AdminCommandService;
+import dadic.command.service.AdminCommandService.ApplyResult;
+import dadic.command.service.AdminCommandService.Kind;
 import dadic.common.IdPolicy;
 import dadic.common.PasswordPolicy;
 

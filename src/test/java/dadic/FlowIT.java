@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -35,14 +36,14 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
-import dadic.auth.CaptchaService;
-import dadic.command.AdminCommandService;
-import dadic.command.AdminCommandService.ApplyResult;
-import dadic.command.AdminCommandService.Kind;
-import dadic.user.BelonMapper;
-import dadic.user.BelonRow;
-import dadic.user.UserMapper;
-import dadic.user.UserRow;
+import dadic.auth.service.CaptchaService;
+import dadic.command.service.AdminCommandService;
+import dadic.command.service.AdminCommandService.ApplyResult;
+import dadic.command.service.AdminCommandService.Kind;
+import dadic.user.mapper.BelonMapper;
+import dadic.user.mapper.UserMapper;
+import dadic.user.row.BelonRow;
+import dadic.user.row.UserRow;
 
 /**
  * 실제 DB로 로그인·세션·메뉴·ADMIN 명령 처리를 확인한다.
@@ -192,7 +193,7 @@ class FlowIT {
         assertTrue(portal.contains("회사 관리"));
         assertTrue(portal.contains("action=\"/logout\""));
         assertTrue(portal.contains("name=\"_csrf_header\""));
-        assertTrue(body(session, "/users").contains("이 화면은 다음 단계에서 만듭니다."));
+        assertTrue(body(session, "/users").contains("id=\"userPage\""));
         mvc.perform(get("/profile").session(session)).andExpect(status().isOk());
 
         // 작업 회사 선택은 유효한 소속만 받는다
@@ -438,5 +439,586 @@ class FlowIT {
         }
         assertEquals(10, ok);
         assertTrue(limited >= 1);
+    }
+
+    private String word(String name, String abbr, String forbidden) {
+        return "{\"wordNm\":\"" + name + "\",\"engAbbrNm\":\"" + abbr + "\",\"forbiddenWords\":\"" + forbidden + "\"}";
+    }
+
+    private long wordNo(String name) {
+        return jdbc.queryForObject("select word_no from tb_st_word where word_kornm = ? and std_stat_cd = 'ACTIVE'",
+                Long.class, name);
+    }
+
+    private int seqno(long wordNo) {
+        return jdbc.queryForObject("select frst_seqno from tb_st_word where word_no = ?", Integer.class, wordNo);
+    }
+
+    private String wordVersion(MockHttpSession session, long wordNo) throws Exception {
+        String json = body(session, "/api/companies/ITM/words/" + wordNo);
+        return json.replaceAll(".*\"version\":\"([^\"]+)\".*", "$1");
+    }
+
+    @Test
+    @Order(4)
+    void wordFlow() throws Exception {
+        Assumptions.assumeTrue(adminCommandService.roleCount() == 3, "seed data is required");
+        MockHttpSession admin = loginAs(ADMIN_ID);
+        String url = "/api/companies/ITM/words";
+
+        assertEquals(201, sendJson(post(url), admin, word("고객", "cust", "손님")).getResponse().getStatus());
+        long customer = wordNo("고객");
+        assertEquals("CUST", jdbc.queryForObject("select eng_abbr_nm from tb_st_word where word_no = ?", String.class, customer));
+        assertEquals(1, jdbc.queryForObject("select count(*) from tb_st_word where word_no = ? and mod_dttm = reg_dttm"
+                + " and mod_user_no = reg_user_no", Integer.class, customer));
+
+        assertEquals(409, sendJson(post(url), admin, word("고객", "X", "")).getResponse().getStatus());
+        assertEquals(400, sendJson(post(url), admin, word("손님", "GUEST", "")).getResponse().getStatus());
+        assertEquals(400, sendJson(post(url), admin, word("거래처", "VD", "고객")).getResponse().getStatus());
+        assertEquals(400, sendJson(post(url), admin, word("거래처", "VD", "손님")).getResponse().getStatus());
+
+        assertEquals(201, sendJson(post(url), admin, word("대금", "AMT", "")).getResponse().getStatus());
+        assertEquals(201, sendJson(post(url), admin, word("금액", "AMT", "")).getResponse().getStatus());
+        long price = wordNo("대금");
+        long amount = wordNo("금액");
+        assertEquals(2, seqno(amount));
+
+        String reorder = "{\"engAbbrNm\":\"AMT\",\"priorityOrder\":[" + amount + "," + price + "],\"version\":\""
+                + wordVersion(admin, amount) + "\"}";
+        assertEquals(200, sendJson(put(url + "/" + amount), admin, reorder).getResponse().getStatus());
+        assertEquals(1, seqno(amount));
+        assertEquals(2, seqno(price));
+        assertEquals(409, sendJson(put(url + "/" + amount), admin, reorder).getResponse().getStatus());
+
+        String move = "{\"engAbbrNm\":\"CUST\",\"version\":\"" + wordVersion(admin, amount) + "\"}";
+        assertEquals(200, sendJson(put(url + "/" + amount), admin, move).getResponse().getStatus());
+        assertEquals(2, seqno(amount));
+        assertEquals(1, seqno(price));
+
+        assertTrue(body(admin, url + "?name=cu").contains("\"total\":2"));
+        assertTrue(body(admin, url + "?name=%25").contains("\"total\":0"));
+        assertTrue(body(admin, url + "/synonyms?abbr=cust").contains("고객"));
+        mvc.perform(get("/words").session(admin)).andExpect(status().isOk());
+
+        String discard = "{\"status\":\"DISCARDED\",\"reason\":\"중복\"}";
+        assertEquals(204, sendJson(patch(url + "/" + customer), admin, discard).getResponse().getStatus());
+        assertEquals(1, seqno(amount));
+        mvc.perform(get(url + "/" + customer).session(admin)).andExpect(status().isNotFound());
+        assertEquals(1, jdbc.queryForObject("select count(*) from tb_st_std_chg_hist where sbj_no = ? and chg_itm_nm = '상태'",
+                Integer.class, customer));
+        assertEquals(201, sendJson(post(url), admin, word("고객", "CUST", "손님")).getResponse().getStatus());
+
+        UserRow reader = new UserRow();
+        reader.userId = "reader@company.com";
+        reader.userNm = "조회자";
+        reader.passwdHashVal = encoder.encode(PASSWORD);
+        reader.userStatCd = UserRow.STAT_ACTIVE;
+        reader.passwdChgNeedYn = "N";
+        reader.regDttm = LocalDateTime.now();
+        userMapper.insertUser(reader);
+        BelonRow belon = new BelonRow();
+        belon.userNo = reader.userNo;
+        belon.coId = "ITM";
+        belon.roleCd = "USER";
+        belon.beginDt = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);
+        belon.endDt = "99991231";
+        belonMapper.insertBelon(belon, reader.userNo, LocalDateTime.now());
+        MockHttpSession user = loginAs("reader@company.com");
+        mvc.perform(get(url).session(user)).andExpect(status().isOk());
+        assertEquals(400, sendJson(post(url), user, word("수량", "QTY", "")).getResponse().getStatus());
+        mvc.perform(get("/api/companies/ACME/words").session(user)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @Order(5)
+    void domainAndTermFlow() throws Exception {
+        Assumptions.assumeTrue(adminCommandService.roleCount() == 3, "seed data is required");
+        MockHttpSession admin = loginAs(ADMIN_ID);
+        MockHttpSession user = loginAs("reader@company.com");
+        String domains = "/api/companies/ITM/domains";
+        String terms = "/api/companies/ITM/terms";
+        String words = "/api/companies/ITM/words";
+
+        String number = "{\"domainNm\":\"번호_vc20\",\"groupCd\":\"NO_ID\",\"classCd\":\"NO\",\"dataTypeCd\":\"VARCHAR\",\"length\":20}";
+        assertEquals(201, sendJson(post(domains), admin, number).getResponse().getStatus());
+        assertEquals(409, sendJson(post(domains), admin, number).getResponse().getStatus());
+        assertEquals(400, sendJson(post(domains), admin, number.replace("NO_ID", "CODE")).getResponse().getStatus());
+        assertEquals(409, sendJson(post(domains), user, number).getResponse().getStatus());
+        long numberNo = no("domain_no", "tb_st_domain", "domain_nm", "번호_VC20");
+
+        String code = "{\"domainNm\":\"결재상태코드\",\"groupCd\":\"CODE\",\"classCd\":\"CD\",\"dataTypeCd\":\"CHAR\",\"length\":1,"
+                + "\"codeValues\":[{\"cdVal\":\"1\",\"cdNm\":\"대기\"}]}";
+        assertEquals(201, sendJson(post(domains), admin, code).getResponse().getStatus());
+        long codeNo = no("domain_no", "tb_st_domain", "domain_nm", "결재상태코드");
+        String values = domains + "/" + codeNo + "/code-values";
+        assertEquals(201, sendJson(post(values), user, "{\"cdVal\":\"A.1\",\"cdNm\":\"승인\"}").getResponse().getStatus());
+        assertEquals(409, sendJson(post(values), user, "{\"cdVal\":\"1\",\"cdNm\":\"중복\"}").getResponse().getStatus());
+        assertEquals(200, sendJson(patch(values + "/A.1"), user, "{\"cdNm\":\"승인됨\",\"useYn\":\"N\"}").getResponse().getStatus());
+        assertEquals(2, jdbc.queryForObject("select count(*) from tb_st_std_chg_hist where std_sbj_sp_cd = 'CODE_VALUE' and cd_val = 'A.1'",
+                Integer.class));
+        assertTrue(body(admin, domains + "?groupCd=CODE").contains("CHAR(1)"));
+        assertTrue(body(admin, domains + "?usable=true").contains("VARCHAR(20)"));
+        assertTrue(body(admin, "/api/codes/DOMAIN_CLASF_CD").contains("\"higherCdVal\":\"CODE\""));
+
+        assertEquals(201, sendJson(post(words), admin, "{\"wordNm\":\"주문\",\"engAbbrNm\":\"ORD\"}").getResponse().getStatus());
+        assertEquals(201, sendJson(post(words), admin, "{\"wordNm\":\"번호\",\"engAbbrNm\":\"NO\",\"classWordYn\":\"Y\"}")
+                .getResponse().getStatus());
+        long order = wordNo("주문");
+        long seq = wordNo("번호");
+        String composed = sendJson(post(terms + "/compositions"), admin, "{\"input\":\" 주문  번호 손님 \"}").getResponse()
+                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(composed.contains("ORD_NO_?"));
+        assertTrue(composed.contains("\"representative\":\"고객\""));
+
+        String term = "{\"wordNos\":[" + order + "," + seq + "],\"domainNo\":" + numberNo + "}";
+        assertEquals(400, sendJson(post(terms), admin, term.replace(order + "," + seq, seq + "," + order)).getResponse().getStatus());
+        assertEquals(201, sendJson(post(terms), admin, term).getResponse().getStatus());
+        assertEquals(409, sendJson(post(terms), admin, term).getResponse().getStatus());
+        long trm = no("trm_no", "tb_st_trm", "trm_nm", "주문번호");
+        assertEquals(409, sendJson(patch(domains + "/" + numberNo), admin, "{\"status\":\"DISCARDED\",\"reason\":\"x\"}")
+                .getResponse().getStatus());
+        assertEquals(409, sendJson(patch(words + "/" + order), admin, "{\"status\":\"DISCARDED\",\"reason\":\"x\"}")
+                .getResponse().getStatus());
+        assertFalse(body(admin, terms + "/" + trm + "/validation").contains("false"));
+
+        long customer = wordNo("고객");
+        String together = "{\"wordNos\":[" + customer + "," + seq + "],\"newDomain\":{\"groupCd\":\"NO_ID\",\"classCd\":\"NO\","
+                + "\"dataTypeCd\":\"NUMERIC\",\"length\":10}}";
+        assertEquals(201, sendJson(post(terms), admin, together).getResponse().getStatus());
+        long second = no("trm_no", "tb_st_trm", "trm_nm", "고객번호");
+        long together_domain = no("domain_no", "tb_st_domain", "domain_nm", "고객번호");
+
+        jdbc.update("insert into tb_us_sbj_sys (sys_no, co_id, sys_nm, dbms_cd, reg_dttm, reg_user_no)"
+                + " values (9001, 'ITM', '시험', 'POSTGRESQL', now(), 1)");
+        jdbc.update("insert into tb_sc_tbl (tbl_no, sys_no, tbl_nm, tbl_eng_nm, del_yn, ver_no, reg_dttm, reg_user_no)"
+                + " values (9001, 9001, '주문', 'ORD', 'N', 1, now(), 1)");
+        jdbc.update("insert into tb_sc_column (column_no, tbl_no, column_seqno, column_nm, column_eng_nm, trm_no, domain_no,"
+                + " pk_yn, nn_yn, del_yn, reg_dttm, reg_user_no) values (9001, 9001, 1, '주문번호', 'ORD_NO', ?, ?, 'Y', 'Y', 'N', now(), 1)",
+                trm, numberNo);
+        jdbc.update("insert into tb_sc_temp_tbl (temp_tbl_no, sys_no, tbl_no, org_ver_no, tbl_nm, tbl_eng_nm, wrk_user_no, reg_dttm,"
+                + " reg_user_no, mod_dttm) values (9001, 9001, 9001, 1, '주문', 'ORD', 1, now(), 1, now())");
+        jdbc.update("insert into tb_sc_temp_column (temp_column_no, temp_tbl_no, column_no, column_seqno, column_nm, trm_no, domain_no,"
+                + " pk_yn, nn_yn, del_yn, reg_dttm, reg_user_no) values (9001, 9001, 9001, 1, '주문번호', ?, ?, 'Y', 'Y', 'N', now(), 1)",
+                trm, numberNo);
+        assertTrue(body(admin, terms + "?name=ord").contains("\"usageCount\":1"));
+        assertTrue(body(admin, domains + "?name=vc20").contains("\"usageCount\":2"));
+        assertUsageAndSearch(user, order, numberNo, trm);
+
+        assertEquals(409, sendJson(patch(terms + "/" + trm), admin, "{\"status\":\"DISCARDED\",\"reason\":\"x\"}")
+                .getResponse().getStatus());
+        String definition = "{\"wordNos\":[" + order + "," + seq + "],\"domainNo\":" + numberNo + ",\"definition\":\"설명\",\"version\":\""
+                + termVersion(admin, trm) + "\"}";
+        assertEquals(200, sendJson(put(terms + "/" + trm), admin, definition).getResponse().getStatus());
+        assertEquals(409, sendJson(put(terms + "/" + trm), admin, definition).getResponse().getStatus());
+        assertTrue(sendJson(patch(terms + "/" + trm), admin, "{\"status\":\"UNUSABLE\",\"reason\":\"교체\"}").getResponse()
+                .getContentAsString().contains("\"adviceCount\":1"));
+        assertEquals(1, jdbc.queryForObject("select count(*) from tb_ad_recm where column_no = 9001 and recm_stat_cd = 'UNCHECKED'",
+                Integer.class));
+        assertTrue(body(admin, terms + "?status=UNUSABLE").contains("\"total\":1"));
+
+        String change = "{\"wordNos\":[" + customer + "," + seq + "],\"domainNo\":" + numberNo + ",\"version\":\""
+                + termVersion(admin, second) + "\"}";
+        assertEquals(200, sendJson(put(terms + "/" + second), admin, change).getResponse().getStatus());
+        assertEquals(204, sendJson(patch(domains + "/" + together_domain), admin, "{\"status\":\"DISCARDED\",\"reason\":\"x\"}")
+                .getResponse().getStatus());
+        assertEquals(200, sendJson(patch(terms + "/" + second), admin, "{\"status\":\"DISCARDED\",\"reason\":\"x\"}")
+                .getResponse().getStatus());
+        mvc.perform(get(terms + "/" + second).session(admin)).andExpect(status().isNotFound());
+
+        mvc.perform(get("/domains").session(admin)).andExpect(status().isOk());
+        mvc.perform(get("/terms").session(admin)).andExpect(status().isOk());
+        MockHttpSession reader = loginAs("reader@company.com");
+        mvc.perform(get("/terms").session(reader)).andExpect(status().isOk());
+        assertEquals(409, sendJson(post(terms), reader, term).getResponse().getStatus());
+    }
+
+    @Test
+    @Order(6)
+    void targetSystemFlow() throws Exception {
+        Assumptions.assumeTrue(adminCommandService.roleCount() == 3, "seed data is required");
+        MockHttpSession admin = loginAs(ADMIN_ID);
+        MockHttpSession reader = loginAs("reader@company.com");
+        String systems = "/api/companies/ITM/systems";
+        String portal = "{\"sysNm\":\"포털\",\"dbmsCd\":\"POSTGRESQL\"}";
+        assertEquals(201, sendJson(post(systems), admin, portal).getResponse().getStatus());
+        long sysNo = jdbc.queryForObject("select sys_no from tb_us_sbj_sys where sys_nm = '포털'", Long.class);
+
+        String renamed = "{\"sysNm\":\"시험\",\"dbmsCd\":\"POSTGRESQL\",\"version\":\"" + systemVersion(admin, sysNo) + "\"}";
+        assertEquals(409, sendJson(put(systems + "/" + sysNo), admin, renamed).getResponse().getStatus());
+        assertEquals(200, sendJson(put(systems + "/" + sysNo), admin, renamed.replace("시험", "새 포털")).getResponse().getStatus());
+
+        assertEquals(403, sendJson(delete(systems + "/" + sysNo), reader, "{}").getResponse().getStatus());
+        assertEquals(409, sendJson(delete(systems + "/9001"), admin, "{}").getResponse().getStatus());
+        assertEquals(204, sendJson(delete(systems + "/" + sysNo), admin, "{}").getResponse().getStatus());
+        assertEquals(404, sendJson(delete(systems + "/" + sysNo), admin, "{}").getResponse().getStatus());
+        assertFalse(body(admin, systems).contains("새 포털"));
+        assertEquals(201, sendJson(post(systems), admin, portal.replace("포털", "새 포털")).getResponse().getStatus());
+    }
+
+    @Test
+    @Order(7)
+    void tableFlow() throws Exception {
+        Assumptions.assumeTrue(adminCommandService.roleCount() == 3, "seed data is required");
+        MockHttpSession admin = loginAs(ADMIN_ID);
+        MockHttpSession reader = loginAs("reader@company.com");
+        String company = "/api/companies/ITM";
+        String tables = company + "/tables";
+        String drafts = company + "/drafts";
+        long domainNo = no("domain_no", "tb_st_domain", "domain_nm", "번호_VC20");
+        String term = "{\"wordNos\":[" + wordNo("고객") + "," + wordNo("번호") + "],\"domainNo\":" + domainNo + "}";
+        assertEquals(201, sendJson(post(company + "/terms"), admin, term).getResponse().getStatus());
+        long trm = no("trm_no", "tb_st_trm", "trm_nm", "고객번호");
+
+        String checked = sendJson(post(company + "/column-validations"), reader,
+                "{\"columns\":[{\"columnNm\":\"고객번호\",\"columnEngNm\":\"x\"},{\"columnNm\":\"주문번호\"}]}")
+                .getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(checked.contains("\"differs\":true"));
+        assertTrue(checked.contains("용어문제,사용 불가 용어"));
+        assertTrue(body(reader, company + "/terms?usable=true&keyword=고객").contains("VARCHAR(20)"));
+
+        String key = column(null, "고객번호", "CUST_NO", trm, domainNo, "VARCHAR(20)", "Y", "N");
+        String memo = column(null, "메모", "memo", null, null, "varchar(100)", "N", "N");
+        String blocked = column(null, "주문번호", "ORD_NO", null, null, "VARCHAR(20)", "N", "N");
+        assertEquals(400, sendJson(post(tables), reader, table(null, "배송", "dlv", null, null, key, blocked))
+                .getResponse().getStatus());
+        assertEquals(0, count("tb_sc_temp_tbl where tbl_nm = '배송'"));
+        assertEquals(201, sendJson(post(tables), reader, table(null, " 배송 ", "dlv", null, null, key, memo))
+                .getResponse().getStatus());
+        long tblNo = jdbc.queryForObject("select tbl_no from tb_sc_tbl where tbl_nm = '배송'", Long.class);
+        long keyNo = columnNo(tblNo, "고객번호");
+        long memoNo = columnNo(tblNo, "메모");
+        String url = tables + "/" + tblNo;
+        String detail = body(reader, url);
+        assertTrue(detail.contains("\"status\":\"REGISTERED\""));
+        assertTrue(detail.contains("\"standard\":true"));
+        assertTrue(detail.contains("용어문제"));
+        assertTrue(body(reader, tables + "?name=dlv&nonStandard=true").contains("\"nonStandardCount\":1"));
+        assertEquals(409, sendJson(post(tables), admin, table(null, "배송", "OTHER", null, null, memo))
+                .getResponse().getStatus());
+
+        key = column(keyNo, "고객번호", "CUST_NO", trm, domainNo, "VARCHAR(20)", "Y", "N");
+        memo = column(memoNo, "메모", "MEMO", null, null, "VARCHAR(100)", "N", "N");
+        String note = column(null, "비고", "NOTE", null, null, "TEXT", "N", "N");
+        assertEquals(400, sendJson(post(drafts), reader, table(tblNo, null, null, 1L, null, key))
+                .getResponse().getStatus());
+        assertEquals(201, sendJson(post(drafts), reader, table(tblNo, null, null, 1L, null, key, memo, note))
+                .getResponse().getStatus());
+        long draftNo = jdbc.queryForObject("select temp_tbl_no from tb_sc_temp_tbl where tbl_no = ?", Long.class, tblNo);
+        assertTrue(body(reader, url).contains("비고"));
+        assertFalse(body(admin, url).contains("비고"));
+        assertTrue(body(admin, drafts + "/" + draftNo).contains("비고"));
+        assertEquals(409, sendJson(put(url), admin, table(tblNo, null, null, 1L, null, key, memo))
+                .getResponse().getStatus());
+        assertEquals(409, sendJson(delete(url + "?version=1"), admin, "{}").getResponse().getStatus());
+
+        String swappedMemo = column(memoNo, "비고", "NOTE", null, null, "VARCHAR(100)", "N", "N");
+        String swappedNote = column(null, "메모", "MEMO", null, null, "TEXT", "N", "N");
+        assertEquals(200, sendJson(put(url), reader, table(tblNo, null, null, 1L, draftNo, key, swappedMemo, swappedNote))
+                .getResponse().getStatus());
+        assertEquals(0, count("tb_sc_temp_tbl where tbl_no = " + tblNo));
+        assertEquals(2, version(tblNo));
+        assertTrue(body(reader, url + "/history").contains("\"item\":\"논리명\""));
+        long noteNo = columnNo(tblNo, "메모");
+
+        String swappedNoteKept = column(noteNo, "메모", "MEMO", null, null, "TEXT", "N", "N");
+        assertEquals(409, sendJson(put(url), reader, table(tblNo, null, null, 1L, null, key, swappedMemo, swappedNoteKept))
+                .getResponse().getStatus());
+        assertEquals(200, sendJson(put(url), reader, table(tblNo, null, null, 2L, null, key, swappedMemo, swappedNoteKept))
+                .getResponse().getStatus());
+        assertEquals(2, version(tblNo));
+        String removed = swappedNoteKept.replace("\"deleteYn\":\"N\"", "\"deleteYn\":\"Y\"");
+        assertEquals(200, sendJson(put(url), reader, table(tblNo, null, null, 2L, null, key, swappedMemo, removed))
+                .getResponse().getStatus());
+        assertEquals(3, version(tblNo));
+        assertEquals(1, count("tb_sc_column where column_no = " + noteNo + " and del_yn = 'Y'"));
+
+        assertEquals(201, sendJson(post(drafts), reader, table(tblNo, null, null, 3L, null, key, swappedMemo))
+                .getResponse().getStatus());
+        draftNo = jdbc.queryForObject("select temp_tbl_no from tb_sc_temp_tbl where tbl_no = ?", Long.class, tblNo);
+        assertEquals(204, sendJson(delete(drafts + "/" + draftNo), admin, "{}").getResponse().getStatus());
+        assertEquals(1, count("tb_sc_temp_tbl_proc_hist where proc_sp_cd = 'EDIT_CANCEL' and temp_tbl_no = " + draftNo));
+
+        String fresh = column(null, "메모", "MEMO", null, null, null, "N", "N");
+        assertEquals(201, sendJson(post(drafts), reader, table(null, "정산", "STL", null, null, fresh))
+                .getResponse().getStatus());
+        long newDraft = jdbc.queryForObject("select temp_tbl_no from tb_sc_temp_tbl where tbl_nm = '정산'", Long.class);
+        String conflict = sendJson(post(drafts), admin, table(null, "정산", "STL2", null, null, fresh)).getResponse()
+                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(conflict.contains("작성자"));
+        assertTrue(body(reader, tables + "?status=NEW_DRAFT").contains("정산"));
+        assertEquals(400, sendJson(post(tables), reader, table(null, "정산", "STL", null, newDraft,
+                column(null, "메모", "", null, null, null, "N", "N"))).getResponse().getStatus());
+        assertEquals(200, sendJson(put(drafts + "/" + newDraft), reader, table(null, "정산", "STL", null, null, fresh))
+                .getResponse().getStatus());
+        assertEquals(201, sendJson(post(tables), reader, table(null, "정산", "STL", null, newDraft, fresh))
+                .getResponse().getStatus());
+        assertEquals(0, count("tb_sc_temp_tbl where temp_tbl_no = " + newDraft));
+
+        assertEquals(201, sendJson(post(drafts), reader, table(null, "반품", "RTN", null, null, fresh))
+                .getResponse().getStatus());
+        newDraft = jdbc.queryForObject("select temp_tbl_no from tb_sc_temp_tbl where tbl_nm = '반품'", Long.class);
+        assertEquals(204, sendJson(delete(drafts + "/" + newDraft), reader, "{}").getResponse().getStatus());
+        assertEquals(1, count("tb_sc_temp_tbl_proc_hist where proc_sp_cd = 'NEW_DELETE' and temp_tbl_no = " + newDraft));
+
+        assertEquals(201, sendJson(post(drafts), reader, table(tblNo, null, null, 3L, null, key, swappedMemo))
+                .getResponse().getStatus());
+        assertEquals(409, sendJson(delete(url + "?version=2"), reader, "{}").getResponse().getStatus());
+        assertEquals(204, sendJson(delete(url + "?version=3"), reader, "{}").getResponse().getStatus());
+        assertEquals(1, count("tb_sc_temp_tbl_proc_hist where proc_sp_cd = 'TBL_DELETE' and tbl_no = " + tblNo));
+        mvc.perform(get(url).session(reader)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/companies/NONE/tables").session(reader)).andExpect(status().isForbidden());
+        mvc.perform(get("/tables").session(reader)).andExpect(status().isOk());
+    }
+
+    private static String text(MvcResult result) throws Exception {
+        return result.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    private long requested(MockHttpSession session, String url, String json) throws Exception {
+        MvcResult result = sendJson(post(url), session, json);
+        assertEquals(202, result.getResponse().getStatus(), text(result));
+        return Long.parseLong(text(result).replaceAll("\\D", ""));
+    }
+
+    private int handle(MockHttpSession session, long rqtNo, String json) throws Exception {
+        return sendJson(patch("/api/requests/" + rqtNo), session, json).getResponse().getStatus();
+    }
+
+    private String requestStatus(long rqtNo) {
+        return jdbc.queryForObject("select rqt_stat_cd from tb_rq_rqt where rqt_no = ?", String.class, rqtNo);
+    }
+
+    private static String asked(String json) {
+        return json.substring(0, json.length() - 1) + ",\"requestReason\":\"필요\"}";
+    }
+
+    @Test
+    @Order(8)
+    void standardRequestFlow() throws Exception {
+        Assumptions.assumeTrue(adminCommandService.roleCount() == 3, "seed data is required");
+        MockHttpSession admin = loginAs(ADMIN_ID);
+        MockHttpSession reader = loginAs("reader@company.com");
+        String company = "/api/companies/ITM";
+        String words = company + "/words";
+        String domains = company + "/domains";
+        String terms = company + "/terms";
+        String approve = "{\"status\":\"APPROVED\"}";
+        String reject = "{\"status\":\"REJECTED\",\"reason\":\"다시\"}";
+
+        String quantity = asked(word("수량", "QTY", "개수"));
+        long wordRqt = requested(reader, words, quantity);
+        assertEquals(409, sendJson(post(words), reader, quantity).getResponse().getStatus());
+        assertEquals(409, sendJson(post(words), admin, word("수량", "QTY", "")).getResponse().getStatus());
+        String waiting = body(reader, "/api/requests/" + wordRqt);
+        assertTrue(waiting.contains("영문약어"));
+        assertTrue(waiting.contains("\"canApprove\":false"));
+        assertTrue(waiting.contains("\"canCancel\":true"));
+        assertTrue(body(admin, "/api/requests/" + wordRqt).contains("\"canApprove\":true"));
+        assertEquals(403, handle(reader, wordRqt, approve));
+        assertEquals(200, handle(admin, wordRqt, approve));
+        assertEquals(409, handle(admin, wordRqt, approve));
+        long qty = wordNo("수량");
+        assertEquals(1, count("tb_rq_word_rqt where rqt_no = " + wordRqt + " and word_no = " + qty));
+
+        String change = "{\"engAbbrNm\":\"QTY\",\"engFullNm\":\"quantity\",\"forbiddenWords\":\"개수\",\"version\":\""
+                + wordVersion(reader, qty) + "\",\"requestReason\":\"보완\"}";
+        MvcResult changed = sendJson(put(words + "/" + qty), reader, change);
+        assertEquals(202, changed.getResponse().getStatus(), text(changed));
+        long changeRqt = Long.parseLong(text(changed).replaceAll("\\D", ""));
+        assertEquals(409, sendJson(put(words + "/" + qty), reader, change).getResponse().getStatus());
+        assertEquals(409, sendJson(put(words + "/" + qty), admin, change).getResponse().getStatus());
+        assertEquals(409, sendJson(patch(words + "/" + qty), admin, "{\"status\":\"DISCARDED\",\"reason\":\"x\"}")
+                .getResponse().getStatus());
+        assertTrue(body(reader, words + "/" + qty).contains("\"pending\":true"));
+        assertEquals(400, handle(admin, changeRqt, "{\"status\":\"REJECTED\"}"));
+        assertEquals(200, handle(admin, changeRqt, reject));
+        String rejected = body(reader, "/api/requests/" + changeRqt);
+        assertTrue(rejected.contains("\"resubmit\":{\"targetNo\":" + qty));
+        assertTrue(rejected.contains("quantity"));
+        long again = Long.parseLong(text(sendJson(put(words + "/" + qty), reader, change)).replaceAll("\\D", ""));
+        assertEquals(200, handle(admin, again, approve));
+        String approved = body(admin, "/api/requests/" + again);
+        assertTrue(approved.contains("\"item\":\"영문정식명\""));
+        assertTrue(approved.contains("\"after\":\"quantity\""));
+
+        String codes = asked("{\"domainNm\":\"처리상태코드\",\"groupCd\":\"CODE\",\"classCd\":\"CD\",\"dataTypeCd\":\"CHAR\","
+                + "\"length\":1,\"codeValues\":[{\"cdVal\":\"1\",\"cdNm\":\"대기\"}]}");
+        long domainRqt = requested(reader, domains, codes);
+        assertTrue(body(reader, "/api/requests/" + domainRqt).contains("CHAR"));
+        assertEquals(200, handle(admin, domainRqt, approve));
+        long codeDomain = no("domain_no", "tb_st_domain", "domain_nm", "처리상태코드");
+        assertEquals(1, count("tb_st_cd_valid_val where domain_no = " + codeDomain));
+
+        String together = asked("{\"wordNos\":[" + qty + "," + wordNo("번호") + "],\"newDomain\":{\"groupCd\":\"NO_ID\","
+                + "\"classCd\":\"NO\",\"dataTypeCd\":\"NUMERIC\",\"length\":5}}");
+        long termRqt = requested(reader, terms, together);
+        assertTrue(body(admin, "/api/requests/" + termRqt).contains("\"section\":\"도메인\""));
+        assertEquals(200, handle(admin, termRqt, approve));
+        long trm = no("trm_no", "tb_st_trm", "trm_nm", "수량번호");
+        assertEquals(1, count("tb_rq_trm_rqt where rqt_no = " + termRqt + " and trm_no = " + trm));
+
+        String definition = "{\"wordNos\":[" + qty + "," + wordNo("번호") + "],\"domainNo\":"
+                + no("domain_no", "tb_st_domain", "domain_nm", "수량번호") + ",\"definition\":\"새 설명\",\"version\":\""
+                + termVersion(reader, trm) + "\",\"requestReason\":\"보완\"}";
+        MvcResult termChange = sendJson(put(terms + "/" + trm), reader, definition);
+        assertEquals(202, termChange.getResponse().getStatus(), text(termChange));
+        long termChangeRqt = Long.parseLong(text(termChange).replaceAll("\\D", ""));
+        assertTrue(body(reader, "/api/requests/" + termChangeRqt).contains("새 설명"));
+        assertEquals(200, handle(admin, termChangeRqt, approve));
+        assertTrue(body(admin, "/api/requests/" + termChangeRqt).contains("새 설명"));
+
+        long canceled = requested(reader, words, asked(word("취소", "CNCL", "")));
+        assertEquals(200, handle(reader, canceled, "{\"status\":\"CANCELED\"}"));
+        assertEquals("CANCELED", requestStatus(canceled));
+
+        long conflict = requested(reader, words, asked(word("충돌", "CLSH", "")));
+        jdbc.update("update tb_st_word set word_kornm = '충돌' where word_no = ?", qty);
+        assertEquals(409, handle(admin, conflict, approve));
+        assertEquals("WAIT", requestStatus(conflict));
+
+        long first = requested(reader, words, asked(word("일괄일", "BLK1", "")));
+        long second = requested(reader, words, asked(word("일괄이", "BLK2", "")));
+        String numbers = first + "," + conflict + "," + second;
+        assertEquals(403, sendJson(patch("/api/requests"), reader, "{\"rqtNos\":[" + numbers + "],\"status\":\"APPROVED\"}")
+                .getResponse().getStatus());
+        assertEquals(400, sendJson(patch("/api/requests"), admin, "{\"rqtNos\":[" + numbers + "],\"status\":\"REJECTED\"}")
+                .getResponse().getStatus());
+        String bulk = text(sendJson(patch("/api/requests"), admin, "{\"rqtNos\":[" + numbers + "],\"status\":\"APPROVED\"}"));
+        assertTrue(bulk.contains("\"success\":2"), bulk);
+        assertTrue(bulk.contains("\"rqtNo\":" + conflict), bulk);
+        assertEquals("APPROVED", requestStatus(first));
+        assertEquals("APPROVED", requestStatus(second));
+        assertEquals("WAIT", requestStatus(conflict));
+
+        assertTrue(body(reader, "/api/requests?view=mine&category=STANDARD").contains("일괄일"));
+        assertTrue(body(admin, "/api/requests?view=approval&category=STANDARD&status=WAIT").contains("충돌"));
+        for (String path : new String[] { "/my-requests", "/words", "/domains", "/terms", "/portal" }) {
+            mvc.perform(get(path).session(reader)).andExpect(status().isOk());
+        }
+        mvc.perform(get("/approvals").session(admin)).andExpect(status().isOk());
+    }
+
+    @Test
+    @Order(9)
+    void userAndDraftManagementFlow() throws Exception {
+        Assumptions.assumeTrue(adminCommandService.roleCount() == 3, "seed data is required");
+        MockHttpSession admin = loginAs(ADMIN_ID);
+        MockHttpSession reader = loginAs("reader@company.com");
+
+        mvc.perform(get("/users").session(admin)).andExpect(status().isOk());
+        mvc.perform(get("/users").session(reader)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/users").session(reader)).andExpect(status().isForbidden());
+
+        String add = "{\"userNm\":\"추가\",\"userId\":\"added@company.com\",\"password\":\"" + PASSWORD
+                + "\",\"passwordConfirm\":\"" + PASSWORD + "\",\"admin\":false,\"coId\":\"ITM\",\"roleCd\":\"USER\",\"beginDt\":\""
+                + LocalDate.now() + "\",\"endDt\":\"2030-12-31\"}";
+        MvcResult added = sendJson(post("/api/users"), admin, add);
+        assertEquals(201, added.getResponse().getStatus(), text(added));
+        long userNo = jdbc.queryForObject("select user_no from tb_us_user where user_id = 'added@company.com'", Long.class);
+        long belonNo = jdbc.queryForObject("select belon_no from tb_us_belon where user_no = ?", Long.class, userNo);
+        assertTrue(body(admin, "/api/users?coId=ITM&name=추가").contains("added@company.com"));
+        assertTrue(body(admin, "/api/users/" + userNo).contains("\"canReset\":true"));
+        assertEquals(204, sendJson(patch("/api/users/" + userNo + "/memberships/" + belonNo), admin,
+                "{\"endDt\":\"2031-12-31\"}").getResponse().getStatus());
+        assertEquals(201, sendJson(post("/api/users/" + userNo + "/password-resets"), admin, "{}").getResponse().getStatus());
+        jdbc.update("update tb_us_user set lck_yn = 'Y' where user_no = ?", userNo);
+        assertEquals(204, sendJson(patch("/api/users/" + userNo), admin, "{\"locked\":false}").getResponse().getStatus());
+
+        String company = "/api/companies/ITM";
+        String drafts = company + "/drafts";
+        assertEquals(201, sendJson(post(drafts), reader, table(null, "작업자", "WRK", null, null,
+                column(null, "메모", "MEMO", null, null, null, "N", "N"))).getResponse().getStatus());
+        long draftNo = jdbc.queryForObject("select temp_tbl_no from tb_sc_temp_tbl where tbl_nm = '작업자'", Long.class);
+        mvc.perform(get("/drafts").session(admin)).andExpect(status().isOk());
+        mvc.perform(get("/drafts").session(reader)).andExpect(status().isForbidden());
+        mvc.perform(get(drafts).session(reader)).andExpect(status().isForbidden());
+        assertTrue(body(admin, drafts).contains("작업자"));
+        assertTrue(body(admin, drafts + "/" + draftNo + "/worker-candidates").contains("added@company.com"));
+        assertEquals(204, sendJson(put(drafts + "/" + draftNo + "/worker"), admin,
+                "{\"userNo\":" + userNo + ",\"reason\":\"인계\"}").getResponse().getStatus());
+        assertEquals(userNo, jdbc.queryForObject("select wrk_user_no from tb_sc_temp_tbl where temp_tbl_no = ?", Long.class,
+                draftNo));
+        assertEquals(204, sendJson(delete("/api/users/" + userNo + "/memberships/" + belonNo), admin, "{}")
+                .getResponse().getStatus());
+        assertEquals(204, sendJson(delete(drafts + "/" + draftNo), admin, "{}").getResponse().getStatus());
+    }
+
+    private static String quoted(String value) {
+        return value == null ? "null" : "\"" + value + "\"";
+    }
+
+    private static String column(Long columnNo, String name, String eng, Long trmNo, Long domainNo, String type, String pk,
+            String nn) {
+        return "{\"columnNo\":" + columnNo + ",\"columnNm\":" + quoted(name) + ",\"columnEngNm\":" + quoted(eng)
+                + ",\"trmNo\":" + trmNo + ",\"domainNo\":" + domainNo + ",\"dataType\":" + quoted(type) + ",\"pkYn\":"
+                + quoted(pk) + ",\"nnYn\":" + quoted(nn) + ",\"deleteYn\":\"N\"}";
+    }
+
+    private static String table(Long tableNo, String name, String eng, Long version, Long draftNo, String... columns) {
+        return "{\"tableNo\":" + tableNo + ",\"sysNo\":9001,\"tableNm\":" + quoted(name) + ",\"tableEngNm\":" + quoted(eng)
+                + ",\"version\":" + version + ",\"draftNo\":" + draftNo + ",\"columns\":[" + String.join(",", columns) + "]}";
+    }
+
+    private int count(String from) {
+        return jdbc.queryForObject("select count(*) from " + from, Integer.class);
+    }
+
+    private int version(long tblNo) {
+        return jdbc.queryForObject("select ver_no from tb_sc_tbl where tbl_no = ?", Integer.class, tblNo);
+    }
+
+    private long columnNo(long tblNo, String name) {
+        return jdbc.queryForObject("select column_no from tb_sc_column where tbl_no = ? and column_nm = ? and del_yn = 'N'",
+                Long.class, tblNo, name);
+    }
+
+    private String systemVersion(MockHttpSession session, long sysNo) throws Exception {
+        String json = body(session, "/api/companies/ITM/systems");
+        int from = json.indexOf("\"version\":\"", json.indexOf("\"sysNo\":" + sysNo + ",")) + 11;
+        return json.substring(from, json.indexOf('"', from));
+    }
+
+    private void assertUsageAndSearch(MockHttpSession reader, long wordNo, long domainNo, long trmNo) throws Exception {
+        String company = "/api/companies/ITM";
+        jdbc.update("insert into tb_sc_temp_tbl (temp_tbl_no, sys_no, tbl_nm, tbl_eng_nm, wrk_user_no, reg_dttm, reg_user_no, mod_dttm)"
+                + " values (9002, 9001, '반품', 'RTN', 1, now(), 1, now())");
+        jdbc.update("insert into tb_sc_temp_column (temp_column_no, temp_tbl_no, column_seqno, column_nm, trm_no, domain_no,"
+                + " pk_yn, nn_yn, del_yn, reg_dttm, reg_user_no) values (9002, 9002, 1, '반품주문번호', ?, ?, 'N', 'N', 'N', now(), 1)",
+                trmNo, domainNo);
+
+        assertTrue(body(reader, company + "/words/" + wordNo + "/usages").contains("\"termNm\":\"주문번호\""));
+        String domainUsages = body(reader, company + "/domains/" + domainNo + "/usages");
+        assertEquals(3, domainUsages.split("\"kind\"", -1).length - 1);
+        assertTrue(domainUsages.contains("반품주문번호"));
+        String termUsages = body(reader, company + "/terms/" + trmNo + "/usages");
+        assertEquals(2, termUsages.split("\"systemNm\"", -1).length - 1);
+        assertTrue(termUsages.contains("반품(신규)"));
+        assertFalse(termUsages.contains("(수정)"));
+
+        assertTrue(body(reader, company + "/search/words?keyword=ord").contains("\"total\":1"));
+        assertTrue(body(reader, company + "/search/domains?keyword=vc20").contains("VARCHAR(20)"));
+        assertTrue(body(reader, company + "/search/terms?keyword=ord_no").contains("\"termNm\":\"주문번호\""));
+        String tables = body(reader, company + "/search/tables?keyword=ord");
+        assertTrue(tables.contains("\"total\":1"));
+        assertTrue(tables.contains("\"domainType\":\"VARCHAR(20)\""));
+        assertFalse(tables.contains("반품"));
+        assertTrue(body(reader, company + "/search/tables?keyword=%25").contains("\"total\":0"));
+        mvc.perform(get("/api/companies/NONE/search/words").session(reader)).andExpect(status().isForbidden());
+        mvc.perform(get(company + "/words/999999/usages").session(reader)).andExpect(status().isNotFound());
+        mvc.perform(get("/search").session(reader)).andExpect(status().isOk());
+
+        jdbc.update("delete from tb_sc_temp_column where temp_column_no = 9002");
+        jdbc.update("delete from tb_sc_temp_tbl where temp_tbl_no = 9002");
+    }
+
+    private long no(String column, String table, String nameColumn, String name) {
+        return jdbc.queryForObject("select " + column + " from " + table + " where " + nameColumn + " = ? and std_stat_cd <> 'DISCARDED'",
+                Long.class, name);
+    }
+
+    private String termVersion(MockHttpSession session, long trmNo) throws Exception {
+        String json = body(session, "/api/companies/ITM/terms/" + trmNo);
+        int from = json.indexOf("\"version\":\"") + 11;
+        return json.substring(from, json.indexOf('"', from));
     }
 }
