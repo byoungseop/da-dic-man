@@ -14,8 +14,8 @@
     </select>
 
     <insert id="insertBelon" useGeneratedKeys="true" keyProperty="belon.belonNo" keyColumn="belon_no">
-        insert into tb_us_belon (user_no, co_id, role_cd, begin_dt, end_dt, reles_yn, reg_dttm, reg_user_no)
-        values (#{belon.userNo}, #{belon.coId}, #{belon.roleCd}, #{belon.beginDt}, #{belon.endDt}, 'N', #{now}, #{regUserNo})
+        insert into tb_us_belon (user_no, co_id, role_cd, begin_dt, end_dt, reles_yn, reg_dttm, reg_user_no, mod_dttm, mod_user_no)
+        values (#{belon.userNo}, #{belon.coId}, #{belon.roleCd}, #{belon.beginDt}, #{belon.endDt}, 'N', #{now}, #{regUserNo}, #{now}, #{regUserNo})
     </insert>
 
     <insert id="insertHist">

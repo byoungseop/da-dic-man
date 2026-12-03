@@ -24,8 +24,8 @@
     </select>
 
     <insert id="insertCompany">
-        insert into tb_us_co (co_id, co_nm, reg_dttm, reg_user_no)
-        values (#{coId}, #{coNm}, #{now}, #{regUserNo})
+        insert into tb_us_co (co_id, co_nm, reg_dttm, reg_user_no, mod_dttm, mod_user_no)
+        values (#{coId}, #{coNm}, #{now}, #{regUserNo}, #{now}, #{regUserNo})
     </insert>
 
     <update id="updateName">
