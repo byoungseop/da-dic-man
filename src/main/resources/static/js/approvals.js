@@ -1,3 +1,4 @@
+import { createPager } from './lib/pager.js';
 import { api, el, hide, isoDate, messageOf, show, todayIso, wireDialogs } from './lib/ui.js';
 import { kindName, openRequest, REQUEST_STATUS, targetName } from './lib/request-detail.js';
 
@@ -13,8 +14,6 @@ const dialog = field('rejectDialog');
 const rejectMessage = field('rejectMessage');
 const result = field('result');
 
-let currentPage = 1;
-let lastPage = 1;
 
 const boxes = () => [...rows.querySelectorAll('input[type="checkbox"]')];
 const selected = () => boxes().filter((box) => box.checked).map((box) => Number(box.value));
@@ -56,6 +55,8 @@ const toRow = (item) => {
     el('td', { text: item.processedAt ? item.processedAt.slice(0, 10) : '' }));
 };
 
+const pager = createPager(field('pager'), () => load());
+
 const load = async () => {
   const params = new URLSearchParams({
     view: 'approval',
@@ -64,8 +65,7 @@ const load = async () => {
     to: field('toDate').value,
     status: field('status').value,
     category: field('category').value,
-    page: String(currentPage),
-    size: field('pageSize').value,
+    ...pager.params(),
   });
   if (!isAdmin) {
     params.set('coId', workCoId);
@@ -77,16 +77,11 @@ const load = async () => {
     return;
   }
   const data = response.data;
-  lastPage = Math.max(1, Math.ceil(data.total / data.size));
-  if (currentPage > lastPage) {
-    currentPage = lastPage;
+  if (!pager.show(data)) {
     await load();
     return;
   }
   field('total').textContent = `총 ${data.total}건`;
-  field('pageNo').textContent = `${data.page} / ${lastPage}`;
-  field('prev').disabled = data.page <= 1;
-  field('next').disabled = data.page >= lastPage;
   rows.replaceChildren(...data.items.map(toRow));
   if (data.items.length === 0) {
     rows.replaceChildren(emptyRow('신청이 없습니다.'));
@@ -95,7 +90,7 @@ const load = async () => {
 };
 
 const search = () => {
-  currentPage = 1;
+  pager.reset();
   hide(result);
   load();
 };
@@ -125,15 +120,7 @@ field('searchForm').addEventListener('submit', (event) => {
   event.preventDefault();
   search();
 });
-field('pageSize').addEventListener('change', search);
-field('prev').addEventListener('click', () => {
-  currentPage = Math.max(1, currentPage - 1);
-  load();
-});
-field('next').addEventListener('click', () => {
-  currentPage = Math.min(lastPage, currentPage + 1);
-  load();
-});
+field('pager').addEventListener('change', () => hide(result));
 checkAll.addEventListener('change', () => {
   boxes().forEach((box) => {
     box.checked = checkAll.checked;

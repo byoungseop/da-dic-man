@@ -1,4 +1,5 @@
 import { comboBox } from './lib/combobox.js';
+import { createPager } from './lib/pager.js';
 import { api, el, hide, messageOf, resubmitOf, show, wireDialogs } from './lib/ui.js';
 import { openUsage, usageButton } from './lib/usage.js';
 
@@ -16,8 +17,6 @@ const termMessage = field('termMessage');
 const statusMessage = field('statusMessage');
 
 let condition = { name: '', domainName: '', status: '' };
-let currentPage = 1;
-let lastPage = 1;
 let editing = null;
 let domains = [];
 let classes = [];
@@ -34,24 +33,21 @@ const options = (select, items) => {
 const statusBadge = (status) =>
   el('span', { class: status === 'ACTIVE' ? 'badge ok' : 'badge bad', text: status === 'ACTIVE' ? '사용' : '사용 불가' });
 
+const pager = createPager(field('pager'), () => load());
+
 const load = async () => {
-  const params = new URLSearchParams({ ...condition, page: String(currentPage), size: field('pageSize').value });
+  const params = new URLSearchParams({ ...condition, ...pager.params() });
   const result = await api('GET', `${base}?${params}`);
   if (!result.ok) {
     termRows.replaceChildren(emptyRow(6, messageOf(result, '불러오지 못했습니다.')));
     return;
   }
   const data = result.data;
-  lastPage = Math.max(1, Math.ceil(data.total / data.size));
-  if (currentPage > lastPage) {
-    currentPage = lastPage;
+  if (!pager.show(data)) {
     await load();
     return;
   }
   field('total').textContent = `총 ${data.total}건`;
-  field('pageNo').textContent = `${data.page} / ${lastPage}`;
-  field('prev').disabled = data.page <= 1;
-  field('next').disabled = data.page >= lastPage;
   termRows.replaceChildren(
     ...data.items.map((item) =>
       el('tr', {}, el('td', {}, el('a', { href: '#', text: item.termNm, onclick: (event) => {
@@ -383,19 +379,7 @@ field('searchForm').addEventListener('submit', (event) => {
     domainName: field('searchDomain').value,
     status: field('searchStatus').value,
   };
-  currentPage = 1;
-  load();
-});
-field('pageSize').addEventListener('change', () => {
-  currentPage = 1;
-  load();
-});
-field('prev').addEventListener('click', () => {
-  currentPage = Math.max(1, currentPage - 1);
-  load();
-});
-field('next').addEventListener('click', () => {
-  currentPage = Math.min(lastPage, currentPage + 1);
+  pager.reset();
   load();
 });
 field('wordInput').addEventListener('change', composeIfChanged);

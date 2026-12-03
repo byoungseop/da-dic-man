@@ -1,3 +1,4 @@
+import { createPager } from './lib/pager.js';
 import { api, el, hide, messageOf, resubmitOf, show, wireDialogs } from './lib/ui.js';
 import { openUsage, usageButton } from './lib/usage.js';
 
@@ -12,11 +13,9 @@ const domainDialog = field('domainDialog');
 const discardDialog = field('discardDialog');
 const domainMessage = field('domainMessage');
 const discardMessage = field('discardMessage');
-const editableIds = ['domainGroup', 'domainClass', 'dataType', 'domainDefinition', 'mgmtType'];
+const editableIds = ['domainGroup', 'domainClass', 'dataType', 'mgmtType'];
 
 let condition = { name: '', groupCd: '', classCd: '' };
-let currentPage = 1;
-let lastPage = 1;
 let editing = null;
 let codes = { groups: [], classes: [], types: [], mgmts: [] };
 
@@ -32,7 +31,9 @@ const options = (select, items, blank) => {
 
 const classesOf = (group) => codes.classes.filter((item) => item.higherCdVal === group);
 
-const fieldsEditable = () => !(editing && (editing.inUse || editing.pending));
+const isPending = () => Boolean(editing && editing.pending);
+
+const fieldsEditable = () => !isPending() && !(editing && editing.inUse);
 
 const syncType = () => {
   const type = field('dataType').value;
@@ -105,15 +106,16 @@ const open = (domain) => {
   field('mgmtType').value = (domain && domain.mgmtTypeCd) || 'COMMON';
   field('inUse').hidden = !(domain && domain.inUse);
   field('pending').hidden = !(domain && domain.pending);
-  field('reasonRow').hidden = isApprover || !fieldsEditable();
+  field('reasonRow').hidden = isApprover || isPending();
   field('requestReason').value = '';
   field('domainName').disabled = Boolean(domain);
   editableIds.forEach((id) => {
     field(id).disabled = !fieldsEditable();
   });
+  field('domainDefinition').disabled = isPending();
   codeRows.replaceChildren(...(domain ? domain.codeValues.map(codeRow) : []));
-  field('saveDomain').hidden = !isApprover && !fieldsEditable() && domain.groupCd !== 'CODE';
-  field('saveDomain').textContent = !isApprover && fieldsEditable() ? '신청' : '저장';
+  field('saveDomain').hidden = !isApprover && isPending() && domain.groupCd !== 'CODE';
+  field('saveDomain').textContent = !isApprover && !isPending() ? '신청' : '저장';
   field('discardDomain').hidden = !isApprover || !domain || domain.inUse || domain.pending;
   syncType();
   syncGroup();
@@ -122,24 +124,21 @@ const open = (domain) => {
   }
 };
 
+const pager = createPager(field('pager'), () => load());
+
 const load = async () => {
-  const params = new URLSearchParams({ ...condition, page: String(currentPage), size: field('pageSize').value });
+  const params = new URLSearchParams({ ...condition, ...pager.params() });
   const result = await api('GET', `${base}?${params}`);
   if (!result.ok) {
     domainRows.replaceChildren(emptyRow(5, messageOf(result, '불러오지 못했습니다.')));
     return;
   }
   const data = result.data;
-  lastPage = Math.max(1, Math.ceil(data.total / data.size));
-  if (currentPage > lastPage) {
-    currentPage = lastPage;
+  if (!pager.show(data)) {
     await load();
     return;
   }
   field('total').textContent = `총 ${data.total}건`;
-  field('pageNo').textContent = `${data.page} / ${lastPage}`;
-  field('prev').disabled = data.page <= 1;
-  field('next').disabled = data.page >= lastPage;
   domainRows.replaceChildren(
     ...data.items.map((item) =>
       el('tr', {}, el('td', {}, el('a', { href: '#', text: item.domainNm, onclick: (event) => {
@@ -176,7 +175,7 @@ const save = async () => {
     .map((row) => ({ before: row.original, after: row.read() }))
     .filter(({ before, after }) => before.cdNm !== after.cdNm || before.useYn !== after.useYn)
     .map(({ after }) => after);
-  const updateFields = Boolean(editing) && fieldsEditable() && fieldsChanged(form);
+  const updateFields = Boolean(editing) && !isPending() && fieldsChanged(form);
   hide(domainMessage);
   if (editing && !updateFields && added.length === 0 && changed.length === 0) {
     show(domainMessage, '변경한 내용이 없습니다.');
@@ -246,7 +245,12 @@ const fillResubmit = async () => {
     open(null);
     field('domainName').value = form.domainNm;
   }
-  if (!domainDialog.open || !fieldsEditable()) {
+  if (!domainDialog.open || isPending()) {
+    return;
+  }
+  field('domainDefinition').value = form.definition || '';
+  field('requestReason').value = form.requestReason || '';
+  if (!fieldsEditable()) {
     return;
   }
   field('domainGroup').value = form.groupCd;
@@ -255,9 +259,7 @@ const fillResubmit = async () => {
   field('dataType').value = form.dataTypeCd;
   field('domainLength').value = form.length === null ? '' : String(form.length);
   field('domainPrecision').value = form.precision === null ? '' : String(form.precision);
-  field('domainDefinition').value = form.definition || '';
   field('mgmtType').value = form.mgmtTypeCd || 'COMMON';
-  field('requestReason').value = form.requestReason || '';
   if (!again.targetNo) {
     codeRows.replaceChildren(...form.codeValues.map((value) => {
       const row = codeRow(null);
@@ -317,19 +319,7 @@ field('searchForm').addEventListener('submit', (event) => {
     groupCd: field('searchGroup').value,
     classCd: field('searchClass').value,
   };
-  currentPage = 1;
-  load();
-});
-field('pageSize').addEventListener('change', () => {
-  currentPage = 1;
-  load();
-});
-field('prev').addEventListener('click', () => {
-  currentPage = Math.max(1, currentPage - 1);
-  load();
-});
-field('next').addEventListener('click', () => {
-  currentPage = Math.min(lastPage, currentPage + 1);
+  pager.reset();
   load();
 });
 field('domainGroup').addEventListener('change', () => {

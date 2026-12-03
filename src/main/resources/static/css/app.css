@@ -15,10 +15,13 @@ header form button { height: var(--h); }
 .combobox li[aria-selected="true"] { font-weight: bold; }
 .combobox li.active { background: var(--c-primary-soft); }
 .combobox li.none { cursor: default; color: var(--c-text-mute); }
-dialog footer .to-left { margin-right: auto; }
+dialog footer .to-left:not(:has(~ .to-left:not([hidden]))) { margin-right: auto; }
 .row .grow { flex: 1; }
 .row.pager { justify-content: center; margin-top: 8px; }
 .split .row h2 { margin: 0; }
+.split > .card.paged { display: flex; flex-direction: column; overflow: hidden; }
+.paged > .list { min-height: 0; overflow: auto; }
+.paged > .pager { margin-bottom: 0; }
 #companyRows tr { cursor: pointer; }
 #companyRows tr.on td { background: var(--c-bg-select); }
 dialog.page > div { flex: 1; min-height: 0; overflow: auto; }

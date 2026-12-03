@@ -1,3 +1,4 @@
+import { createPager } from './lib/pager.js';
 import { api, el, messageOf } from './lib/ui.js';
 import { statusName } from './lib/usage.js';
 
@@ -13,8 +14,6 @@ const usageHeads = columns('시스템', '테이블', '테이블 영문명', '컬
 
 let keyword = '';
 let tab = 'words';
-let currentPage = 1;
-let lastPage = 1;
 let gridRequest = 0;
 let usageRequest = 0;
 
@@ -133,14 +132,16 @@ const fill = (level, { title, heads, rows, empty = '사용처가 없습니다.' 
   if (rows.length === 0) {
     body.replaceChildren(el('tr', {}, el('td', { colspan: String(heads.length), text: empty })));
   }
-  pane.scrollTop = 0;
+  (pane.querySelector('.list') || pane).scrollTop = 0;
 };
+
+const pager = createPager(field('pager'), () => load());
 
 const fetchTab = (name) => {
   const params = new URLSearchParams({
     keyword,
-    page: String(name === tab ? currentPage : 1),
-    size: field('pageSize').value,
+    ...pager.params(),
+    ...(name === tab ? {} : { page: '1' }),
   });
   return api('GET', `${company}/search/${name}?${params}`);
 };
@@ -167,28 +168,23 @@ const load = async (names = [tab]) => {
     return;
   }
   const data = result.data;
-  lastPage = Math.max(1, Math.ceil(data.total / data.size));
-  if (currentPage > lastPage) {
-    currentPage = lastPage;
+  if (!pager.show(data)) {
     await load(names);
     return;
   }
-  field('pageNo').textContent = `${data.page} / ${lastPage}`;
-  field('prev').disabled = data.page <= 1;
-  field('next').disabled = data.page >= lastPage;
   fill(0, { title, heads, rows: data.items.map(row), empty: '검색 결과가 없습니다.' });
 };
 
 const selectTab = (name) => {
   tab = name;
-  currentPage = 1;
+  pager.reset();
   tabButtons.forEach((button) => button.classList.toggle('primary', button.dataset.tab === tab));
 };
 
 field('searchForm').addEventListener('submit', (event) => {
   event.preventDefault();
   keyword = field('keyword').value;
-  currentPage = 1;
+  pager.reset();
   load(Object.keys(tabs));
 });
 tabButtons.forEach((button) => button.addEventListener('click', () => {
@@ -197,18 +193,6 @@ tabButtons.forEach((button) => button.addEventListener('click', () => {
 }));
 document.querySelectorAll('[data-close-pane]').forEach((button) => {
   button.addEventListener('click', () => hidePanes(panes.indexOf(button.closest('section'))));
-});
-field('pageSize').addEventListener('change', () => {
-  currentPage = 1;
-  load();
-});
-field('prev').addEventListener('click', () => {
-  currentPage = Math.max(1, currentPage - 1);
-  load();
-});
-field('next').addEventListener('click', () => {
-  currentPage = Math.min(lastPage, currentPage + 1);
-  load();
 });
 
 selectTab(tab);

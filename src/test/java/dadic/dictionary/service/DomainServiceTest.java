@@ -106,6 +106,23 @@ class DomainServiceTest {
     }
 
     @Test
+    void domainInUseAcceptsADefinitionChange() {
+        StdDomainRow row = row("NO_ID");
+        row.domainClasfCd = "NO";
+        row.dataTypeCd = "CHAR";
+        row.domainLenth = 1;
+        when(domainMapper.lockById(7L)).thenReturn(row);
+        when(domainMapper.findById(7L)).thenReturn(row);
+        when(domainMapper.countReferences(7L)).thenReturn(1);
+        DomainForm change = new DomainForm(null, row.domainGrpCd, row.domainClasfCd, row.dataTypeCd, row.domainLenth,
+                row.precs, "새 설명", row.cdMgntTypeCd, null, row.version(), null);
+
+        service.update(context("APPROVER"), "ACME", 7L, change);
+
+        verify(domainMapper).updateDomain(any(), any(), any());
+    }
+
+    @Test
     void domainInUseCannotBeChangedOrDiscarded() {
         StdDomainRow row = row("NO_ID");
         when(domainMapper.lockById(7L)).thenReturn(row);

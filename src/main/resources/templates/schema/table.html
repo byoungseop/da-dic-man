@@ -25,10 +25,7 @@
         <tbody id="tableRows"></tbody>
       </table>
     </div>
-    <div class="row pager">
-      <label><select id="pageSize"><option>20</option><option>50</option><option>100</option><option>200</option><option>500</option></select>건씩</label>
-      <button id="prev">이전</button><span id="pageNo"></span><button id="next">다음</button>
-    </div>
+    <div id="pager"></div>
   </div>
 
   <dialog id="detailDialog" class="page">
@@ -53,7 +50,7 @@
     </div>
     <footer>
       <button class="danger to-left" id="deleteTable">삭제</button>
-      <button id="cancelDraft">수정 취소</button>
+      <button class="danger to-left" id="cancelDraft">수정 취소</button>
       <button id="openHistory">변경 이력</button>
       <button data-close>닫기</button>
       <button class="primary" id="editTable">수정</button>
@@ -116,7 +113,7 @@
         </table>
       </div>
     </div>
-    <footer><button class="to-left" id="requestFromSearch" data-request>맞는 용어가 없으면 표준 신청</button><button data-close>닫기</button></footer>
+    <footer><button data-close>닫기</button><button id="requestFromSearch" data-request>맞는 용어가 없으면 표준 신청</button></footer>
   </dialog>
 
   <dialog id="domainSearchDialog">

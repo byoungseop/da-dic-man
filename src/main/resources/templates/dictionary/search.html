@@ -18,15 +18,9 @@
     <button type="button" data-tab="tables">테이블 <span></span></button>
   </div>
   <div class="split" id="split">
-    <section class="card"><div class="row"><h2></h2></div><table><thead></thead><tbody></tbody></table></section>
+    <section class="card paged"><div class="row"><h2></h2></div><div class="list"><table><thead></thead><tbody></tbody></table></div><div id="pager"></div></section>
     <section class="card" hidden><div class="row"><h2></h2><button type="button" class="right" data-close-pane>닫기</button></div><table><thead></thead><tbody></tbody></table></section>
     <section class="card" hidden><div class="row"><h2></h2><button type="button" class="right" data-close-pane>닫기</button></div><table><thead></thead><tbody></tbody></table></section>
-  </div>
-  <div class="row pager">
-    <label><select id="pageSize"><option>20</option><option>50</option><option>100</option><option>200</option><option>500</option></select>건씩</label>
-    <button type="button" id="prev">이전</button>
-    <span id="pageNo"></span>
-    <button type="button" id="next">다음</button>
   </div>
 
   <script type="module" th:src="@{/js/search.js}"></script>

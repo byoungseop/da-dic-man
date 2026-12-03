@@ -1,3 +1,4 @@
+import { createPager } from './lib/pager.js';
 import { api, el, isoDate, messageOf, todayIso } from './lib/ui.js';
 import { kindName, openRequest, REQUEST_STATUS, targetName } from './lib/request-detail.js';
 
@@ -5,8 +6,6 @@ const field = (id) => document.getElementById(id);
 const isAdmin = field('myRequestPage').dataset.admin === 'true';
 const rows = field('rows');
 
-let currentPage = 1;
-let lastPage = 1;
 
 const setPeriod = (period) => {
   const from = new Date();
@@ -30,6 +29,8 @@ const toRow = (item) =>
     el('td', { text: item.requestedAt.slice(0, 10) }), el('td', { text: REQUEST_STATUS[item.status] }),
     el('td', { text: item.processorNm || '' }));
 
+const pager = createPager(field('pager'), () => load());
+
 const load = async () => {
   const params = new URLSearchParams({
     view: 'mine',
@@ -37,8 +38,7 @@ const load = async () => {
     to: field('toDate').value,
     status: field('status').value,
     category: field('category').value,
-    page: String(currentPage),
-    size: field('pageSize').value,
+    ...pager.params(),
   });
   const result = await api('GET', `/api/requests?${params}`);
   if (!result.ok) {
@@ -46,16 +46,11 @@ const load = async () => {
     return;
   }
   const data = result.data;
-  lastPage = Math.max(1, Math.ceil(data.total / data.size));
-  if (currentPage > lastPage) {
-    currentPage = lastPage;
+  if (!pager.show(data)) {
     await load();
     return;
   }
   field('total').textContent = `총 ${data.total}건`;
-  field('pageNo').textContent = `${data.page} / ${lastPage}`;
-  field('prev').disabled = data.page <= 1;
-  field('next').disabled = data.page >= lastPage;
   rows.replaceChildren(...data.items.map(toRow));
   if (data.items.length === 0) {
     rows.replaceChildren(emptyRow('신청이 없습니다.'));
@@ -63,7 +58,7 @@ const load = async () => {
 };
 
 const search = () => {
-  currentPage = 1;
+  pager.reset();
   load();
 };
 
@@ -77,14 +72,5 @@ document.querySelectorAll('[data-period]').forEach((button) => {
 field('searchForm').addEventListener('submit', (event) => {
   event.preventDefault();
   search();
-});
-field('pageSize').addEventListener('change', search);
-field('prev').addEventListener('click', () => {
-  currentPage = Math.max(1, currentPage - 1);
-  load();
-});
-field('next').addEventListener('click', () => {
-  currentPage = Math.min(lastPage, currentPage + 1);
-  load();
 });
 await load();

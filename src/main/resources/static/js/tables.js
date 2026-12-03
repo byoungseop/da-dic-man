@@ -1,3 +1,4 @@
+import { createPager } from './lib/pager.js';
 import { api, el, messageOf, wireDialogs } from './lib/ui.js';
 import { tableEditor } from './table-editor.js';
 import { columnRow } from './lib/column-row.js';
@@ -15,32 +16,27 @@ const detailDialog = field('detailDialog');
 
 let systems = [];
 let condition = { sysNo: '', name: '', status: '', nonStandard: false };
-let currentPage = 1;
-let lastPage = 1;
 let detail = null;
 
 const emptyRow = (columns, text) => el('tr', {}, el('td', { colspan: String(columns), text }));
 
 const statusBadge = (status) => el('span', { class: STATUS[status].badge, text: STATUS[status].name });
 
+const pager = createPager(field('pager'), () => load());
+
 const load = async () => {
-  const params = new URLSearchParams({ ...condition, page: String(currentPage), size: field('pageSize').value });
+  const params = new URLSearchParams({ ...condition, ...pager.params() });
   const result = await api('GET', `${company}/tables?${params}`);
   if (!result.ok) {
     tableRows.replaceChildren(emptyRow(7, messageOf(result, '불러오지 못했습니다.')));
     return;
   }
   const data = result.data;
-  lastPage = Math.max(1, Math.ceil(data.total / data.size));
-  if (currentPage > lastPage) {
-    currentPage = lastPage;
+  if (!pager.show(data)) {
     await load();
     return;
   }
   field('total').textContent = `총 ${data.total}건`;
-  field('pageNo').textContent = `${data.page} / ${lastPage}`;
-  field('prev').disabled = data.page <= 1;
-  field('next').disabled = data.page >= lastPage;
   tableRows.replaceChildren(
     ...data.items.map((item) =>
       el('tr', {},
@@ -172,19 +168,7 @@ field('searchForm').addEventListener('submit', (event) => {
     status: field('searchStatus').value,
     nonStandard: field('searchNonStandard').checked,
   };
-  currentPage = 1;
-  load();
-});
-field('pageSize').addEventListener('change', () => {
-  currentPage = 1;
-  load();
-});
-field('prev').addEventListener('click', () => {
-  currentPage = Math.max(1, currentPage - 1);
-  load();
-});
-field('next').addEventListener('click', () => {
-  currentPage = Math.min(lastPage, currentPage + 1);
+  pager.reset();
   load();
 });
 field('newTable').addEventListener('click', () => editor.open(null));

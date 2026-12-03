@@ -1,3 +1,4 @@
+import { createPager } from './lib/pager.js';
 import {
   api, el, fillSelect, hide, isoDate, messageOf, oneMonthLaterIso, show, todayIso, wireDialogs,
 } from './lib/ui.js';
@@ -12,32 +13,27 @@ const periodButtons = document.querySelectorAll('[data-period]');
 
 let companies = [];
 let condition = {};
-let currentPage = 1;
-let lastPage = 1;
 let current = null;
 
 const emptyRow = (columns, text) => el('tr', {}, el('td', { colspan: String(columns), text }));
 
 const lockBadge = (locked) => el('span', { class: locked ? 'badge bad' : 'badge ok', text: locked ? '잠금' : '정상' });
 
+const pager = createPager(field('pager'), () => load());
+
 const load = async () => {
-  const params = new URLSearchParams({ ...condition, page: String(currentPage), size: field('pageSize').value });
+  const params = new URLSearchParams({ ...condition, ...pager.params() });
   const result = await api('GET', `/api/users?${params}`);
   if (!result.ok) {
     userRows.replaceChildren(emptyRow(6, messageOf(result, '불러오지 못했습니다.')));
     return;
   }
   const data = result.data;
-  lastPage = Math.max(1, Math.ceil(data.total / data.size));
-  if (currentPage > lastPage) {
-    currentPage = lastPage;
+  if (!pager.show(data)) {
     await load();
     return;
   }
   field('total').textContent = `총 ${data.total}건`;
-  field('pageNo').textContent = `${data.page} / ${lastPage}`;
-  field('prev').disabled = data.page <= 1;
-  field('next').disabled = data.page >= lastPage;
   userRows.replaceChildren(...data.items.map((item) =>
     el('tr', {},
       el('td', {}, el('a', { href: '#', text: item.userNm, onclick: (event) => {
@@ -196,7 +192,7 @@ field('searchForm').addEventListener('submit', (event) => {
     return;
   }
   condition = readCondition();
-  currentPage = 1;
+  pager.reset();
   load();
 });
 field('onlyIdle').addEventListener('change', () => {
@@ -215,18 +211,6 @@ periodButtons.forEach((button) => button.addEventListener('click', () => {
   }
   field('searchSince').value = isoDate(date);
 }));
-field('pageSize').addEventListener('change', () => {
-  currentPage = 1;
-  load();
-});
-field('prev').addEventListener('click', () => {
-  currentPage = Math.max(1, currentPage - 1);
-  load();
-});
-field('next').addEventListener('click', () => {
-  currentPage = Math.min(lastPage, currentPage + 1);
-  load();
-});
 field('newUser').addEventListener('click', openAdd);
 field('addAdmin').addEventListener('change', () => {
   field('addMember').hidden = field('addAdmin').checked;

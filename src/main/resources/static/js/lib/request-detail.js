@@ -100,7 +100,10 @@ export const openRequest = async (rqtNo, { admin = false, own = false, onChanged
   if (item.canApprove && standard) {
     body.append(el('div', { class: 'form' }, el('span', { text: '반려 사유' }), reason));
     footer.append(
-      el('button', { type: 'button', text: '반려', onclick: () => send({ status: 'REJECTED', reason: reason.value }, '반려할까요?') }),
+      el('button', {
+        type: 'button', class: 'to-left', text: '반려',
+        onclick: () => send({ status: 'REJECTED', reason: reason.value }, '반려할까요?'),
+      }),
       el('button', { type: 'button', class: 'primary', text: '승인', onclick: () => send({ status: 'APPROVED' }, '승인할까요?') }));
   } else if (item.canApprove) {
     fillSelect(role, admin ? ['USER', 'APPROVER'] : ['USER'], (value) => value, (value) => value);
@@ -117,7 +120,7 @@ export const openRequest = async (rqtNo, { admin = false, own = false, onChanged
     const decide = (status, question) => send(
       { status, roleCd: role.value, beginDt: begin.value, endDt: end.value, reason: reason.value }, question);
     footer.append(
-      el('button', { type: 'button', text: '반려', onclick: () => decide('REJECTED', '반려할까요?') }),
+      el('button', { type: 'button', class: 'to-left', text: '반려', onclick: () => decide('REJECTED', '반려할까요?') }),
       el('button', { type: 'button', class: 'primary', text: '승인', onclick: () => decide('APPROVED', '승인할까요?') }));
   }
   const again = standard
@@ -135,6 +138,7 @@ export const openRequest = async (rqtNo, { admin = false, own = false, onChanged
     }));
   }
   footer.prepend(el('button', { type: 'button', text: '닫기', onclick: () => dialog.close() }));
+  footer.prepend(...footer.querySelectorAll('.to-left'));
   body.append(message);
   dialog.append(body, footer);
   dialog.addEventListener('close', () => dialog.remove());

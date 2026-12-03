@@ -61,7 +61,7 @@ public class WordService {
     }
 
     private record Change(WordRow word, List<String> forbidden, List<String> oldForbidden, boolean abbrChanged,
-            boolean classChanged, boolean forbiddenChanged, boolean fieldChanged) {
+            boolean forbiddenChanged, boolean fieldChanged) {
     }
 
     private static final String DUPLICATE = "이미 있는 단어입니다.";
@@ -232,9 +232,6 @@ public class WordService {
         companyMapper.lockById(coId);
         WordRow before = lockWord(coId, wordNo);
         Change change = compare(coId, before, form);
-        if (change.classChanged() && wordMapper.countUsage(wordNo) > 0) {
-            throw badRequest("사용 중인 단어는 분류어여부를 변경할 수 없습니다.");
-        }
         if (!change.fieldChanged() && !change.forbiddenChanged()) {
             throw badRequest("변경한 내용이 없습니다.");
         }
@@ -304,9 +301,12 @@ public class WordService {
             checkForbidden(coId, before.wordNo, word.wordKornm, forbidden);
         }
         boolean classChanged = !word.clswdYn.equals(before.clswdYn);
+        if (classChanged && wordMapper.countUsage(before.wordNo) > 0) {
+            throw badRequest("사용 중인 단어는 분류어여부를 변경할 수 없습니다.");
+        }
         boolean fieldChanged = abbrChanged || classChanged || !Objects.equals(word.engFullNm, before.engFullNm)
                 || !Objects.equals(word.definCnts, before.definCnts);
-        return new Change(word, forbidden, oldForbidden, abbrChanged, classChanged, forbiddenChanged, fieldChanged);
+        return new Change(word, forbidden, oldForbidden, abbrChanged, forbiddenChanged, fieldChanged);
     }
 
     private WordRow lockWord(String coId, Long wordNo) {

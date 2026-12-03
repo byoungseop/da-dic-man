@@ -133,6 +133,16 @@ class WordServiceTest {
     }
 
     @Test
+    void wordInUseKeepsItsClassWordFlag() {
+        WordRow before = row(1, "고객", "CUST", 1);
+        when(wordMapper.lockById(1L)).thenReturn(before);
+        when(wordMapper.countUsage(1L)).thenReturn(1);
+        WordForm change = new WordForm(null, "CUST", "", "Y", null, "", null, before.version(), null);
+        assertEquals(HttpStatus.BAD_REQUEST, statusOf(() -> service.update(context("APPROVER"), "ACME", 1L, change)));
+        verify(wordMapper, never()).updateWord(any(), anyLong(), any());
+    }
+
+    @Test
     void unchangedWordIsNotSaved() {
         WordRow before = row(1, "고객", "CUST", 1);
         when(wordMapper.lockById(1L)).thenReturn(before);

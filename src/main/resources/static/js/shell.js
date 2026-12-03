@@ -38,3 +38,40 @@
     localStorage.setItem(STORAGE_KEY, select.value);
   }
 })();
+
+(() => {
+  const addClose = (dialog) => {
+    if (dialog.querySelector(':scope > .dialog-x')) {
+      return;
+    }
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'dialog-x';
+    button.setAttribute('aria-label', '닫기');
+    const icon = document.createElement('img');
+    icon.src = '/img/icon-close.svg';
+    icon.alt = '';
+    icon.width = 20;
+    icon.height = 20;
+    button.append(icon);
+    // ESC와 같이 cancel을 먼저 알려, 저장하지 않은 내용을 확인하는 팝업이 막을 수 있게 한다
+    button.addEventListener('click', () => {
+      if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) {
+        dialog.close();
+      }
+    });
+    dialog.append(button);
+    // 큰 팝업은 본문에 스크롤 막대가 생기면 제목 줄이 그만큼 줄어, 생기고 없어질 때마다 아이콘만 옮긴다
+    const body = dialog.querySelector(':scope > div');
+    new ResizeObserver(() => {
+      if (dialog.open) {
+        button.style.right = `${7 + body.offsetWidth - body.clientWidth}px`;
+      }
+    }).observe(body);
+  };
+
+  new MutationObserver((changes) => {
+    changes.filter((change) => change.target instanceof HTMLDialogElement && change.target.open)
+      .forEach((change) => addClose(change.target));
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+})();

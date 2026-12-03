@@ -101,9 +101,6 @@ public class StandardRequestService {
             return;
         }
         WordDetail current = wordService.detail(context, request.coId, rqt.wordNo);
-        if (current.inUse() && !current.classWordYn().equals(rqt.clswdYn)) {
-            throw conflict("사용 중인 단어는 분류어여부를 변경할 수 없습니다.");
-        }
         wordService.update(context, request.coId, rqt.wordNo, wordForm(rqt, forbidden, current.version(), null));
         requestMapper.tagHist(request.rqtNo, RequestRow.KIND_WORD, rqt.wordNo, mark);
     }

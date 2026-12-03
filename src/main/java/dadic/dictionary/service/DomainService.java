@@ -219,9 +219,6 @@ public class DomainService {
         if (!before.version().equals(form.version())) {
             throw conflict(STALE);
         }
-        if (domainMapper.countReferences(before.domainNo) > 0) {
-            throw badRequest("사용 중인 도메인은 변경할 수 없습니다.");
-        }
         if (form.domainNm() != null && !NamePolicy.normalize(form.domainNm()).equals(before.domainNm)) {
             throw badRequest("도메인명은 변경할 수 없습니다.");
         }
@@ -233,6 +230,10 @@ public class DomainService {
         if (!StdDomainRow.GROUP_CODE.equals(domain.domainGrpCd)
                 && !domainMapper.findCodeValues(before.domainNo).isEmpty()) {
             throw badRequest("코드 유효값이 있는 도메인은 그룹을 바꿀 수 없습니다.");
+        }
+        if (domainMapper.countReferences(before.domainNo) > 0
+                && differences(before, domain).stream().anyMatch(difference -> !"정의".equals(difference.item()))) {
+            throw badRequest("사용 중인 도메인은 정의만 변경할 수 있습니다.");
         }
         return domain;
     }

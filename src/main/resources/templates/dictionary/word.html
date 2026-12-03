@@ -23,16 +23,13 @@
         <tbody id="wordRows"></tbody>
       </table>
     </div>
-    <div class="row">
-      <label><select id="pageSize"><option>20</option><option>50</option><option>100</option><option>200</option><option>500</option></select>건씩</label>
-      <span class="right"><button id="prev">이전</button> <span id="pageNo"></span> <button id="next">다음</button></span>
-    </div>
+    <div id="pager"></div>
   </div>
 
   <dialog id="wordDialog">
     <div>
       <h2 id="wordTitle"></h2>
-      <div id="inUse" class="msg" hidden>사용 중인 단어는 한글명과 영문약어를 변경할 수 없습니다.</div>
+      <div id="inUse" class="msg" hidden>사용 중인 단어는 한글명, 영문약어, 분류어여부를 변경할 수 없습니다.</div>
       <div id="pending" class="msg" hidden>처리 대기 중인 변경 신청이 있습니다. 처리하거나 취소하기 전에는 변경할 수 없습니다.</div>
       <div class="form">
         <span>한글명</span><input id="wordName" maxlength="100">
@@ -71,7 +68,7 @@
       </div>
       <div id="discardMessage" class="msg" hidden></div>
     </div>
-    <footer><button data-close>취소</button><button class="primary" id="confirmDiscard">폐기</button></footer>
+    <footer><button class="primary to-left" id="confirmDiscard">폐기</button><button data-close>취소</button></footer>
   </dialog>
 
   <script type="module" th:src="@{/js/words.js}"></script>
