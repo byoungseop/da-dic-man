@@ -77,8 +77,8 @@
     </select>
 
     <insert id="insertUser" useGeneratedKeys="true" keyProperty="userNo" keyColumn="user_no">
-        insert into tb_us_user (user_id, user_nm, passwd_hash_val, user_stat_cd, login_fail_num, lck_yn, passwd_chg_need_yn, reg_dttm)
-        values (#{userId}, #{userNm}, #{passwdHashVal}, #{userStatCd}, 0, 'N', #{passwdChgNeedYn}, #{regDttm})
+        insert into tb_us_user (user_id, user_nm, passwd_hash_val, user_stat_cd, login_fail_num, lck_yn, passwd_chg_need_yn, reg_dttm, mod_dttm)
+        values (#{userId}, #{userNm}, #{passwdHashVal}, #{userStatCd}, 0, 'N', #{passwdChgNeedYn}, #{regDttm}, #{regDttm})
     </insert>
 
     <update id="resetPassword">

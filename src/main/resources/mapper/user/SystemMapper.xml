@@ -13,8 +13,8 @@
     </select>
 
     <insert id="insertSystem" useGeneratedKeys="true" keyProperty="system.sysNo" keyColumn="sys_no">
-        insert into tb_us_sbj_sys (co_id, sys_nm, dbms_cd, reg_dttm, reg_user_no)
-        values (#{system.coId}, #{system.sysNm}, #{system.dbmsCd}, #{now}, #{regUserNo})
+        insert into tb_us_sbj_sys (co_id, sys_nm, dbms_cd, reg_dttm, reg_user_no, mod_dttm, mod_user_no)
+        values (#{system.coId}, #{system.sysNm}, #{system.dbmsCd}, #{now}, #{regUserNo}, #{now}, #{regUserNo})
     </insert>
 
     <update id="updateDbms">

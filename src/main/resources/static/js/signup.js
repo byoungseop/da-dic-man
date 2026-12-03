@@ -11,9 +11,6 @@ const refreshCaptcha = () => {
   captcha.value = '';
 };
 
-captcha.addEventListener('input', () => {
-  captcha.value = captcha.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-});
 field('captchaReload').addEventListener('click', refreshCaptcha);
 
 form.addEventListener('submit', async (event) => {
