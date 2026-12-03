@@ -39,21 +39,38 @@ const renderCompanies = () => {
   companyRows.replaceChildren(
     ...companies.map((company) => {
       const actions = el('td');
-      actions.append(el('button', { text: '대상 시스템', onclick: () => selectCompany(company) }));
       if (isAdmin) {
-        actions.append(' ', el('button', { text: '수정', onclick: () => openCompany(company) }));
+        actions.append(el('button', { text: '수정', onclick: (event) => {
+          event.stopPropagation();
+          openCompany(company);
+        } }));
       }
-      return el('tr', {}, el('td', { text: company.coId }), el('td', { text: company.coNm }),
+      const row = el('tr', { tabindex: '0', onclick: () => selectCompany(company), onkeydown: (event) => {
+        if (event.key === 'Enter' && event.target === row) {
+          selectCompany(company);
+        }
+      } }, el('td', { text: company.coId }), el('td', { text: company.coNm }),
         el('td', { text: company.mailDomains.join(', ') || '(없음)' }), actions);
+      row.dataset.co = company.coId;
+      return row;
     }),
   );
+  markSelected();
+};
+
+const markSelected = () => {
+  [...companyRows.children].forEach((row) => row.classList.toggle('on', Boolean(selected) && row.dataset.co === selected.coId));
 };
 
 const selectCompany = async (company) => {
   selected = company;
   selectedName.textContent = `${company.coNm} (${company.coId})`;
   newSystem.disabled = false;
+  markSelected();
   const result = await api('GET', `/api/companies/${encodeURIComponent(company.coId)}/systems`);
+  if (selected.coId !== company.coId) {
+    return;
+  }
   const systems = result.ok ? result.data : [];
   systemRows.replaceChildren(
     ...systems.map((system) =>
@@ -105,7 +122,7 @@ const openSystem = (system) => {
   document.getElementById('systemTitle').textContent = system ? '대상 시스템 수정' : '대상 시스템 등록';
   const name = document.getElementById('systemName');
   name.value = system ? system.sysNm : '';
-  name.disabled = Boolean(system);
+  document.getElementById('deleteSystem').hidden = !system;
   const dbms = document.getElementById('systemDbms');
   fillSelect(dbms, dbmsCodes, (c) => c.cdVal, (c) => c.cdNm);
   if (system) {
@@ -135,12 +152,27 @@ const saveSystem = async () => {
   await selectCompany(selected);
 };
 
+const deleteSystem = async () => {
+  if (!window.confirm(`'${editingSystem.sysNm}' 대상 시스템을 삭제할까요? 삭제하면 되돌릴 수 없습니다.`)) {
+    return;
+  }
+  hide(systemMessage);
+  const result = await api('DELETE', `/api/companies/${encodeURIComponent(selected.coId)}/systems/${editingSystem.sysNo}`);
+  if (!result.ok) {
+    show(systemMessage, messageOf(result, '삭제하지 못했습니다.'));
+    return;
+  }
+  systemDialog.close();
+  await selectCompany(selected);
+};
+
 wireDialogs();
 newCompany.hidden = !isAdmin;
 newCompany.addEventListener('click', () => openCompany(null));
 newSystem.addEventListener('click', () => openSystem(null));
 document.getElementById('saveCompany').addEventListener('click', saveCompany);
 document.getElementById('saveSystem').addEventListener('click', saveSystem);
+document.getElementById('deleteSystem').addEventListener('click', deleteSystem);
 
 const codes = await api('GET', '/api/codes/DBMS_CD');
 dbmsCodes = codes.ok ? codes.data : [];

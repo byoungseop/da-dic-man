@@ -71,6 +71,19 @@ export const oneMonthLaterIso = () => {
   return isoDate(date);
 };
 
+export const resubmitOf = async () => {
+  const rqtNo = new URLSearchParams(window.location.search).get('resubmit');
+  if (!rqtNo) {
+    return null;
+  }
+  const result = await api('GET', `/api/requests/${encodeURIComponent(rqtNo)}`);
+  if (!result.ok || !result.data.resubmit) {
+    window.alert(messageOf(result, '재신청할 수 없는 신청입니다.'));
+    return null;
+  }
+  return result.data.resubmit;
+};
+
 export const fillSelect = (select, items, valueOf, labelOf) => {
   select.replaceChildren(...items.map((item) => el('option', { value: valueOf(item), text: labelOf(item) })));
 };

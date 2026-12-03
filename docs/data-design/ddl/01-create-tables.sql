@@ -42,6 +42,7 @@ CREATE TABLE tb_us_sbj_sys (
     co_id varchar(20) NOT NULL,
     sys_nm varchar(100) NOT NULL,
     dbms_cd varchar(20) NOT NULL,
+    del_yn varchar(1) DEFAULT 'N' NOT NULL CHECK (del_yn IN ('Y','N')),
     reg_dttm timestamp(6) NOT NULL,
     reg_user_no numeric(12) NOT NULL,
     mod_dttm timestamp(6),
@@ -594,7 +595,7 @@ ALTER TABLE tb_cm_comm_cd ADD CONSTRAINT fk_cm_comm_cd_higher FOREIGN KEY (highe
 ALTER TABLE tb_cm_comm_cd ADD CONSTRAINT ck_cm_comm_cd_higher CHECK ((higher_cd_grp_id IS NULL) = (higher_cd_val IS NULL));
 
 -- ===== 유일 규칙 =====
-CREATE UNIQUE INDEX ux_us_sbj_sys_nm ON tb_us_sbj_sys (co_id, sys_nm);
+CREATE UNIQUE INDEX ux_us_sbj_sys_nm ON tb_us_sbj_sys (co_id, sys_nm) WHERE del_yn = 'N';
 CREATE UNIQUE INDEX ux_us_user_user_id ON tb_us_user (lower(user_id));
 CREATE UNIQUE INDEX ux_us_belon_active ON tb_us_belon (user_no, co_id) WHERE reles_yn = 'N';
 CREATE UNIQUE INDEX ux_cm_menu_const ON tb_cm_menu (pgm_cnstn_nm);
@@ -653,6 +654,7 @@ COMMENT ON COLUMN tb_us_sbj_sys.sys_no IS '시스템번호';
 COMMENT ON COLUMN tb_us_sbj_sys.co_id IS '회사ID';
 COMMENT ON COLUMN tb_us_sbj_sys.sys_nm IS '시스템명';
 COMMENT ON COLUMN tb_us_sbj_sys.dbms_cd IS 'DBMS코드';
+COMMENT ON COLUMN tb_us_sbj_sys.del_yn IS '삭제여부';
 COMMENT ON COLUMN tb_us_sbj_sys.reg_dttm IS '등록일시';
 COMMENT ON COLUMN tb_us_sbj_sys.reg_user_no IS '등록사용자번호';
 COMMENT ON COLUMN tb_us_sbj_sys.mod_dttm IS '수정일시';

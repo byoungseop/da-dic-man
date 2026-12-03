@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/shell :: shell('도메인', ~{::main})}">
+<head><title>도메인</title></head>
+<body>
+<main id="domainPage" th:data-approver="${ctx.role == 'APPROVER' || ctx.role == 'ADMIN'}" th:data-co="${ctx.workCoId}">
+  <h1>도메인<small>SC-23</small></h1>
+  <div class="card">
+    <form id="searchForm" class="row">
+      <label>도메인명<input id="searchName"></label>
+      <label>그룹<select id="searchGroup"></select></label>
+      <label>분류<select id="searchClass"></select></label>
+      <button class="primary" type="submit">조회</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="row">
+      <span id="total" class="hint"></span>
+      <button class="primary right" id="newDomain">도메인 등록</button>
+    </div>
+    <div class="vscroll" id="domainScroll">
+      <table>
+        <thead><tr><th>도메인명</th><th>그룹</th><th>분류</th><th>데이터 형식</th><th>사용처</th></tr></thead>
+        <tbody id="domainRows"></tbody>
+      </table>
+    </div>
+    <div class="row">
+      <label><select id="pageSize"><option>20</option><option>50</option><option>100</option><option>200</option><option>500</option></select>건씩</label>
+      <span class="right"><button id="prev">이전</button> <span id="pageNo"></span> <button id="next">다음</button></span>
+    </div>
+  </div>
+
+  <dialog id="domainDialog">
+    <div>
+      <h2 id="domainTitle"></h2>
+      <div id="inUse" class="msg" hidden>사용 중인 도메인은 변경할 수 없습니다. 코드 유효값은 추가와 코드명·사용여부 변경이 가능합니다.</div>
+      <div id="pending" class="msg" hidden>처리 대기 중인 변경 신청이 있습니다. 처리하거나 취소하기 전에는 변경할 수 없습니다. 코드 유효값은 변경할 수 있습니다.</div>
+      <div class="form">
+        <span>도메인명</span><input id="domainName" maxlength="100">
+        <span>도메인그룹</span><select id="domainGroup"></select>
+        <span>도메인분류</span><select id="domainClass"></select>
+        <span>데이터타입</span><select id="dataType"></select>
+        <span>길이</span><input id="domainLength" type="number" min="1" max="99999">
+        <span>정밀도</span><input id="domainPrecision" type="number" min="0">
+        <span>데이터 형식</span><input id="domainFormat" readonly>
+        <span>정의</span><textarea id="domainDefinition" rows="3" maxlength="4000"></textarea>
+      </div>
+      <div id="codeSection" hidden>
+        <div class="form">
+          <span>관리유형</span><select id="mgmtType"></select>
+        </div>
+        <div class="row">
+          <strong>유효값</strong>
+          <span class="hint">추가와 코드명·사용여부 변경은 바로 반영합니다. 코드값은 수정·삭제하지 않습니다.</span>
+          <button type="button" class="right" id="addCode">행 추가</button>
+        </div>
+        <div class="vscroll-popup">
+          <table>
+            <thead><tr><th>코드</th><th>코드명</th><th>사용여부</th><th></th></tr></thead>
+            <tbody id="codeRows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="form" id="reasonRow" hidden>
+        <span>신청사유</span><textarea id="requestReason" rows="2" maxlength="500"></textarea>
+      </div>
+      <div id="domainMessage" class="msg" hidden></div>
+    </div>
+    <footer>
+      <button class="danger to-left" id="discardDomain" hidden>폐기</button>
+      <button data-close>닫기</button>
+      <button class="primary" id="saveDomain" hidden>저장</button>
+    </footer>
+  </dialog>
+
+  <dialog id="discardDialog">
+    <div>
+      <h2>도메인 폐기</h2>
+      <div>폐기하면 되돌릴 수 없습니다.</div>
+      <div class="form">
+        <span>사유</span><textarea id="discardReason" rows="3" maxlength="500"></textarea>
+      </div>
+      <div id="discardMessage" class="msg" hidden></div>
+    </div>
+    <footer><button data-close>취소</button><button class="primary" id="confirmDiscard">폐기</button></footer>
+  </dialog>
+
+  <script type="module" th:src="@{/js/domains.js}"></script>
+</main>
+</body>
+</html>

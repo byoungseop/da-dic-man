@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="dadic.dictionary.mapper.TermMapper">
+
+    <sql id="termColumns">t.trm_no, t.co_id, t.trm_nm, t.trm_eng_nm, t.domain_no, t.defin_cnts, t.std_stat_cd,
+        t.reg_dttm, t.mod_dttm, d.domain_nm, y.cd_nm as data_type_nm, d.domain_lenth, d.precs</sql>
+
+    <sql id="termFrom">from tb_st_trm t
+        join tb_st_domain d on d.domain_no = t.domain_no
+        left join tb_cm_comm_cd y on y.cd_grp_id = 'DATA_TYPE_CD' and y.cd_val = d.data_type_cd</sql>
+
+    <sql id="columnCount">(select count(*) from tb_sc_column sc join tb_sc_tbl st on st.tbl_no = sc.tbl_no
+        where sc.trm_no = t.trm_no and sc.del_yn = 'N' and st.del_yn = 'N')</sql>
+
+    <sql id="listWhere">
+        where t.co_id = #{coId}
+          and t.std_stat_cd &lt;&gt; 'DISCARDED'
+        <if test="name != null">
+          and (t.trm_nm ilike '%' || #{name} || '%' escape '\' or t.trm_eng_nm ilike '%' || #{name} || '%' escape '\')
+        </if>
+        <if test="domainName != null">
+          and d.domain_nm ilike '%' || #{domainName} || '%' escape '\'
+        </if>
+        <if test="status != null">
+          and t.std_stat_cd = #{status}
+        </if>
+    </sql>
+
+    <select id="countList" resultType="int">
+        select count(*) from tb_st_trm t join tb_st_domain d on d.domain_no = t.domain_no
+        <include refid="listWhere"/>
+    </select>
+
+    <!-- 화면 건수는 원본과 용어가 같은 임시 컬럼을 뺀다(R-S-25) -->
+    <select id="findList" resultType="dadic.dictionary.row.TermRow">
+        select <include refid="termColumns"/>,
+               <include refid="columnCount"/>
+               + (select count(*) from tb_sc_temp_column tc
+                    left join tb_sc_column oc on oc.column_no = tc.column_no
+                   where tc.trm_no = t.trm_no and tc.del_yn = 'N'
+                     and (oc.column_no is null or oc.trm_no is distinct from tc.trm_no)) as usage_count
+        <include refid="termFrom"/>
+        <include refid="listWhere"/>
+         order by t.trm_nm, t.trm_no
+         limit #{limit} offset #{offset}
+    </select>
+
+    <select id="findById" resultType="dadic.dictionary.row.TermRow">
+        select <include refid="termColumns"/>
+        <include refid="termFrom"/>
+         where t.trm_no = #{trmNo}
+    </select>
+
+    <select id="lockById" resultType="dadic.dictionary.row.TermRow">
+        select <include refid="termColumns"/>
+        <include refid="termFrom"/>
+         where t.trm_no = #{trmNo}
+           for update of t
+    </select>
+
+    <select id="lockShare" resultType="dadic.dictionary.row.TermRow">
+        select <include refid="termColumns"/>
+        <include refid="termFrom"/>
+         where t.trm_no = #{trmNo}
+           for share of t
+    </select>
+
+    <select id="findUsable" resultType="dadic.dictionary.row.TermRow">
+        select <include refid="termColumns"/>
+        <include refid="termFrom"/>
+         where t.co_id = #{coId}
+           and t.std_stat_cd = 'ACTIVE'
+        <if test="name != null">
+           and t.trm_nm ilike '%' || #{name} || '%' escape '\'
+        </if>
+         order by t.trm_nm, t.trm_no
+         limit 100
+    </select>
+
+    <select id="findByName" resultType="dadic.dictionary.row.TermRow">
+        select <include refid="termColumns"/>
+        <include refid="termFrom"/>
+         where t.co_id = #{coId}
+           and t.trm_nm = #{trmNm}
+           and t.std_stat_cd &lt;&gt; 'DISCARDED'
+    </select>
+
+    <select id="findWords" resultType="dadic.dictionary.row.WordRow">
+        select w.word_no, w.co_id, w.word_kornm, w.eng_abbr_nm, w.clswd_yn, w.std_stat_cd
+          from tb_st_trm_compo_word c
+          join tb_st_word w on w.word_no = c.word_no
+         where c.trm_no = #{trmNo}
+         order by c.compo_seqno
+    </select>
+
+    <select id="countColumnReferences" resultType="int">
+        select <include refid="columnCount"/>
+             + (select count(*) from tb_sc_temp_column tc where tc.trm_no = t.trm_no and tc.del_yn = 'N')
+          from tb_st_trm t
+         where t.trm_no = #{trmNo}
+    </select>
+
+    <insert id="insertTerm" useGeneratedKeys="true" keyProperty="term.trmNo" keyColumn="trm_no">
+        insert into tb_st_trm (co_id, trm_nm, trm_eng_nm, domain_no, defin_cnts, std_stat_cd,
+                               reg_dttm, reg_user_no, mod_dttm, mod_user_no)
+        values (#{term.coId}, #{term.trmNm}, #{term.trmEngNm}, #{term.domainNo}, #{term.definCnts,jdbcType=VARCHAR},
+                #{term.stdStatCd}, #{now}, #{userNo}, #{now}, #{userNo})
+    </insert>
+
+    <update id="updateTerm">
+        update tb_st_trm
+           set trm_eng_nm = #{term.trmEngNm},
+               domain_no = #{term.domainNo},
+               defin_cnts = #{term.definCnts,jdbcType=VARCHAR},
+               mod_dttm = #{now},
+               mod_user_no = #{userNo}
+         where trm_no = #{term.trmNo}
+    </update>
+
+    <update id="updateStatus">
+        update tb_st_trm set std_stat_cd = #{status}, mod_dttm = #{now}, mod_user_no = #{userNo} where trm_no = #{trmNo}
+    </update>
+
+    <insert id="insertCompoWord">
+        insert into tb_st_trm_compo_word (trm_no, compo_seqno, word_no) values (#{trmNo}, #{seqno}, #{wordNo})
+    </insert>
+
+    <delete id="deleteCompoWords">
+        delete from tb_st_trm_compo_word where trm_no = #{trmNo}
+    </delete>
+
+    <insert id="insertColumnAdvices">
+        insert into tb_ad_recm (sys_no, tbl_no, column_no, sbj_tbl_nm, sbj_column_nm, recm_kind_cd, recm_cnts,
+                                recm_stat_cd, wrt_dttm)
+        select st.sys_no, st.tbl_no, sc.column_no, st.tbl_nm, sc.column_nm, 'COLUMN', #{content}, 'UNCHECKED', #{now}
+          from tb_sc_column sc
+          join tb_sc_tbl st on st.tbl_no = sc.tbl_no
+         where sc.trm_no = #{trmNo}
+           and sc.del_yn = 'N'
+           and st.del_yn = 'N'
+    </insert>
+
+    <insert id="insertHist">
+        insert into tb_st_std_chg_hist (co_id, std_sbj_sp_cd, sbj_no, chg_itm_nm, chg_pre_cnts, chg_resn_cnts, chg_user_no, chg_dttm)
+        values (#{coId}, 'TERM', #{trmNo}, #{itemNm}, #{before,jdbcType=VARCHAR}, #{reason,jdbcType=VARCHAR}, #{userNo}, #{now})
+    </insert>
+</mapper>

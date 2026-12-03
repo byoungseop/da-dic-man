@@ -1,23 +1,30 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="dadic.request.RequestMapper">
+<mapper namespace="dadic.request.mapper.RequestMapper">
 
     <sql id="detailColumns">
         r.rqt_no, r.co_id, c.co_nm, r.rqt_kind_cd, r.rqt_sp_cd, r.rqt_stat_cd, r.rqt_user_no, r.rqt_user_id, r.rqt_user_nm,
-        r.rqt_dttm, r.proc_user_no, pu.user_nm as proc_user_nm, r.proc_dttm, r.rfs_resn_cnts,
-        b.belon_no, b.role_cd, b.begin_dt, b.end_dt, b.give_role_cd, b.give_begin_dt, b.give_end_dt
+        r.rqt_resn_cnts, r.rqt_dttm, r.proc_user_no, pu.user_nm as proc_user_nm, r.proc_dttm, r.rfs_resn_cnts,
+        b.belon_no, b.role_cd, b.begin_dt, b.end_dt, b.give_role_cd, b.give_begin_dt, b.give_end_dt,
+        coalesce(wr.word_kornm, tr.trm_nm, dr.domain_nm) as target_nm,
+        (tr.rqt_no is not null and dr.rqt_no is not null) as bundle
     </sql>
 
     <sql id="detailFrom">
         from tb_rq_rqt r
         join tb_us_co c on c.co_id = r.co_id
-        join tb_rq_belon_rqt b on b.rqt_no = r.rqt_no
+        left join tb_rq_belon_rqt b on b.rqt_no = r.rqt_no
+        left join tb_rq_word_rqt wr on wr.rqt_no = r.rqt_no
+        left join tb_rq_domain_rqt dr on dr.rqt_no = r.rqt_no
+        left join tb_rq_trm_rqt tr on tr.rqt_no = r.rqt_no
         left join tb_us_user pu on pu.user_no = r.proc_user_no
     </sql>
 
     <insert id="insertRequest" useGeneratedKeys="true" keyProperty="rqtNo" keyColumn="rqt_no">
-        insert into tb_rq_rqt (co_id, rqt_kind_cd, rqt_sp_cd, rqt_stat_cd, rqt_user_no, rqt_user_id, rqt_user_nm, rqt_dttm)
-        values (#{coId}, #{rqtKindCd}, #{rqtSpCd}, #{rqtStatCd}, #{rqtUserNo}, #{rqtUserId}, #{rqtUserNm}, #{rqtDttm})
+        insert into tb_rq_rqt (co_id, rqt_kind_cd, rqt_sp_cd, rqt_stat_cd, rqt_user_no, rqt_user_id, rqt_user_nm,
+                               rqt_resn_cnts, rqt_dttm)
+        values (#{coId}, #{rqtKindCd}, #{rqtSpCd}, #{rqtStatCd}, #{rqtUserNo}, #{rqtUserId}, #{rqtUserNm},
+                #{rqtResnCnts,jdbcType=VARCHAR}, #{rqtDttm})
     </insert>
 
     <insert id="insertBelonRequest">
@@ -25,20 +32,20 @@
         values (#{rqtNo}, #{belonNo}, #{roleCd}, #{beginDt}, #{endDt})
     </insert>
 
-    <select id="findDetail" resultType="dadic.request.RequestRow">
+    <select id="findDetail" resultType="dadic.request.row.RequestRow">
         select <include refid="detailColumns"/>
         <include refid="detailFrom"/>
         where r.rqt_no = #{rqtNo}
     </select>
 
-    <select id="lockDetail" resultType="dadic.request.RequestRow">
+    <select id="lockDetail" resultType="dadic.request.row.RequestRow">
         select <include refid="detailColumns"/>
         <include refid="detailFrom"/>
         where r.rqt_no = #{rqtNo}
         for update of r
     </select>
 
-    <select id="findWaitingByUser" resultType="dadic.request.RequestRow">
+    <select id="findWaitingByUser" resultType="dadic.request.row.RequestRow">
         select <include refid="detailColumns"/>
         <include refid="detailFrom"/>
         where r.rqt_user_no = #{userNo}
@@ -47,41 +54,66 @@
         order by r.rqt_dttm, r.rqt_no
     </select>
 
-    <sql id="searchWhere">
-        where r.rqt_kind_cd in ('SIGNUP', 'CO_ADD', 'DUR_EXTEND')
-          and r.rqt_stat_cd &lt;&gt; 'CANCELED'
-        <if test="coId != null">
-          and r.co_id = #{coId}
-        </if>
-        <if test="userRoleOnly">
-          and b.role_cd = 'USER'
-        </if>
-        <if test="status != null">
-          and r.rqt_stat_cd = #{status}
-        </if>
-        <if test="status != 'WAIT'">
-          and (r.rqt_stat_cd = 'WAIT'
-               or (
-               <choose>
-                 <when test="basis == 'handled'">r.proc_dttm</when>
-                 <otherwise>r.rqt_dttm</otherwise>
-               </choose>
-               &gt;= #{from}
-               and
-               <choose>
-                 <when test="basis == 'handled'">r.proc_dttm</when>
-                 <otherwise>r.rqt_dttm</otherwise>
-               </choose>
-               &lt; #{to}))
-        </if>
+    <sql id="basisColumn">
+        <choose>
+            <when test="q.basis == 'handled'">r.proc_dttm</when>
+            <otherwise>r.rqt_dttm</otherwise>
+        </choose>
     </sql>
 
-    <select id="search" resultType="dadic.request.RequestRow">
+    <sql id="searchWhere">
+        <where>
+            <choose>
+                <when test="q.mine">
+                    r.rqt_user_no = #{q.userNo}
+                </when>
+                <otherwise>
+                    r.rqt_stat_cd &lt;&gt; 'CANCELED'
+                    and ((r.rqt_kind_cd in ('WORD', 'DOMAIN', 'TERM') and r.co_id = #{q.workCoId})
+                         or (r.rqt_kind_cd in ('SIGNUP', 'CO_ADD', 'DUR_EXTEND')
+                    <if test="!q.admin">
+                             and r.co_id = #{q.workCoId} and b.role_cd = 'USER'
+                    </if>
+                         ))
+                </otherwise>
+            </choose>
+            <if test="q.coId != null">
+              and r.co_id = #{q.coId}
+            </if>
+            <if test="q.category == 'STANDARD'">
+              and r.rqt_kind_cd in ('WORD', 'DOMAIN', 'TERM')
+            </if>
+            <if test="q.category == 'USER'">
+              and r.rqt_kind_cd in ('SIGNUP', 'CO_ADD', 'DUR_EXTEND')
+            </if>
+            <if test="q.status != null">
+              and r.rqt_stat_cd = #{q.status}
+            </if>
+            <if test="q.from != null">
+              and (r.rqt_stat_cd = 'WAIT'
+            <if test="q.mine">
+                   or r.rqt_stat_cd = 'REJECTED'
+            </if>
+                   or (<include refid="basisColumn"/> &gt;= #{q.from} and <include refid="basisColumn"/> &lt; #{q.to}))
+            </if>
+        </where>
+    </sql>
+
+    <select id="search" resultType="dadic.request.row.RequestRow">
         select <include refid="detailColumns"/>
         <include refid="detailFrom"/>
         <include refid="searchWhere"/>
-        order by case when r.rqt_stat_cd = 'WAIT' then 0 else 1 end, r.rqt_dttm, r.rqt_no
-        limit #{limit} offset #{offset}
+        order by
+        <choose>
+            <when test="q.mine and !q.card">
+                case r.rqt_stat_cd when 'REJECTED' then 0 when 'WAIT' then 1 when 'APPROVED' then 2 else 3 end,
+            </when>
+            <otherwise>
+                case when r.rqt_stat_cd = 'WAIT' then 0 else 1 end,
+            </otherwise>
+        </choose>
+        r.rqt_dttm, r.rqt_no
+        limit #{q.limit} offset #{q.offset}
     </select>
 
     <select id="count" resultType="int">
@@ -95,7 +127,7 @@
            set rqt_stat_cd = #{status},
                proc_user_no = #{procUserNo},
                proc_dttm = #{now},
-               rfs_resn_cnts = #{reason}
+               rfs_resn_cnts = #{reason,jdbcType=VARCHAR}
          where rqt_no = #{rqtNo}
            and rqt_stat_cd = 'WAIT'
     </update>
@@ -118,4 +150,144 @@
     <update id="clearRequestUser">
         update tb_rq_rqt set rqt_user_no = null where rqt_user_no = #{userNo}
     </update>
+
+    <insert id="insertWordRqt">
+        insert into tb_rq_word_rqt (rqt_no, word_no, word_kornm, eng_abbr_nm, eng_full_nm, clswd_yn, defin_cnts)
+        values (#{rqtNo}, #{word.wordNo,jdbcType=NUMERIC}, #{word.wordKornm}, #{word.engAbbrNm},
+                #{word.engFullNm,jdbcType=VARCHAR}, #{word.clswdYn}, #{word.definCnts,jdbcType=VARCHAR})
+    </insert>
+
+    <insert id="insertWordRqtForbidden">
+        insert into tb_rq_word_rqt_fbword (rqt_no, fbword_nm) values (#{rqtNo}, #{fbwordNm})
+    </insert>
+
+    <insert id="insertDomainRqt">
+        insert into tb_rq_domain_rqt (rqt_no, domain_no, domain_nm, domain_grp_cd, domain_clasf_cd, data_type_cd,
+                                      domain_lenth, precs, defin_cnts, cd_mgnt_type_cd)
+        values (#{rqtNo}, #{domain.domainNo,jdbcType=NUMERIC}, #{domain.domainNm}, #{domain.domainGrpCd},
+                #{domain.domainClasfCd}, #{domain.dataTypeCd}, #{domain.domainLenth,jdbcType=NUMERIC},
+                #{domain.precs,jdbcType=NUMERIC}, #{domain.definCnts,jdbcType=VARCHAR},
+                #{domain.cdMgntTypeCd,jdbcType=VARCHAR})
+    </insert>
+
+    <insert id="insertCodeValueRqt">
+        insert into tb_rq_cd_val_rqt (rqt_no, cd_val, cd_nm, use_yn) values (#{rqtNo}, #{value.cdVal}, #{value.cdNm}, #{value.useYn})
+    </insert>
+
+    <insert id="insertTermRqt">
+        insert into tb_rq_trm_rqt (rqt_no, trm_no, trm_nm, trm_eng_nm, domain_no, defin_cnts)
+        values (#{rqtNo}, #{term.trmNo,jdbcType=NUMERIC}, #{term.trmNm}, #{term.trmEngNm},
+                #{term.domainNo,jdbcType=NUMERIC}, #{term.definCnts,jdbcType=VARCHAR})
+    </insert>
+
+    <insert id="insertTermRqtWord">
+        insert into tb_rq_trm_rqt_compo_word (rqt_no, compo_seqno, word_no) values (#{rqtNo}, #{seq}, #{wordNo})
+    </insert>
+
+    <select id="countWaitingName" resultType="int">
+        select count(*)
+          from tb_rq_rqt r
+        <choose>
+            <when test="kind == 'WORD'">
+          join tb_rq_word_rqt t on t.rqt_no = r.rqt_no and t.word_no is null and t.word_kornm = #{name}
+            </when>
+            <when test="kind == 'DOMAIN'">
+          join tb_rq_domain_rqt t on t.rqt_no = r.rqt_no and t.domain_no is null and t.domain_nm = #{name}
+            </when>
+            <otherwise>
+          join tb_rq_trm_rqt t on t.rqt_no = r.rqt_no and t.trm_no is null and t.trm_nm = #{name}
+            </otherwise>
+        </choose>
+         where r.co_id = #{coId}
+           and r.rqt_stat_cd = 'WAIT'
+    </select>
+
+    <select id="countWaitingChange" resultType="int">
+        select count(*)
+          from tb_rq_rqt r
+        <choose>
+            <when test="kind == 'WORD'">
+          join tb_rq_word_rqt t on t.rqt_no = r.rqt_no and t.word_no = #{targetNo}
+            </when>
+            <when test="kind == 'DOMAIN'">
+          join tb_rq_domain_rqt t on t.rqt_no = r.rqt_no and t.domain_no = #{targetNo}
+            </when>
+            <otherwise>
+          join tb_rq_trm_rqt t on t.rqt_no = r.rqt_no and t.trm_no = #{targetNo}
+            </otherwise>
+        </choose>
+         where r.rqt_kind_cd = #{kind}
+           and r.rqt_sp_cd = 'CHANGE'
+           and r.rqt_stat_cd = 'WAIT'
+    </select>
+
+    <select id="findWordRqt" resultType="dadic.dictionary.row.WordRow">
+        select word_no, word_kornm, eng_abbr_nm, eng_full_nm, clswd_yn, defin_cnts from tb_rq_word_rqt where rqt_no = #{rqtNo}
+    </select>
+
+    <select id="findWordRqtForbidden" resultType="string">
+        select fbword_nm from tb_rq_word_rqt_fbword where rqt_no = #{rqtNo} order by fbword_nm
+    </select>
+
+    <select id="findDomainRqt" resultType="dadic.dictionary.row.StdDomainRow">
+        select domain_no, domain_nm, domain_grp_cd, domain_clasf_cd, data_type_cd, domain_lenth, precs, defin_cnts,
+               cd_mgnt_type_cd
+          from tb_rq_domain_rqt
+         where rqt_no = #{rqtNo}
+    </select>
+
+    <select id="findCodeValueRqt" resultType="dadic.dictionary.row.CodeValueRow">
+        select cd_val, cd_nm, use_yn from tb_rq_cd_val_rqt where rqt_no = #{rqtNo} order by cd_val
+    </select>
+
+    <select id="findTermRqt" resultType="dadic.dictionary.row.TermRow">
+        select t.trm_no, t.trm_nm, t.trm_eng_nm, t.domain_no, t.defin_cnts, d.domain_nm
+          from tb_rq_trm_rqt t
+          left join tb_st_domain d on d.domain_no = t.domain_no
+         where t.rqt_no = #{rqtNo}
+    </select>
+
+    <select id="findTermRqtWords" resultType="dadic.dictionary.row.WordRow">
+        select w.word_no, w.word_kornm, w.eng_abbr_nm
+          from tb_rq_trm_rqt_compo_word c
+          join tb_st_word w on w.word_no = c.word_no
+         where c.rqt_no = #{rqtNo}
+         order by c.compo_seqno
+    </select>
+
+    <update id="setWordRqtTarget">
+        update tb_rq_word_rqt set word_no = #{targetNo} where rqt_no = #{rqtNo}
+    </update>
+
+    <update id="setDomainRqtTarget">
+        update tb_rq_domain_rqt set domain_no = #{targetNo} where rqt_no = #{rqtNo}
+    </update>
+
+    <update id="setTermRqtTarget">
+        update tb_rq_trm_rqt set trm_no = #{targetNo}, domain_no = #{domainNo} where rqt_no = #{rqtNo}
+    </update>
+
+    <select id="findLastHistNo" resultType="long">
+        select coalesce(max(hist_no), 0) from tb_st_std_chg_hist
+    </select>
+
+    <update id="tagHist">
+        update tb_st_std_chg_hist
+           set rqt_no = #{rqtNo}
+         where std_sbj_sp_cd = #{kind} and sbj_no = #{targetNo} and rqt_no is null and hist_no &gt; #{afterHistNo}
+    </update>
+
+    <select id="findHist" resultType="dadic.schema.row.HistoryRow">
+        select chg_itm_nm, chg_pre_cnts
+          from tb_st_std_chg_hist
+         where rqt_no = #{rqtNo} and std_sbj_sp_cd = #{kind}
+         order by hist_no
+    </select>
+
+    <select id="orderByRequested" resultType="long">
+        select rqt_no from tb_rq_rqt
+         where rqt_no in
+        <foreach collection="rqtNos" item="no" open="(" separator="," close=")">#{no}</foreach>
+         order by rqt_dttm, rqt_no
+    </select>
 </mapper>

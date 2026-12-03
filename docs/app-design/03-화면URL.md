@@ -75,7 +75,7 @@
 | PUT | `/api/profile/password` | 비밀번호 변경(SC-04) | L | 현재 비밀번호 확인 |
 | PUT | `/api/session/company` | 작업 회사 선택 | L | 유효한 소속 |
 | POST | `/api/session/extensions` | 세션 연장(R-M-17) | L |  |
-| GET | `/api/codes/{코드그룹ID}` | 콤보 값(DBMS, 도메인 그룹·분류, 데이터타입 등) | L | 사용 중인 코드만 |
+| GET | `/api/codes/{코드그룹ID}` | 콤보 값(DBMS, 도메인 그룹·분류, 데이터타입 등) | L | 사용 중인 코드만. 상위 코드값 포함 |
 
 ### 3.2 포털·통합검색
 
@@ -100,6 +100,7 @@
 | PUT | `/api/companies/{회사ID}/{종류}/{번호}` | 변경(신청 또는 저장) | U | 사용 중 제한, LR-26, R-M-19 |
 | PATCH | `/api/companies/{회사ID}/{종류}/{번호}` | 상태 변경: 폐기(전체), 사용 불가(용어만) | A | 상태와 사유만. 폐기는 사용처 없을 때, 사용 불가는 자동 권고(R-T-6) |
 | GET | `/api/companies/{회사ID}/{종류}/{번호}/usages` | 사용처(SC-29, 통합검색) | U | LR-18, R-S-25 |
+| GET | `/api/companies/{회사ID}/words/synonyms?abbr=` | 영문약어가 같은 단어(SC-22 이음동의어) | U | 폐기 제외, 우선순위 순 |
 | POST | `/api/companies/{회사ID}/domains/{번호}/code-values` | 코드 유효값 추가 | U | 소속이면 누구나(R-S-10) |
 | PATCH | `/api/companies/{회사ID}/domains/{번호}/code-values/{코드값}` | 코드명, 사용여부 변경 | U | 두 항목만 |
 | GET | `/api/companies/{회사ID}/domains?usable=true&keyword=` | 도메인 검색(SC-48) | U | 사용 상태 |
@@ -181,7 +182,8 @@
 | POST | `/api/companies` | 회사 등록 | M | 메일 도메인 목록 1개 이상(R-M-35) |
 | PUT | `/api/companies/{회사ID}` | 회사 수정 | M | 회사ID는 수정 불가, R-M-19. 메일 도메인 목록 전체를 바꿈(R-M-35) |
 | POST | `/api/companies/{회사ID}/systems` | 등록 | A | A는 작업 회사만 |
-| PUT | `/api/companies/{회사ID}/systems/{시스템번호}` | 수정 | A | 시스템명은 수정 불가 |
+| PUT | `/api/companies/{회사ID}/systems/{시스템번호}` | 수정 | A | 시스템명 중복 불가 |
+| DELETE | `/api/companies/{회사ID}/systems/{시스템번호}` | 삭제(삭제여부 Y) | A | 테이블·임시저장본이 있으면 불가 |
 
 ## 4. 승인 범위
 

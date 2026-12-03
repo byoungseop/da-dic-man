@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/shell :: shell('사용자 관리', ~{::main})}">
+<head><title>사용자 관리</title></head>
+<body>
+<main id="userPage" th:data-admin="${ctx.role == 'ADMIN'}" th:data-co="${ctx.workCoId}">
+  <h1>사용자 관리<small>SC-70</small></h1>
+  <form class="card" id="searchForm">
+    <div class="row">
+      <label>이름·아이디<input id="searchName" maxlength="100"></label>
+      <label>소속회사<select id="searchCompany"></select></label>
+      <label>롤<select id="searchRole"></select></label>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="onlyIdle">장기 미접속자만 조회</label>
+      <label><input type="date" id="searchSince" disabled>이후 미접속</label>
+      <button type="button" data-period="week" disabled>1주일</button>
+      <button type="button" data-period="1" disabled>1달</button>
+      <button type="button" data-period="2" disabled>2달</button>
+      <button class="primary right">조회</button>
+    </div>
+    <div class="hint">APPROVER는 같은 회사의 USER만 봅니다. 로그인한 적이 없는 사용자는 미접속에 포함합니다.</div>
+  </form>
+  <div class="card">
+    <div class="row"><span id="total" class="hint"></span><button type="button" class="primary right" id="newUser" hidden>사용자 추가</button></div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>이름</th><th>아이디</th><th>소속(롤)</th><th>종료일</th><th>마지막 로그인 일시</th><th>상태</th></tr></thead>
+        <tbody id="userRows"></tbody>
+      </table>
+    </div>
+    <div class="row pager">
+      <label><select id="pageSize"><option>20</option><option>50</option><option>100</option><option>200</option><option>500</option></select>건씩</label>
+      <button type="button" id="prev">이전</button><span id="pageNo"></span><button type="button" id="next">다음</button>
+    </div>
+  </div>
+
+  <dialog id="userDialog">
+    <div>
+      <h2 id="userName"></h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>회사</th><th>롤</th><th>시작일</th><th>종료일</th><th></th><th></th></tr></thead>
+          <tbody id="memberRows"></tbody>
+        </table>
+      </div>
+      <div id="userMessage" class="msg" hidden></div>
+    </div>
+    <footer>
+      <button type="button" class="to-left" id="reset" hidden>비밀번호 초기화</button>
+      <button type="button" id="unlock" hidden>잠금 해제</button>
+      <button type="button" data-close>닫기</button>
+    </footer>
+  </dialog>
+
+  <dialog id="tempDialog">
+    <div>
+      <h2>비밀번호 초기화 완료</h2>
+      <div class="form">
+        <span>사용자</span><div id="tempUser"></div>
+        <span>임시 비밀번호</span><input id="tempPassword" readonly autocomplete="off">
+      </div>
+      <div class="msg">닫으면 다시 볼 수 없습니다. 별도 수단으로 사용자에게 전달하세요. 시스템은 전달하지 않습니다.</div>
+    </div>
+    <footer><button type="button" data-close>닫기</button></footer>
+  </dialog>
+
+  <dialog id="addDialog">
+    <div>
+      <h2>사용자 추가</h2>
+      <div class="form">
+        <span>이름 *</span><input id="addName" maxlength="50" autocomplete="off">
+        <span>아이디 *</span><input id="addId" maxlength="100" autocomplete="off">
+        <span>초기 비밀번호 *</span><input type="password" id="addPassword" autocomplete="new-password">
+        <span></span><div class="hint">영문자로 시작하고 숫자와 특수문자를 1자 이상 포함. 첫 로그인 때 변경해야 합니다.</div>
+        <span>비밀번호 확인 *</span><input type="password" id="addPassword2" autocomplete="new-password">
+        <span>ADMIN 여부</span><label><input type="checkbox" id="addAdmin">ADMIN ("본사" 소속, 9999-12-31까지)</label>
+      </div>
+      <div class="form" id="addMember">
+        <span>회사 *</span><select id="addCompany"></select>
+        <span>롤 *</span><select id="addRole"><option>USER</option><option>APPROVER</option></select>
+        <span>유효 기간 *</span><div class="row"><input type="date" id="addBegin">~<input type="date" id="addEnd"></div>
+      </div>
+      <div id="addMessage" class="msg" hidden></div>
+    </div>
+    <footer><button type="button" data-close>닫기</button><button type="button" class="primary" id="saveUser">저장</button></footer>
+  </dialog>
+
+  <script type="module" th:src="@{/js/user.js}"></script>
+</main>
+</body>
+</html>

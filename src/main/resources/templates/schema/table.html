@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/shell :: shell('테이블 관리', ~{::main})}">
+<head><title>테이블 관리</title></head>
+<body>
+<main id="tablePage" th:data-co="${ctx.workCoId}" th:data-approver="${ctx.role == 'APPROVER' || ctx.role == 'ADMIN'}">
+  <h1>테이블 관리<small>SC-40</small></h1>
+  <div class="card">
+    <form id="searchForm" class="row">
+      <label>대상 시스템<select id="searchSystem"></select></label>
+      <label>테이블명<input id="searchName" placeholder="논리명 또는 물리명"></label>
+      <label>상태<select id="searchStatus"><option value="">전체</option><option value="REGISTERED">등록</option><option value="EDITING">수정 중</option><option value="NEW_DRAFT">임시저장</option></select></label>
+      <label><input type="checkbox" id="searchNonStandard">비표준 포함</label>
+      <button class="primary" type="submit">조회</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="row">
+      <span id="total" class="hint"></span>
+      <button class="primary right" id="newTable">테이블 등록</button>
+    </div>
+    <div class="vscroll" id="tableScroll">
+      <table>
+        <thead><tr><th>테이블명</th><th>영문명</th><th>상태</th><th>컬럼</th><th>비표준</th><th>작업 사용자</th><th>최종 수정</th></tr></thead>
+        <tbody id="tableRows"></tbody>
+      </table>
+    </div>
+    <div class="row pager">
+      <label><select id="pageSize"><option>20</option><option>50</option><option>100</option><option>200</option><option>500</option></select>건씩</label>
+      <button id="prev">이전</button><span id="pageNo"></span><button id="next">다음</button>
+    </div>
+  </div>
+
+  <dialog id="detailDialog" class="page">
+    <div>
+      <h2>테이블 상세</h2>
+      <div id="detailNotice" class="notice" hidden></div>
+      <div class="card">
+        <div class="form">
+          <span>대상 시스템</span><div id="detailSystem"></div>
+          <span>테이블명</span><div><b id="detailName"></b> <span id="detailState" class="badge"></span></div>
+          <span>영문 테이블명</span><div id="detailEngName"></div>
+          <span>정의</span><div id="detailDefinition" class="multiline"></div>
+          <span>최종 수정</span><div id="detailUpdated"></div>
+        </div>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>논리명</th><th>영문명</th><th>도메인</th><th>타입(길이)</th><th>PK</th><th>NN</th><th>기본값</th><th>설명</th><th>비표준내용</th></tr></thead>
+          <tbody id="detailRows"></tbody>
+        </table>
+      </div>
+    </div>
+    <footer>
+      <button class="danger to-left" id="deleteTable">삭제</button>
+      <button id="cancelDraft">수정 취소</button>
+      <button id="openHistory">변경 이력</button>
+      <button data-close>닫기</button>
+      <button class="primary" id="editTable">수정</button>
+    </footer>
+  </dialog>
+
+  <dialog id="historyDialog">
+    <div>
+      <h2>변경 이력</h2>
+      <div class="scroll vscroll-popup">
+        <table>
+          <thead><tr><th>대상</th><th>항목</th><th>변경 전</th><th>변경자</th><th>변경 일시</th></tr></thead>
+          <tbody id="historyRows"></tbody>
+        </table>
+      </div>
+    </div>
+    <footer><button data-close>닫기</button></footer>
+  </dialog>
+
+  <dialog id="editorDialog" class="page">
+    <div>
+      <h2 id="editorTitle"></h2>
+      <div id="editorMessage" class="msg" hidden></div>
+      <div class="card">
+        <div class="row">
+          <label>대상 시스템<select id="editorSystem"></select></label>
+          <label>테이블명<input id="editorName" maxlength="100" placeholder="논리명"></label>
+          <label>영문 테이블명<input id="editorEngName" maxlength="128" placeholder="물리명"></label>
+        </div>
+        <div class="row"><label class="grow">정의<textarea id="editorDefinition" class="grow" rows="3" maxlength="4000"></textarea></label></div>
+      </div>
+      <div class="row">
+        <h2>컬럼</h2>
+        <button class="right" id="requestStandard" data-request>표준 신청</button>
+        <button id="addColumn">컬럼 추가</button>
+        <button class="primary" id="checkColumns">표준 점검</button>
+      </div>
+      <div class="vscroll">
+        <table class="columns">
+          <thead><tr><th class="c-name">논리명</th><th class="c-icon"></th><th class="c-name">영문명</th><th class="c-domain">도메인</th><th class="c-icon"></th><th class="c-type">타입(길이)</th><th class="c-check">PK</th><th class="c-check">NN</th><th class="c-default">기본값</th><th>설명</th><th class="c-mark">비표준내용</th><th class="c-delete"></th></tr></thead>
+          <tbody id="editorRows"></tbody>
+        </table>
+      </div>
+    </div>
+    <footer>
+      <button id="closeEditor">닫기</button>
+      <button id="saveDraft">임시저장</button>
+      <button class="primary" id="register">등록</button>
+    </footer>
+  </dialog>
+
+  <dialog id="termSearchDialog">
+    <div>
+      <h2>용어 검색</h2>
+      <div class="row"><input id="termKeyword" placeholder="용어명 일부"></div>
+      <div class="scroll vscroll-popup">
+        <table>
+          <thead><tr><th>용어명</th><th>영문명</th><th>도메인</th><th>타입</th><th></th></tr></thead>
+          <tbody id="termResults"></tbody>
+        </table>
+      </div>
+    </div>
+    <footer><button class="to-left" id="requestFromSearch" data-request>맞는 용어가 없으면 표준 신청</button><button data-close>닫기</button></footer>
+  </dialog>
+
+  <dialog id="domainSearchDialog">
+    <div>
+      <h2>도메인 검색</h2>
+      <div class="row"><input id="domainKeyword" placeholder="도메인명 일부"></div>
+      <div class="scroll vscroll-popup">
+        <table>
+          <thead><tr><th>도메인명</th><th>데이터 형식</th><th></th></tr></thead>
+          <tbody id="domainResults"></tbody>
+        </table>
+      </div>
+    </div>
+    <footer><button data-close>닫기</button></footer>
+  </dialog>
+
+  <script type="module" th:src="@{/js/tables.js}"></script>
+</main>
+</body>
+</html>

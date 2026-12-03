@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/shell :: shell('용어', ~{::main})}">
+<head><title>용어</title></head>
+<body>
+<main id="termPage" th:data-approver="${ctx.role == 'APPROVER' || ctx.role == 'ADMIN'}" th:data-co="${ctx.workCoId}">
+  <h1>용어<small>SC-25</small></h1>
+  <div class="card">
+    <form id="searchForm" class="row">
+      <label>용어명<input id="searchName" placeholder="한글명 또는 영문명"></label>
+      <label>도메인<input id="searchDomain"></label>
+      <label>상태<select id="searchStatus"><option value="">전체</option><option value="ACTIVE">사용</option><option value="UNUSABLE">사용 불가</option></select></label>
+      <button class="primary" type="submit">조회</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="row">
+      <span id="total" class="hint"></span>
+      <button class="primary right" id="newTerm">용어 등록</button>
+    </div>
+    <div class="vscroll" id="termScroll">
+      <table>
+        <thead><tr><th>용어명</th><th>영문명</th><th>도메인</th><th>타입</th><th>상태</th><th>사용처</th></tr></thead>
+        <tbody id="termRows"></tbody>
+      </table>
+    </div>
+    <div class="row">
+      <label><select id="pageSize"><option>20</option><option>50</option><option>100</option><option>200</option><option>500</option></select>건씩</label>
+      <span class="right"><button id="prev">이전</button> <span id="pageNo"></span> <button id="next">다음</button></span>
+    </div>
+  </div>
+
+  <dialog id="termDialog">
+    <div>
+      <h2 id="termTitle"></h2>
+      <div id="inUse" class="msg" hidden>사용 중인 용어는 정의만 변경할 수 있습니다.</div>
+      <div id="pending" class="msg" hidden>처리 대기 중인 변경 신청이 있습니다. 처리하거나 취소하기 전에는 변경할 수 없습니다.</div>
+      <div class="form">
+        <span>단어 입력</span><input id="wordInput" maxlength="500" placeholder="단어를 띄어 입력">
+        <span>용어명</span>
+        <span class="row"><input id="termName" readonly><button type="button" id="checkTerm" hidden>표준 점검</button></span>
+        <span id="checkLabel" hidden>점검 결과</span><div id="checkRows" hidden></div>
+        <span>단어 조합</span><span id="combination" class="hint"></span>
+        <span>영문명</span><input id="termEngName" readonly>
+        <span>정의</span><textarea id="termDefinition" rows="3" maxlength="4000"></textarea>
+        <span>도메인</span>
+        <span class="row">
+          <span id="termDomain"></span><input id="termDomainFormat" readonly>
+          <label><input type="checkbox" id="withDomain">도메인 함께 <span id="withDomainVerb">저장</span></label>
+        </span>
+      </div>
+      <div id="newDomainSection" hidden>
+        <h2>새 도메인 <span class="hint">도메인명은 용어명과 같습니다.</span></h2>
+        <div class="form">
+          <span>도메인그룹</span><select id="domainGroup"></select>
+          <span>도메인분류</span><select id="domainClass"></select>
+          <span>데이터타입</span><select id="dataType"></select>
+          <span>길이</span><input id="domainLength" type="number" min="1" max="99999">
+          <span>정밀도</span><input id="domainPrecision" type="number" min="0">
+        </div>
+        <div id="codeSection" hidden>
+          <div class="form">
+            <span>관리유형</span><select id="mgmtType"></select>
+          </div>
+          <div class="row"><strong>유효값</strong><button type="button" class="right" id="addCode">행 추가</button></div>
+          <div class="vscroll-popup">
+            <table>
+              <thead><tr><th>코드</th><th>코드명</th><th></th></tr></thead>
+              <tbody id="codeRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="form" id="reasonRow" hidden>
+        <span>신청사유</span><textarea id="requestReason" rows="2" maxlength="500"></textarea>
+      </div>
+      <div id="termMessage" class="msg" hidden></div>
+    </div>
+    <footer>
+      <button class="danger to-left" id="disableTerm" hidden>사용 불가</button>
+      <button class="danger to-left" id="discardTerm" hidden>폐기</button>
+      <button data-close>닫기</button>
+      <button class="primary" id="saveTerm" hidden>저장</button>
+    </footer>
+  </dialog>
+
+  <dialog id="statusDialog">
+    <div>
+      <h2 id="statusTitle"></h2>
+      <div id="statusNotice"></div>
+      <div class="form">
+        <span>사유</span><textarea id="statusReason" rows="3" maxlength="500"></textarea>
+      </div>
+      <div id="statusMessage" class="msg" hidden></div>
+    </div>
+    <footer><button data-close>취소</button><button class="primary" id="confirmStatus">저장</button></footer>
+  </dialog>
+
+  <script type="module" th:src="@{/js/terms.js}"></script>
+</main>
+</body>
+</html>

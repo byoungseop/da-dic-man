@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="dadic.user.BelonMapper">
+<mapper namespace="dadic.user.mapper.BelonMapper">
 
-    <select id="findValid" resultType="dadic.user.BelonRow">
+    <select id="findValid" resultType="dadic.user.row.BelonRow">
         select b.belon_no, b.user_no, b.co_id, c.co_nm, b.role_cd, b.begin_dt, b.end_dt, b.reles_yn
           from tb_us_belon b
           join tb_us_co c on c.co_id = b.co_id
@@ -29,31 +29,47 @@
 
     <sql id="belonColumns">b.belon_no, b.user_no, b.co_id, c.co_nm, b.role_cd, b.begin_dt, b.end_dt, b.reles_yn</sql>
 
-    <select id="findById" resultType="dadic.user.BelonRow">
+    <select id="findById" resultType="dadic.user.row.BelonRow">
         select <include refid="belonColumns"/>
           from tb_us_belon b join tb_us_co c on c.co_id = b.co_id
          where b.belon_no = #{belonNo}
     </select>
 
-    <select id="lockById" resultType="dadic.user.BelonRow">
+    <select id="lockById" resultType="dadic.user.row.BelonRow">
         select <include refid="belonColumns"/>
           from tb_us_belon b join tb_us_co c on c.co_id = b.co_id
          where b.belon_no = #{belonNo}
            for update of b
     </select>
 
-    <select id="findUnreleased" resultType="dadic.user.BelonRow">
+    <select id="findUnreleased" resultType="dadic.user.row.BelonRow">
         select <include refid="belonColumns"/>
           from tb_us_belon b join tb_us_co c on c.co_id = b.co_id
          where b.user_no = #{userNo} and b.co_id = #{coId} and b.reles_yn = 'N'
     </select>
 
-    <select id="findUnreleasedByUser" resultType="dadic.user.BelonRow">
+    <select id="findUnreleasedByUser" resultType="dadic.user.row.BelonRow">
         select <include refid="belonColumns"/>
           from tb_us_belon b join tb_us_co c on c.co_id = b.co_id
          where b.user_no = #{userNo} and b.reles_yn = 'N'
          order by c.co_nm, b.co_id
     </select>
+
+    <select id="findUnreleasedByUsers" resultType="dadic.user.row.BelonRow">
+        select <include refid="belonColumns"/>
+          from tb_us_belon b join tb_us_co c on c.co_id = b.co_id
+         where b.reles_yn = 'N'
+           and b.user_no in
+        <foreach collection="userNos" item="no" open="(" separator="," close=")">#{no}</foreach>
+        <if test="coId != null">and b.co_id = #{coId}</if>
+         order by b.user_no, c.co_nm, b.co_id
+    </select>
+
+    <update id="release">
+        update tb_us_belon
+           set reles_yn = 'Y', reles_dttm = #{now}, reles_user_no = #{modUserNo}, mod_dttm = #{now}, mod_user_no = #{modUserNo}
+         where belon_no = #{belonNo}
+    </update>
 
     <update id="updateEnd">
         update tb_us_belon
