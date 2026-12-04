@@ -346,6 +346,7 @@
 
     <sql id="closeSet">recm_stat_cd = 'DONE',
         fin_sp_cd = case when recm_stat_cd = 'DONE' then fin_sp_cd else 'TARGET_DELETED' end,
+        fin_user_no = case when recm_stat_cd = 'DONE' then fin_user_no else #{userNo} end,
         fin_dttm = case when recm_stat_cd = 'DONE' then fin_dttm else #{now} end</sql>
 
     <update id="closeTempColumnAdvices">

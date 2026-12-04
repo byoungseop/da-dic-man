@@ -3,11 +3,7 @@
 <mapper namespace="dadic.advice.mapper.AdviceMapper">
 
     <!-- 임시저장에 연결된 권고는 그 회사의 APPROVER 이상과 작업 사용자만 본다(LR-34) -->
-    <select id="findOpen" resultType="dadic.advice.row.AdviceRow">
-        select a.recm_no, s.co_id, c.co_nm, s.sys_nm, a.tbl_no, tt.temp_tbl_no, a.sbj_tbl_nm, a.sbj_column_nm,
-               a.recm_kind_cd, a.recm_cnts, a.recm_stat_cd, a.wrt_dttm,
-               (select u.user_nm from tb_us_user u where u.user_no = a.wrt_user_no) as wrt_user_nm,
-               (select u.user_nm from tb_us_user u where u.user_no = a.proc_user_no) as proc_user_nm
+    <sql id="listFrom">
           from tb_ad_recm a
           join tb_us_sbj_sys s on s.sys_no = a.sys_no
           join tb_us_co c on c.co_id = s.co_id
@@ -18,9 +14,94 @@
                         having count(*) &gt; 0) m on true
           left join tb_sc_temp_column tc on tc.temp_column_no = a.temp_column_no
           left join tb_sc_temp_tbl tt on tt.temp_tbl_no = coalesce(a.temp_tbl_no, tc.temp_tbl_no)
-         where a.recm_stat_cd &lt;&gt; 'DONE'
-           and (tt.temp_tbl_no is null or m.approver or #{admin} or tt.wrk_user_no = #{userNo})
-         order by case when a.recm_stat_cd = 'UNCHECKED' then 0 else 1 end, a.wrt_dttm, a.recm_no
-         limit #{limit}
+         where (tt.temp_tbl_no is null or m.approver or #{admin} or tt.wrk_user_no = #{userNo})
+        <if test="coId != null">
+           and s.co_id = #{coId}
+        </if>
+        <if test="recmNo != null">
+           and a.recm_no = #{recmNo}
+        </if>
+        <if test="tblNo != null">
+           and a.tbl_no = #{tblNo}
+        </if>
+        <if test="tempTblNo != null">
+           and tt.temp_tbl_no = #{tempTblNo}
+        </if>
+        <if test="tableName != null">
+           and a.sbj_tbl_nm ilike '%' || #{tableName} || '%' escape '\'
+        </if>
+        <if test="status != null">
+           and a.recm_stat_cd = #{status}
+        </if>
+        <if test="openOnly">
+           and a.recm_stat_cd &lt;&gt; 'DONE'
+        </if>
+    </sql>
+
+    <select id="findList" resultType="dadic.advice.row.AdviceRow">
+        select a.recm_no, s.co_id, c.co_nm, s.sys_nm, a.tbl_no, tt.temp_tbl_no, a.sbj_tbl_nm, a.sbj_column_nm,
+               a.recm_kind_cd, a.recm_cnts, a.recm_stat_cd, a.fin_sp_cd, a.wrt_dttm, a.proc_begin_dttm, a.fin_dttm,
+               (select u.user_nm from tb_us_user u where u.user_no = a.wrt_user_no) as wrt_user_nm,
+               (select u.user_nm from tb_us_user u where u.user_no = a.proc_user_no) as proc_user_nm,
+               (select u.user_nm from tb_us_user u where u.user_no = a.fin_user_no) as fin_user_nm
+        <include refid="listFrom"/>
+         order by case a.recm_stat_cd when 'UNCHECKED' then 0 when 'IN_PROGRESS' then 1 else 2 end, a.wrt_dttm, a.recm_no
+         limit #{limit} offset #{offset}
     </select>
+
+    <select id="countList" resultType="int">
+        select count(*) <include refid="listFrom"/>
+    </select>
+
+    <select id="findTableTarget" resultType="dadic.advice.row.AdviceTargetRow">
+        select s.co_id, st.sys_no, st.tbl_no, st.tbl_nm, st.del_yn
+          from tb_sc_tbl st
+          join tb_us_sbj_sys s on s.sys_no = st.sys_no
+         where st.tbl_no = #{tblNo}
+    </select>
+
+    <select id="findColumnTarget" resultType="dadic.advice.row.AdviceTargetRow">
+        select s.co_id, st.sys_no, st.tbl_no, sc.column_no, st.tbl_nm, sc.column_nm,
+               case when st.del_yn = 'Y' or sc.del_yn = 'Y' then 'Y' else 'N' end as del_yn
+          from tb_sc_column sc
+          join tb_sc_tbl st on st.tbl_no = sc.tbl_no
+          join tb_us_sbj_sys s on s.sys_no = st.sys_no
+         where sc.column_no = #{columnNo}
+    </select>
+
+    <!-- 수정본의 임시 테이블을 대상으로 하면 등록 테이블 권고가 된다(LR-38) -->
+    <select id="findTempTarget" resultType="dadic.advice.row.AdviceTargetRow">
+        select s.co_id, tt.sys_no, tt.tbl_no, case when tt.tbl_no is null then tt.temp_tbl_no end as temp_tbl_no,
+               tt.tbl_nm, 'N' as del_yn
+          from tb_sc_temp_tbl tt
+          join tb_us_sbj_sys s on s.sys_no = tt.sys_no
+         where tt.temp_tbl_no = #{tempTblNo}
+    </select>
+
+    <select id="findTempColumnTarget" resultType="dadic.advice.row.AdviceTargetRow">
+        select s.co_id, tt.sys_no, tt.tbl_no, tc.column_no, tc.temp_tbl_no, tc.temp_column_no, tt.tbl_nm, tc.column_nm,
+               'N' as del_yn
+          from tb_sc_temp_column tc
+          join tb_sc_temp_tbl tt on tt.temp_tbl_no = tc.temp_tbl_no
+          join tb_us_sbj_sys s on s.sys_no = tt.sys_no
+         where tc.temp_column_no = #{tempColumnNo}
+    </select>
+
+    <insert id="insertAdvice">
+        insert into tb_ad_recm (sys_no, tbl_no, column_no, temp_tbl_no, temp_column_no, sbj_tbl_nm, sbj_column_nm,
+                                recm_kind_cd, recm_cnts, recm_stat_cd, wrt_user_no, wrt_dttm)
+        values (#{target.sysNo}, #{target.tblNo,jdbcType=NUMERIC}, #{target.columnNo,jdbcType=NUMERIC},
+                #{target.tempTblNo,jdbcType=NUMERIC}, #{target.tempColumnNo,jdbcType=NUMERIC}, #{target.tblNm},
+                #{target.columnNm,jdbcType=VARCHAR}, #{kind}, #{content}, 'UNCHECKED', #{userNo}, #{now})
+    </insert>
+
+    <update id="startAdvice">
+        update tb_ad_recm set recm_stat_cd = 'IN_PROGRESS', proc_user_no = #{userNo}, proc_begin_dttm = #{now}
+         where recm_no = #{recmNo} and recm_stat_cd = 'UNCHECKED'
+    </update>
+
+    <update id="finishAdvice">
+        update tb_ad_recm set recm_stat_cd = 'DONE', fin_sp_cd = 'PROCESSED', fin_user_no = #{userNo}, fin_dttm = #{now}
+         where recm_no = #{recmNo} and recm_stat_cd &lt;&gt; 'DONE'
+    </update>
 </mapper>
