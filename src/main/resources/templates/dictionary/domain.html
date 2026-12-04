@@ -30,16 +30,19 @@
   <dialog id="domainDialog">
     <div>
       <h2 id="domainTitle"></h2>
-      <div id="inUse" class="msg" hidden>사용 중인 도메인은 정의만 변경할 수 있습니다. 코드 유효값은 추가와 코드명·사용여부 변경이 가능합니다.</div>
+      <div id="inUse" class="msg" hidden>사용 중인 도메인은 저장 형식, 표현 형식, 단위, 허용값, 정의만 변경할 수 있습니다. 코드 유효값은 추가와 코드명·사용여부 변경이 가능합니다.</div>
       <div id="pending" class="msg" hidden>처리 대기 중인 변경 신청이 있습니다. 처리하거나 취소하기 전에는 변경할 수 없습니다. 코드 유효값은 변경할 수 있습니다.</div>
       <div class="form">
         <span>도메인명</span><input id="domainName" maxlength="100">
-        <span>도메인그룹</span><select id="domainGroup"></select>
-        <span>도메인분류</span><select id="domainClass"></select>
-        <span>데이터타입</span><select id="dataType"></select>
-        <span>길이</span><input id="domainLength" type="number" min="1" max="99999">
-        <span>정밀도</span><input id="domainPrecision" type="number" min="0">
+        <span>도메인그룹</span>
+        <span class="inline"><select id="domainGroup"></select><span>도메인분류</span><select id="domainClass"></select></span>
+        <span>데이터타입</span>
+        <span class="inline"><select id="dataType"></select><span>전체</span><input id="domainLength" type="number" min="1" max="99999"><span>소수</span><input id="domainPrecision" type="number" min="0"></span>
         <span>데이터 형식</span><input id="domainFormat" readonly>
+        <span>저장 형식</span><input id="storeFormat" maxlength="200">
+        <span>표현 형식</span><input id="exprFormat" maxlength="200">
+        <span>단위</span><input id="domainUnit" maxlength="100">
+        <span>허용값</span><input id="allowedValue" maxlength="200">
         <span>정의</span><textarea id="domainDefinition" rows="3" maxlength="4000"></textarea>
       </div>
       <div id="codeSection" hidden>

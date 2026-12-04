@@ -1,21 +1,26 @@
 /* 2026-11-29 00:03 도메인 목록·상세 시안 추가 */
 (() => {
   const $ = (selector) => document.querySelector(selector);
+  /* 2026-12-05 01:05 도메인그룹·분류 코드 개편 반영 */
   const domainClasses = {
-    "명칭/설명": ["내용", "명", "주소"],
-    "코드": ["코드", "토글"],
-    "번호/ID": ["ID", "등록번호", "번호", "일련번호", "전화번호", "지역식별번호"],
-    "날짜/시간": ["년", "시간", "시분", "월", "일", "일시"],
-    "금액/숫자": ["값", "금액", "수", "순서", "순위", "율"],
+    "번호": ["계좌번호", "지역식별번호", "사업자등록번호", "건물본번", "건물번호", "건물부번", "법인등록번호", "신용카드번호", "운전면허번호", "암호화번호", "전자납부번호", "팩스번호", "외국인등록번호", "ID", "아이핀번호", "본번", "번호", "구우편번호", "여권번호", "등록번호", "주민등록번호", "일련번호", "부번", "전화번호", "자동차등록번호", "차대번호", "우편번호"],
+    "금액": ["금액", "비용", "요금", "가격"],
+    "수량": ["면적", "수", "좌표", "경도", "위도", "순위", "순서", "값"],
+    "율": ["율"],
+    "날짜/시간": ["일자", "일", "일시", "시분", "시분초", "월", "시간", "년", "년월", "연월일", "연월일시분", "연월일시분초", "연도"],
+    "명칭": ["주소", "상세주소", "명"],
+    "내용": ["내용"],
+    "여부": ["유무", "토글", "여부"],
+    "코드": ["코드"],
   };
-  const domain = (name, group, cls, type, extra = {}) => ({ name, group, cls, type, length: "", precision: "", def: "", codeType: "공통", codes: [], state: "사용", ...extra });
+  const domain = (name, group, cls, type, extra = {}) => ({ name, group, cls, type, length: "", precision: "", store: "", expr: "", unit: "", allowed: "", def: "", codeType: "공통", codes: [], state: "사용", ...extra });
   const domains = [
-    domain("번호_vc20", "번호/ID", "번호", "VARCHAR", { length: "20" }),
-    domain("일자_dt", "날짜/시간", "일", "DATE"),
-    domain("명_vc128", "명칭/설명", "명", "VARCHAR", { length: "128" }),
-    domain("금액_n15", "금액/숫자", "금액", "NUMERIC", { length: "15" }),
+    domain("번호_vc20", "번호", "번호", "VARCHAR", { length: "20" }),
+    domain("일자_dt", "날짜/시간", "일자", "DATE"),
+    domain("명_vc128", "명칭", "명", "VARCHAR", { length: "128" }),
+    domain("금액_n15", "금액", "금액", "NUMERIC", { length: "15" }),
     domain("결재상태코드", "코드", "코드", "VARCHAR", { length: "1", codes: [{ code: "1", name: "대기", use: true }, { code: "2", name: "승인", use: true }, { code: "3", name: "반려", use: true }] }),
-    domain("율_n5_2", "금액/숫자", "율", "NUMERIC", { length: "5", precision: "2" }),
+    domain("율_n5_2", "율", "율", "NUMERIC", { length: "5", precision: "2" }),
   ];
   const terms = [
     { name: "주문번호", eng: "ORD_NO", domain: "번호_vc20", state: "사용" },
@@ -138,7 +143,8 @@
     fillClasses($("#domainClass"), $("#domainGroup").value, false);
     if (item) $("#domainClass").value = item.cls;
     $("#dataType").value = item ? item.type : "VARCHAR";
-    [["#length", "length"], ["#precision", "precision"], ["#domainDef", "def"]]
+    /* 2026-12-05 01:05 저장 형식·표현 형식·단위·허용값 */
+    [["#length", "length"], ["#precision", "precision"], ["#storeFormat", "store"], ["#exprFormat", "expr"], ["#domainUnit", "unit"], ["#allowedValue", "allowed"], ["#domainDef", "def"]]
       .forEach(([selector, key]) => { $(selector).value = item ? item[key] : ""; });
     $("#requestReason").value = "";
     /* 2026-11-29 01:02 관리유형 radio, 기본값 공통 */
@@ -146,14 +152,15 @@
       radio.checked = radio.value === (item ? item.codeType : "공통");
       radio.disabled = locked;
     });
-    ["#domainGroup", "#domainClass", "#dataType", "#length", "#precision", "#domainDef", "#requestReason", "#saveDomain"]
+    /* 2026-12-05 01:05 사용 중에도 형식·단위·허용값·정의는 변경 */
+    ["#domainGroup", "#domainClass", "#dataType", "#length", "#precision"]
       .forEach((s) => { $(s).disabled = locked; });
     $("#codeRows").replaceChildren();
     (item ? item.codes : []).forEach(addCodeRow);
     $("#codeHint").textContent = item ? "추가와 코드명·사용여부 변경은 신청 없이 바로 반영합니다. 코드값은 수정·삭제하지 않습니다." : "없어도 진행할 수 있습니다.";
     /* 2026-11-29 01:14 사용 중인 코드 도메인은 유효값만 바로 저장 */
     const codeOnly = locked && item.group === "코드";
-    $("#saveDomain").disabled = locked && !codeOnly;
+    $("#saveDomain").disabled = false;
     $("#saveDomain").textContent = codeOnly ? "저장" : saveLabel();
     /* 2026-11-29 00:12 사용처가 없는 도메인만 폐기 */
     $("#retireDomain").hidden = !item || locked;
@@ -244,7 +251,7 @@
     /* 2026-11-29 17:15 코드값 중복 방지 */
     if (duplicatedCode()) return showMessage("코드값이 중복됩니다.");
     /* 2026-11-29 01:14 유효값은 승인 없이 바로 반영 */
-    if (current && usageOf(current).length) {
+    if (current && usageOf(current).length && current.group === "코드") {
       if (!confirm("저장할까요? 유효값은 승인 없이 바로 반영합니다.")) return;
       alert("[시안] 유효값을 바로 반영하고 변경 이력을 남깁니다.");
       $("#domainDialog").close();
@@ -284,11 +291,11 @@
   $("#checkUpload").addEventListener("click", () => {
     /* 2026-11-29 18:34 정의 입력 */
     uploadData = [
-      { name: "수량_n10", group: "금액/숫자", cls: "수", type: "NUMERIC", length: "10", precision: "", def: "수량을 나타내는 값" },
-      { name: "일자_dt", group: "날짜/시간", cls: "일", type: "DATE", length: "", precision: "", def: "" },
-      { name: "비고_vc400", group: "명칭/설명", cls: "비고", type: "VARCHAR", length: "400", precision: "", def: "" },
-      { name: "주소_vc200", group: "명칭/설명", cls: "주소", type: "VARCHAR", length: "", precision: "", def: "" },
-      { name: "수량_n10", group: "금액/숫자", cls: "수", type: "NUMERIC", length: "10", precision: "", def: "" },
+      { name: "수량_n10", group: "수량", cls: "수", type: "NUMERIC", length: "10", precision: "", def: "수량을 나타내는 값" },
+      { name: "일자_dt", group: "날짜/시간", cls: "일자", type: "DATE", length: "", precision: "", def: "" },
+      { name: "비고_vc400", group: "내용", cls: "비고", type: "VARCHAR", length: "400", precision: "", def: "" },
+      { name: "주소_vc200", group: "명칭", cls: "주소", type: "VARCHAR", length: "", precision: "", def: "" },
+      { name: "수량_n10", group: "수량", cls: "수", type: "NUMERIC", length: "10", precision: "", def: "" },
     ];
     $("#uploadResult").hidden = false;
     check();

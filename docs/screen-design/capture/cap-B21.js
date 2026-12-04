@@ -7,12 +7,12 @@ run(async (h)=>{
   await p.click('#newWord');
   await p.type('#wordName','적립금'); await p.type('#wordAbbr','AMT'); await p.type('#wordFull','Accumulated money');
   await h.sleep(200); await p.evaluate(()=>document.activeElement&&document.activeElement.blur());
-  await h.shot(p,'SC-21-02',[['#wordName',1],['#wordAbbr',2],['#wordFull',3],['#kindClass',4],['#wordDef',5],['#wordBanned',6],['#synonymRows tr',7],['#requestReason',8],['#saveWord',9]]);
+  await h.shot(p,'SC-21-02',[['#wordName',1],['#wordAbbr',2],['#wordFull',3],['#kindClass',4],['#wordClass',5],['#wordDef',6],['#wordBanned',7],['#synonymRows tr',8],['#requestReason',9],['#saveWord',10]]);
   await p.close();
   p=await h.open('word.html','APPROVER');
   await p.click('#wordRows a');
   await h.sleep(200); await p.evaluate(()=>document.activeElement&&document.activeElement.blur());
-  await h.shot(p,'SC-21-03',[['#inUse',1],['#wordAbbr',2],['#kindClass',3],['#synonymRows input',4],['#saveWord',5]]);
+  await h.shot(p,'SC-21-03',[['#inUse',1],['#wordAbbr',2],['#kindClass',3],['#wordClass',4],['#synonymRows input',5],['#saveWord',6]]);
   await p.close();
   p=await h.open('word.html','APPROVER');
   await p.click('#wordRows button');

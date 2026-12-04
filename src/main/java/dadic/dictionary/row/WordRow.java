@@ -13,7 +13,10 @@ public class WordRow {
     public String engAbbrNm;
     public String engFullNm;
     public String clswdYn;
+    public String domainClasfCd;
+    public String domainClasfNm;
     public String definCnts;
+    public String synonymNms;
     public Integer frstSeqno;
     public String stdStatCd;
     public LocalDateTime regDttm;

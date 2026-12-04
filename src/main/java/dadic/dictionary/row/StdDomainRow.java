@@ -16,7 +16,11 @@ public class StdDomainRow {
     public String dataTypeCd;
     public String dataTypeNm;
     public Integer domainLenth;
-    public Integer precs;
+    public Integer domainScale;
+    public String storeFmtCnts;
+    public String exprFmtCnts;
+    public String unitNm;
+    public String alowValCnts;
     public String definCnts;
     public String cdMgntTypeCd;
     public String stdStatCd;

@@ -42,7 +42,7 @@ import dadic.user.mapper.CompanyMapper;
 public class WordService {
 
     public record WordItem(Long wordNo, String wordNm, String engAbbrNm, String engFullNm, String classWordYn,
-            int prioritySeq, int usageCount) {
+            String domainClasfNm, String synonymNms, int prioritySeq, int usageCount) {
     }
 
     public record WordPage(List<WordItem> items, int total, int page, int size) {
@@ -52,12 +52,12 @@ public class WordService {
     }
 
     public record WordDetail(Long wordNo, String wordNm, String engAbbrNm, String engFullNm, String classWordYn,
-            String definition, List<String> forbiddenWords, boolean inUse, String version, List<Synonym> synonyms,
+            String domainClasfCd, String definition, List<String> forbiddenWords, boolean inUse, String version, List<Synonym> synonyms,
             boolean pending) {
     }
 
-    public record WordForm(String wordNm, String engAbbrNm, String engFullNm, String classWordYn, String definition,
-            String forbiddenWords, List<Long> priorityOrder, String version, String requestReason) {
+    public record WordForm(String wordNm, String engAbbrNm, String engFullNm, String classWordYn, String domainClasfCd,
+            String definition, String forbiddenWords, List<Long> priorityOrder, String version, String requestReason) {
     }
 
     private record Change(WordRow word, List<String> forbidden, List<String> oldForbidden, boolean abbrChanged,
@@ -89,8 +89,8 @@ public class WordService {
         String fullKey = likeKey(fullName);
         List<WordItem> items = new ArrayList<>();
         for (WordRow row : wordMapper.findList(coId, nameKey, fullKey, pageSize, (long) (pageNo - 1) * pageSize)) {
-            items.add(new WordItem(row.wordNo, row.wordKornm, row.engAbbrNm, row.engFullNm, row.clswdYn, row.frstSeqno,
-                    row.usageCount));
+            items.add(new WordItem(row.wordNo, row.wordKornm, row.engAbbrNm, row.engFullNm, row.clswdYn,
+                    row.domainClasfNm, row.synonymNms, row.frstSeqno, row.usageCount));
         }
         return new WordPage(items, wordMapper.countList(coId, nameKey, fullKey), pageNo, pageSize);
     }
@@ -169,6 +169,9 @@ public class WordService {
         }
         if (!word.clswdYn.equals(before.clswdYn)) {
             history(before, "분류어여부", before.clswdYn, null, context.userNo, now);
+        }
+        if (!Objects.equals(word.domainClasfCd, before.domainClasfCd)) {
+            history(before, "도메인분류", before.domainClasfCd, null, context.userNo, now);
         }
         if (!Objects.equals(word.definCnts, before.definCnts)) {
             history(before, "정의", before.definCnts, null, context.userNo, now);
@@ -305,6 +308,7 @@ public class WordService {
             throw badRequest("사용 중인 단어는 분류어여부를 변경할 수 없습니다.");
         }
         boolean fieldChanged = abbrChanged || classChanged || !Objects.equals(word.engFullNm, before.engFullNm)
+                || !Objects.equals(word.domainClasfCd, before.domainClasfCd)
                 || !Objects.equals(word.definCnts, before.definCnts);
         return new Change(word, forbidden, oldForbidden, abbrChanged, forbiddenChanged, fieldChanged);
     }
@@ -329,6 +333,12 @@ public class WordService {
             throw badRequest("분류어여부는 Y 또는 N입니다.");
         }
         word.clswdYn = classWord;
+        if ("Y".equals(classWord)) {
+            if (form.domainClasfCd() == null || wordMapper.countDomainClass(form.domainClasfCd()) == 0) {
+                throw badRequest("분류어는 도메인 분류를 선택하세요.");
+            }
+            word.domainClasfCd = form.domainClasfCd();
+        }
     }
 
     private List<String> forbiddenWords(String raw) {
@@ -411,7 +421,8 @@ public class WordService {
     }
 
     private WordDetail view(WordRow row) {
-        return new WordDetail(row.wordNo, row.wordKornm, row.engAbbrNm, row.engFullNm, row.clswdYn, row.definCnts,
+        return new WordDetail(row.wordNo, row.wordKornm, row.engAbbrNm, row.engFullNm, row.clswdYn,
+                row.domainClasfCd, row.definCnts,
                 wordMapper.findForbidden(row.wordNo), wordMapper.countUsage(row.wordNo) > 0, row.version(),
                 synonymsOf(row.coId, row.engAbbrNm),
                 requestMapper.countWaitingChange(RequestRow.KIND_WORD, row.wordNo) > 0);

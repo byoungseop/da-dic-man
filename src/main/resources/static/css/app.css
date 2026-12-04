@@ -17,6 +17,8 @@ header form button { height: var(--h); }
 .combobox li.none { cursor: default; color: var(--c-text-mute); }
 dialog footer .to-left:not(:has(~ .to-left:not([hidden]))) { margin-right: auto; }
 .row .grow { flex: 1; }
+.form > .inline { display: flex; align-items: center; gap: 8px; }
+.form > .inline > select, .form > .inline > input { flex: 1; min-width: 0; }
 .row.pager { justify-content: center; margin-top: 8px; }
 .split .row h2 { margin: 0; }
 .split > .card.paged { display: flex; flex-direction: column; overflow: hidden; }
@@ -28,7 +30,10 @@ dialog.page > div { flex: 1; min-height: 0; overflow: auto; }
 .multiline { white-space: pre-line; }
 table.columns .c-name { width: 14%; }
 table.columns .c-domain { width: 11%; }
-table.columns .c-type { width: 12%; }
+table.columns .c-type { width: 250px; }
+table.columns .type-cell { display: flex; gap: 4px; }
+table.columns .type-cell select { flex: 1; min-width: 0; }
+table.columns .type-cell input.digits { flex: none; width: calc(4ch + 28px); }
 table.columns .c-default { width: 8%; }
 table.columns .c-icon { width: 44px; }
 table.columns .c-check { width: 30px; }

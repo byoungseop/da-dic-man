@@ -52,9 +52,11 @@ const termUsage = async (url, name) => {
 const tabs = {
   words: {
     title: '단어',
-    heads: [['한글명', true], ['영문약어', true], ['영문정식명', false], ['분류어여부', false], ['정의', false]],
+    heads: [['한글명', true], ['영문약어', true], ['영문정식명', false], ['분류어여부', false], ['도메인 분류', false], ['우선순위', false],
+      ['이음동의어', false], ['정의', false]],
     row: (w) => ({
-      cells: [w.wordNm, w.engAbbrNm, w.engFullNm, w.classWordYn, w.definition],
+      cells: [w.wordNm, w.engAbbrNm, w.engFullNm, w.classWordYn, w.domainClasfNm, String(w.prioritySeq), w.synonymNms,
+        w.definition],
       next: () => termUsage(`${company}/words/${w.wordNo}/usages`, w.wordNm),
     }),
   },

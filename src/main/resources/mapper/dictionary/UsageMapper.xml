@@ -32,9 +32,9 @@
 
     <!-- 원본과 용어가 같은 임시 컬럼은 화면에서 뺀다(R-S-25) -->
     <select id="findTermUsages" resultType="dadic.dictionary.row.ColumnRow">
-        select u.sys_nm, u.tbl_nm, u.tbl_eng_nm, u.column_seqno, u.column_nm, u.column_eng_nm, u.domain_nm, u.data_type_cnts
+        select u.sys_nm, u.tbl_nm, u.tbl_eng_nm, u.column_seqno, u.column_nm, u.column_eng_nm, u.domain_nm, z.cd_nm as column_type_nm, u.data_lenth, u.data_scale
           from (select s.sys_nm, st.tbl_nm, st.tbl_eng_nm, sc.column_seqno, sc.column_nm, sc.column_eng_nm, d.domain_nm,
-                       sc.data_type_cnts
+                       sc.data_type_cd, sc.data_lenth, sc.data_scale
                   from tb_sc_column sc
                   join tb_sc_tbl st on st.tbl_no = sc.tbl_no
                   join tb_us_sbj_sys s on s.sys_no = st.sys_no
@@ -42,7 +42,7 @@
                  where sc.trm_no = #{trmNo} and sc.del_yn = 'N' and st.del_yn = 'N'
                  union all
                 select s.sys_nm, tt.tbl_nm || case when tt.tbl_no is null then '(신규)' else '(수정)' end, tt.tbl_eng_nm,
-                       tc.column_seqno, tc.column_nm, tc.column_eng_nm, d.domain_nm, tc.data_type_cnts
+                       tc.column_seqno, tc.column_nm, tc.column_eng_nm, d.domain_nm, tc.data_type_cd, tc.data_lenth, tc.data_scale
                   from tb_sc_temp_column tc
                   join tb_sc_temp_tbl tt on tt.temp_tbl_no = tc.temp_tbl_no
                   join tb_us_sbj_sys s on s.sys_no = tt.sys_no
@@ -50,6 +50,7 @@
                   left join tb_st_domain d on d.domain_no = tc.domain_no
                  where tc.trm_no = #{trmNo} and tc.del_yn = 'N'
                    and (oc.column_no is null or oc.trm_no is distinct from tc.trm_no)) u
+          left join tb_cm_comm_cd z on z.cd_grp_id = 'DATA_TYPE_CD' and z.cd_val = u.data_type_cd
          order by u.sys_nm, u.tbl_nm, u.column_seqno
     </select>
 </mapper>

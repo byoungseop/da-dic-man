@@ -206,11 +206,12 @@ public class StandardRequestService {
         return lines;
     }
 
-    private static Map<String, String> values(WordRow word, List<String> forbidden) {
+    private Map<String, String> values(WordRow word, List<String> forbidden) {
         Map<String, String> values = new LinkedHashMap<>();
         values.put("영문약어", word.engAbbrNm);
         values.put("영문정식명", word.engFullNm);
         values.put("분류어여부", word.clswdYn);
+        values.put("도메인분류", codeName("도메인분류", word.domainClasfCd));
         values.put("정의", word.definCnts);
         values.put("금칙어", forbidden.isEmpty() ? null : String.join(",", forbidden.stream().sorted().toList()));
         return values;
@@ -222,7 +223,11 @@ public class StandardRequestService {
         values.put("도메인분류", codeName("도메인분류", domain.domainClasfCd));
         values.put("데이터타입", codeName("데이터타입", domain.dataTypeCd));
         values.put("길이", Objects.toString(domain.domainLenth, null));
-        values.put("정밀도", Objects.toString(domain.precs, null));
+        values.put("소수", Objects.toString(domain.domainScale, null));
+        values.put("저장형식", domain.storeFmtCnts);
+        values.put("표현형식", domain.exprFmtCnts);
+        values.put("단위", domain.unitNm);
+        values.put("허용값", domain.alowValCnts);
         values.put("정의", domain.definCnts);
         values.put("관리유형", codeName("관리유형", domain.cdMgntTypeCd));
         return values;
@@ -313,13 +318,14 @@ public class StandardRequestService {
     }
 
     private static WordForm wordForm(WordRow rqt, String forbidden, String version, String reason) {
-        return new WordForm(rqt.wordKornm, rqt.engAbbrNm, rqt.engFullNm, rqt.clswdYn, rqt.definCnts, forbidden, null,
-                version, reason);
+        return new WordForm(rqt.wordKornm, rqt.engAbbrNm, rqt.engFullNm, rqt.clswdYn, rqt.domainClasfCd, rqt.definCnts,
+                forbidden, null, version, reason);
     }
 
     private static DomainForm domainForm(StdDomainRow rqt, List<CodeValueRow> values, String version, String reason) {
         return new DomainForm(rqt.domainNm, rqt.domainGrpCd, rqt.domainClasfCd, rqt.dataTypeCd, rqt.domainLenth,
-                rqt.precs, rqt.definCnts, rqt.cdMgntTypeCd,
+                rqt.domainScale, rqt.storeFmtCnts, rqt.exprFmtCnts, rqt.unitNm, rqt.alowValCnts, rqt.definCnts,
+                rqt.cdMgntTypeCd,
                 values.stream().map(v -> new CodeValue(v.cdVal, v.cdNm, v.useYn)).toList(), version, reason);
     }
 

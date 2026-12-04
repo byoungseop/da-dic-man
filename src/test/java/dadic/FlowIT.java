@@ -498,6 +498,10 @@ class FlowIT {
         assertTrue(body(admin, url + "?name=cu").contains("\"total\":2"));
         assertTrue(body(admin, url + "?name=%25").contains("\"total\":0"));
         assertTrue(body(admin, url + "/synonyms?abbr=cust").contains("고객"));
+        assertEquals(201, sendJson(post(url), admin, word("내방객", "CUST", "")).getResponse().getStatus());
+        assertTrue(body(admin, url + "?name=cu").contains("\"synonymNms\":\"고객,금액\""));
+        assertTrue(body(admin, "/api/companies/ITM/search/words?keyword=cust")
+                .contains("\"prioritySeq\":3,\"synonymNms\":\"고객,금액\""));
         mvc.perform(get("/words").session(admin)).andExpect(status().isOk());
 
         String discard = "{\"status\":\"DISCARDED\",\"reason\":\"중복\"}";
@@ -539,14 +543,16 @@ class FlowIT {
         String terms = "/api/companies/ITM/terms";
         String words = "/api/companies/ITM/words";
 
-        String number = "{\"domainNm\":\"번호_vc20\",\"groupCd\":\"NO_ID\",\"classCd\":\"NO\",\"dataTypeCd\":\"VARCHAR\",\"length\":20}";
+        String number = "{\"domainNm\":\"번호_vc20\",\"groupCd\":\"NO\",\"classCd\":\"NO\",\"dataTypeCd\":\"VARCHAR\",\"length\":20}";
         assertEquals(201, sendJson(post(domains), admin, number).getResponse().getStatus());
         assertEquals(409, sendJson(post(domains), admin, number).getResponse().getStatus());
-        assertEquals(400, sendJson(post(domains), admin, number.replace("NO_ID", "CODE")).getResponse().getStatus());
+        assertEquals(400, sendJson(post(domains), admin, number.replace("\"groupCd\":\"NO\"", "\"groupCd\":\"CODE\"")).getResponse().getStatus());
         assertEquals(409, sendJson(post(domains), user, number).getResponse().getStatus());
         long numberNo = no("domain_no", "tb_st_domain", "domain_nm", "번호_VC20");
+        assertEquals(400, sendJson(post(domains), admin, "{\"domainNm\":\"율\",\"groupCd\":\"NO\",\"classCd\":\"NO\","
+                + "\"dataTypeCd\":\"NUMERIC\",\"length\":5,\"scale\":9}").getResponse().getStatus());
 
-        String code = "{\"domainNm\":\"결재상태코드\",\"groupCd\":\"CODE\",\"classCd\":\"CD\",\"dataTypeCd\":\"CHAR\",\"length\":1,"
+        String code = "{\"domainNm\":\"결재상태코드\",\"groupCd\":\"CODE\",\"classCd\":\"CODE\",\"dataTypeCd\":\"CHAR\",\"length\":1,"
                 + "\"codeValues\":[{\"cdVal\":\"1\",\"cdNm\":\"대기\"}]}";
         assertEquals(201, sendJson(post(domains), admin, code).getResponse().getStatus());
         long codeNo = no("domain_no", "tb_st_domain", "domain_nm", "결재상태코드");
@@ -561,8 +567,11 @@ class FlowIT {
         assertTrue(body(admin, "/api/codes/DOMAIN_CLASF_CD").contains("\"higherCdVal\":\"CODE\""));
 
         assertEquals(201, sendJson(post(words), admin, "{\"wordNm\":\"주문\",\"engAbbrNm\":\"ORD\"}").getResponse().getStatus());
-        assertEquals(201, sendJson(post(words), admin, "{\"wordNm\":\"번호\",\"engAbbrNm\":\"NO\",\"classWordYn\":\"Y\"}")
-                .getResponse().getStatus());
+        String classWord = "{\"wordNm\":\"번호\",\"engAbbrNm\":\"NO\",\"classWordYn\":\"Y\"";
+        assertEquals(400, sendJson(post(words), admin, classWord + "}").getResponse().getStatus());
+        assertEquals(400, sendJson(post(words), admin, classWord + ",\"domainClasfCd\":\"999\"}").getResponse().getStatus());
+        assertEquals(201, sendJson(post(words), admin, classWord + ",\"domainClasfCd\":\"NO\"}").getResponse().getStatus());
+        assertTrue(body(admin, words + "?name=NO").contains("\"domainClasfNm\":\"번호\""));
         long order = wordNo("주문");
         long seq = wordNo("번호");
         String composed = sendJson(post(terms + "/compositions"), admin, "{\"input\":\" 주문  번호 손님 \"}").getResponse()
@@ -582,7 +591,7 @@ class FlowIT {
         assertFalse(body(admin, terms + "/" + trm + "/validation").contains("false"));
 
         long customer = wordNo("고객");
-        String together = "{\"wordNos\":[" + customer + "," + seq + "],\"newDomain\":{\"groupCd\":\"NO_ID\",\"classCd\":\"NO\","
+        String together = "{\"wordNos\":[" + customer + "," + seq + "],\"newDomain\":{\"groupCd\":\"NO\",\"classCd\":\"NO\","
                 + "\"dataTypeCd\":\"NUMERIC\",\"length\":10}}";
         assertEquals(201, sendJson(post(terms), admin, together).getResponse().getStatus());
         long second = no("trm_no", "tb_st_trm", "trm_nm", "고객번호");
@@ -593,7 +602,8 @@ class FlowIT {
         jdbc.update("insert into tb_sc_tbl (tbl_no, sys_no, tbl_nm, tbl_eng_nm, del_yn, ver_no, reg_dttm, reg_user_no)"
                 + " values (9001, 9001, '주문', 'ORD', 'N', 1, now(), 1)");
         jdbc.update("insert into tb_sc_column (column_no, tbl_no, column_seqno, column_nm, column_eng_nm, trm_no, domain_no,"
-                + " pk_yn, nn_yn, del_yn, reg_dttm, reg_user_no) values (9001, 9001, 1, '주문번호', 'ORD_NO', ?, ?, 'Y', 'Y', 'N', now(), 1)",
+                + " pk_yn, nn_yn, del_yn, reg_dttm, reg_user_no, data_type_cd, data_lenth)"
+                + " values (9001, 9001, 1, '주문번호', 'ORD_NO', ?, ?, 'Y', 'Y', 'N', now(), 1, 'VARCHAR', 20)",
                 trm, numberNo);
         jdbc.update("insert into tb_sc_temp_tbl (temp_tbl_no, sys_no, tbl_no, org_ver_no, tbl_nm, tbl_eng_nm, wrk_user_no, reg_dttm,"
                 + " reg_user_no, mod_dttm) values (9001, 9001, 9001, 1, '주문', 'ORD', 1, now(), 1, now())");
@@ -691,6 +701,12 @@ class FlowIT {
         String detail = body(reader, url);
         assertTrue(detail.contains("\"status\":\"REGISTERED\""));
         assertTrue(detail.contains("\"standard\":true"));
+        assertTrue(detail.contains("\"dataType\":\"VARCHAR(100)\",\"dataTypeCd\":\"VARCHAR\",\"length\":100,\"scale\":null"));
+        for (String wrong : new String[] { "TEXT(5)", "VARCHAR(5,2)", "NUMERIC(5,9)", "VARCHAR(0)", "VARCHAR2(5)" }) {
+            String column = column(null, "오류", "WRONG", null, null, wrong, "N", "N");
+            assertEquals(400, sendJson(post(tables), reader, table(null, "타입시험", "TYPE_TEST", null, null, column))
+                    .getResponse().getStatus(), wrong);
+        }
         assertTrue(detail.contains("용어문제"));
         assertTrue(body(reader, tables + "?name=dlv&nonStandard=true").contains("\"nonStandardCount\":1"));
         assertEquals(409, sendJson(post(tables), admin, table(null, "배송", "OTHER", null, null, memo))
@@ -707,6 +723,7 @@ class FlowIT {
         assertTrue(body(reader, url).contains("비고"));
         assertFalse(body(admin, url).contains("비고"));
         assertTrue(body(admin, drafts + "/" + draftNo).contains("비고"));
+        assertTrue(body(admin, drafts + "/" + draftNo).contains("\"dataType\":\"TEXT\""));
         assertEquals(409, sendJson(put(url), admin, table(tblNo, null, null, 1L, null, key, memo))
                 .getResponse().getStatus());
         assertEquals(409, sendJson(delete(url + "?version=1"), admin, "{}").getResponse().getStatus());
@@ -841,20 +858,24 @@ class FlowIT {
         assertTrue(approved.contains("\"item\":\"영문정식명\""));
         assertTrue(approved.contains("\"after\":\"quantity\""));
 
-        String codes = asked("{\"domainNm\":\"처리상태코드\",\"groupCd\":\"CODE\",\"classCd\":\"CD\",\"dataTypeCd\":\"CHAR\","
-                + "\"length\":1,\"codeValues\":[{\"cdVal\":\"1\",\"cdNm\":\"대기\"}]}");
+        String codes = asked("{\"domainNm\":\"처리상태코드\",\"groupCd\":\"CODE\",\"classCd\":\"CODE\",\"dataTypeCd\":\"CHAR\","
+                + "\"length\":1,\"storeFormat\":\"9\",\"unit\":\"건\",\"codeValues\":[{\"cdVal\":\"1\",\"cdNm\":\"대기\"}]}");
         long domainRqt = requested(reader, domains, codes);
         assertTrue(body(reader, "/api/requests/" + domainRqt).contains("CHAR"));
         assertEquals(200, handle(admin, domainRqt, approve));
         long codeDomain = no("domain_no", "tb_st_domain", "domain_nm", "처리상태코드");
+        assertEquals("9/건", jdbc.queryForObject(
+                "select store_fmt_cnts || '/' || unit_nm from tb_st_domain where domain_no = " + codeDomain, String.class));
+        assertTrue(body(admin, domains + "/" + codeDomain).contains("\"unit\":\"건\""));
         assertEquals(1, count("tb_st_cd_valid_val where domain_no = " + codeDomain));
 
-        String together = asked("{\"wordNos\":[" + qty + "," + wordNo("번호") + "],\"newDomain\":{\"groupCd\":\"NO_ID\","
-                + "\"classCd\":\"NO\",\"dataTypeCd\":\"NUMERIC\",\"length\":5}}");
+        String together = asked("{\"wordNos\":[" + qty + "," + wordNo("번호") + "],\"newDomain\":{\"groupCd\":\"NO\","
+                + "\"classCd\":\"NO\",\"dataTypeCd\":\"NUMERIC\",\"length\":5,\"unit\":\"개\"}}");
         long termRqt = requested(reader, terms, together);
         assertTrue(body(admin, "/api/requests/" + termRqt).contains("\"section\":\"도메인\""));
         assertEquals(200, handle(admin, termRqt, approve));
         long trm = no("trm_no", "tb_st_trm", "trm_nm", "수량번호");
+        assertEquals("개", jdbc.queryForObject("select unit_nm from tb_st_domain where domain_nm = '수량번호'", String.class));
         assertEquals(1, count("tb_rq_trm_rqt where rqt_no = " + termRqt + " and trm_no = " + trm));
 
         String definition = "{\"wordNos\":[" + qty + "," + wordNo("번호") + "],\"domainNo\":"
@@ -867,6 +888,12 @@ class FlowIT {
         assertEquals(200, handle(admin, termChangeRqt, approve));
         assertTrue(body(admin, "/api/requests/" + termChangeRqt).contains("새 설명"));
 
+        long classRqt = requested(reader, words,
+                "{\"wordNm\":\"합계액\",\"engAbbrNm\":\"TOTAMT\",\"classWordYn\":\"Y\",\"domainClasfCd\":\"AMT\",\"requestReason\":\"r\"}");
+        assertTrue(body(admin, "/api/requests/" + classRqt).contains("도메인분류"));
+        assertEquals(200, sendJson(patch("/api/requests/" + classRqt), admin, "{\"status\":\"APPROVED\"}").getResponse().getStatus());
+        assertEquals("AMT", jdbc.queryForObject("select domain_clasf_cd from tb_st_word where word_kornm = '합계액'", String.class));
+        assertTrue(body(reader, company + "/search/words?keyword=TOTAMT").contains("\"domainClasfNm\":\"금액\""));
         long canceled = requested(reader, words, asked(word("취소", "CNCL", "")));
         assertEquals(200, handle(reader, canceled, "{\"status\":\"CANCELED\"}"));
         assertEquals("CANCELED", requestStatus(canceled));
@@ -1039,10 +1066,19 @@ class FlowIT {
         return value == null ? "null" : "\"" + value + "\"";
     }
 
+    private static String typeJson(String type) {
+        if (type == null) {
+            return "\"dataTypeCd\":null";
+        }
+        String[] parts = type.toUpperCase(java.util.Locale.ROOT).split("[(,)]");
+        return "\"dataTypeCd\":\"" + parts[0] + "\",\"length\":" + (parts.length > 1 ? parts[1] : "null")
+                + ",\"scale\":" + (parts.length > 2 ? parts[2] : "null");
+    }
+
     private static String column(Long columnNo, String name, String eng, Long trmNo, Long domainNo, String type, String pk,
             String nn) {
         return "{\"columnNo\":" + columnNo + ",\"columnNm\":" + quoted(name) + ",\"columnEngNm\":" + quoted(eng)
-                + ",\"trmNo\":" + trmNo + ",\"domainNo\":" + domainNo + ",\"dataType\":" + quoted(type) + ",\"pkYn\":"
+                + ",\"trmNo\":" + trmNo + ",\"domainNo\":" + domainNo + "," + typeJson(type) + ",\"pkYn\":"
                 + quoted(pk) + ",\"nnYn\":" + quoted(nn) + ",\"deleteYn\":\"N\"}";
     }
 
@@ -1093,6 +1129,7 @@ class FlowIT {
         String tables = body(reader, company + "/search/tables?keyword=ord");
         assertTrue(tables.contains("\"total\":1"));
         assertTrue(tables.contains("\"domainType\":\"VARCHAR(20)\""));
+        assertTrue(tables.contains("\"dataType\":\"VARCHAR(20)\""));
         assertFalse(tables.contains("반품"));
         assertTrue(body(reader, company + "/search/tables?keyword=%25").contains("\"total\":0"));
         mvc.perform(get("/api/companies/NONE/search/words").session(reader)).andExpect(status().isForbidden());

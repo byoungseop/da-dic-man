@@ -2,13 +2,19 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="dadic.dictionary.mapper.WordMapper">
 
-    <sql id="wordColumns">w.word_no, w.co_id, w.word_kornm, w.eng_abbr_nm, w.eng_full_nm, w.clswd_yn, w.defin_cnts,
+    <sql id="wordColumns">w.word_no, w.co_id, w.word_kornm, w.eng_abbr_nm, w.eng_full_nm, w.clswd_yn, w.domain_clasf_cd,
+        w.defin_cnts,
         w.frst_seqno, w.std_stat_cd, w.reg_dttm, w.mod_dttm</sql>
 
     <sql id="usageCount">(select count(distinct t.trm_no)
           from tb_st_trm_compo_word c
           join tb_st_trm t on t.trm_no = c.trm_no
          where c.word_no = w.word_no and t.std_stat_cd &lt;&gt; 'DISCARDED')</sql>
+
+    <sql id="synonymNames">(select string_agg(s.word_kornm, ',' order by s.frst_seqno, s.word_no)
+          from tb_st_word s
+         where s.co_id = w.co_id and s.eng_abbr_nm = w.eng_abbr_nm
+           and s.std_stat_cd &lt;&gt; 'DISCARDED' and s.word_no &lt;&gt; w.word_no)</sql>
 
     <sql id="listWhere">
         where w.co_id = #{coId}
@@ -27,7 +33,10 @@
     </select>
 
     <select id="findList" resultType="dadic.dictionary.row.WordRow">
-        select <include refid="wordColumns"/>, <include refid="usageCount"/> as usage_count
+        select <include refid="wordColumns"/>, <include refid="usageCount"/> as usage_count,
+               (select c.cd_nm from tb_cm_comm_cd c
+                 where c.cd_grp_id = 'DOMAIN_CLASF_CD' and c.cd_val = w.domain_clasf_cd) as domain_clasf_nm,
+               <include refid="synonymNames"/> as synonym_nms
           from tb_st_word w
         <include refid="listWhere"/>
          order by w.word_kornm, w.word_no
@@ -80,15 +89,21 @@
          order by f.fbword_nm, w.word_kornm
     </select>
 
+    <select id="countDomainClass" resultType="int">
+        select count(*) from tb_cm_comm_cd
+         where cd_grp_id = 'DOMAIN_CLASF_CD' and cd_val = #{classCd} and use_yn = 'Y'
+    </select>
+
     <select id="countUsage" resultType="int">
         select <include refid="usageCount"/> from tb_st_word w where w.word_no = #{wordNo}
     </select>
 
     <insert id="insertWord" useGeneratedKeys="true" keyProperty="word.wordNo" keyColumn="word_no">
-        insert into tb_st_word (co_id, word_kornm, eng_abbr_nm, eng_full_nm, clswd_yn, defin_cnts, frst_seqno, std_stat_cd,
+        insert into tb_st_word (co_id, word_kornm, eng_abbr_nm, eng_full_nm, clswd_yn, domain_clasf_cd, defin_cnts, frst_seqno,
+                                std_stat_cd,
                                 reg_dttm, reg_user_no, mod_dttm, mod_user_no)
         values (#{word.coId}, #{word.wordKornm}, #{word.engAbbrNm}, #{word.engFullNm,jdbcType=VARCHAR}, #{word.clswdYn},
-                #{word.definCnts,jdbcType=VARCHAR}, #{word.frstSeqno}, #{word.stdStatCd}, #{now}, #{regUserNo}, #{now}, #{regUserNo})
+                #{word.domainClasfCd,jdbcType=VARCHAR}, #{word.definCnts,jdbcType=VARCHAR}, #{word.frstSeqno}, #{word.stdStatCd}, #{now}, #{regUserNo}, #{now}, #{regUserNo})
     </insert>
 
     <update id="updateWord">
@@ -96,6 +111,7 @@
            set eng_abbr_nm = #{word.engAbbrNm},
                eng_full_nm = #{word.engFullNm,jdbcType=VARCHAR},
                clswd_yn = #{word.clswdYn},
+               domain_clasf_cd = #{word.domainClasfCd,jdbcType=VARCHAR},
                defin_cnts = #{word.definCnts,jdbcType=VARCHAR},
                mod_dttm = #{now},
                mod_user_no = #{modUserNo}

@@ -3,7 +3,7 @@
 <mapper namespace="dadic.dictionary.mapper.DomainMapper">
 
     <sql id="domainColumns">d.domain_no, d.co_id, d.domain_nm, d.domain_grp_cd, d.domain_clasf_cd, d.data_type_cd,
-        d.domain_lenth, d.precs, d.defin_cnts, d.cd_mgnt_type_cd, d.std_stat_cd, d.reg_dttm, d.mod_dttm,
+        d.domain_lenth, d.domain_scale, d.store_fmt_cnts, d.expr_fmt_cnts, d.unit_nm, d.alow_val_cnts, d.defin_cnts, d.cd_mgnt_type_cd, d.std_stat_cd, d.reg_dttm, d.mod_dttm,
         g.cd_nm as domain_grp_nm, c.cd_nm as domain_clasf_nm, y.cd_nm as data_type_nm</sql>
 
     <sql id="domainFrom">from tb_st_domain d
@@ -101,10 +101,12 @@
     </select>
 
     <insert id="insertDomain" useGeneratedKeys="true" keyProperty="domain.domainNo" keyColumn="domain_no">
-        insert into tb_st_domain (co_id, domain_nm, domain_grp_cd, domain_clasf_cd, data_type_cd, domain_lenth, precs,
-                                  defin_cnts, cd_mgnt_type_cd, std_stat_cd, reg_dttm, reg_user_no, mod_dttm, mod_user_no)
+        insert into tb_st_domain (co_id, domain_nm, domain_grp_cd, domain_clasf_cd, data_type_cd, domain_lenth, domain_scale,
+                                  store_fmt_cnts, expr_fmt_cnts, unit_nm, alow_val_cnts, defin_cnts, cd_mgnt_type_cd, std_stat_cd, reg_dttm, reg_user_no, mod_dttm, mod_user_no)
         values (#{domain.coId}, #{domain.domainNm}, #{domain.domainGrpCd}, #{domain.domainClasfCd}, #{domain.dataTypeCd},
-                #{domain.domainLenth,jdbcType=NUMERIC}, #{domain.precs,jdbcType=NUMERIC}, #{domain.definCnts,jdbcType=VARCHAR},
+                #{domain.domainLenth,jdbcType=NUMERIC}, #{domain.domainScale,jdbcType=NUMERIC},
+                #{domain.storeFmtCnts,jdbcType=VARCHAR}, #{domain.exprFmtCnts,jdbcType=VARCHAR},
+                #{domain.unitNm,jdbcType=VARCHAR}, #{domain.alowValCnts,jdbcType=VARCHAR}, #{domain.definCnts,jdbcType=VARCHAR},
                 #{domain.cdMgntTypeCd,jdbcType=VARCHAR}, #{domain.stdStatCd}, #{now}, #{userNo}, #{now}, #{userNo})
     </insert>
 
@@ -114,7 +116,11 @@
                domain_clasf_cd = #{domain.domainClasfCd},
                data_type_cd = #{domain.dataTypeCd},
                domain_lenth = #{domain.domainLenth,jdbcType=NUMERIC},
-               precs = #{domain.precs,jdbcType=NUMERIC},
+               domain_scale = #{domain.domainScale,jdbcType=NUMERIC},
+               store_fmt_cnts = #{domain.storeFmtCnts,jdbcType=VARCHAR},
+               expr_fmt_cnts = #{domain.exprFmtCnts,jdbcType=VARCHAR},
+               unit_nm = #{domain.unitNm,jdbcType=VARCHAR},
+               alow_val_cnts = #{domain.alowValCnts,jdbcType=VARCHAR},
                defin_cnts = #{domain.definCnts,jdbcType=VARCHAR},
                cd_mgnt_type_cd = #{domain.cdMgntTypeCd,jdbcType=VARCHAR},
                mod_dttm = #{now},

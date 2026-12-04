@@ -50,7 +50,7 @@ class WordServiceTest {
     }
 
     private WordForm form(String name, String abbr, String forbidden, String version) {
-        return new WordForm(name, abbr, null, null, null, forbidden, null, version, null);
+        return new WordForm(name, abbr, null, null, null, null, forbidden, null, version, null);
     }
 
     private WordRow row(long no, String name, String abbr, int seqno) {
@@ -137,9 +137,17 @@ class WordServiceTest {
         WordRow before = row(1, "고객", "CUST", 1);
         when(wordMapper.lockById(1L)).thenReturn(before);
         when(wordMapper.countUsage(1L)).thenReturn(1);
-        WordForm change = new WordForm(null, "CUST", "", "Y", null, "", null, before.version(), null);
+        when(wordMapper.countDomainClass("NO")).thenReturn(1);
+        WordForm change = new WordForm(null, "CUST", "", "Y", "NO", null, "", null, before.version(), null);
         assertEquals(HttpStatus.BAD_REQUEST, statusOf(() -> service.update(context("APPROVER"), "ACME", 1L, change)));
         verify(wordMapper, never()).updateWord(any(), anyLong(), any());
+    }
+
+    @Test
+    void classWordNeedsADomainClass() {
+        WordForm missing = new WordForm("번호", "NO", null, "Y", null, null, null, null, null, null);
+        assertEquals(HttpStatus.BAD_REQUEST, statusOf(() -> service.create(context("APPROVER"), "ACME", missing)));
+        verify(wordMapper, never()).insertWord(any(), anyLong(), any());
     }
 
     @Test

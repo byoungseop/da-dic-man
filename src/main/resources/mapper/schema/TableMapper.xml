@@ -166,6 +166,7 @@
     <sql id="columnNames">
           left join tb_st_trm t on t.trm_no = c.trm_no
           left join tb_st_domain d on d.domain_no = c.domain_no
+          left join tb_cm_comm_cd y on y.cd_grp_id = 'DATA_TYPE_CD' and y.cd_val = c.data_type_cd
     </sql>
 
     <select id="findColumnTerm" resultType="long">
@@ -179,7 +180,7 @@
 
     <select id="findColumns" resultType="dadic.schema.row.ColumnDefRow">
         select c.column_no, c.column_seqno, c.column_nm, c.column_eng_nm, c.trm_no, t.trm_nm, c.domain_no, d.domain_nm,
-               c.data_type_cnts, c.pk_yn, c.nn_yn, c.base_val_cnts, c.column_desc, c.nstd_cnts, c.del_yn
+               c.data_type_cd, y.cd_nm as data_type_nm, c.data_lenth, c.data_scale, c.pk_yn, c.nn_yn, c.base_val_cnts, c.column_desc, c.nstd_cnts, c.del_yn
           from tb_sc_column c
         <include refid="columnNames"/>
          where c.tbl_no = #{tblNo}
@@ -189,7 +190,7 @@
 
     <select id="findTempColumns" resultType="dadic.schema.row.ColumnDefRow">
         select c.temp_column_no, c.column_no, c.column_seqno, c.column_nm, c.column_eng_nm, c.trm_no, t.trm_nm, c.domain_no,
-               d.domain_nm, c.data_type_cnts, c.pk_yn, c.nn_yn, c.base_val_cnts, c.column_desc, c.nstd_cnts, c.del_yn
+               d.domain_nm, c.data_type_cd, y.cd_nm as data_type_nm, c.data_lenth, c.data_scale, c.pk_yn, c.nn_yn, c.base_val_cnts, c.column_desc, c.nstd_cnts, c.del_yn
           from tb_sc_temp_column c
         <include refid="columnNames"/>
          where c.temp_tbl_no = #{tempTblNo}
@@ -246,18 +247,20 @@
 
     <insert id="insertTempColumn" useGeneratedKeys="true" keyProperty="column.tempColumnNo" keyColumn="temp_column_no">
         insert into tb_sc_temp_column (temp_tbl_no, column_no, column_seqno, column_nm, column_eng_nm, trm_no, domain_no,
-                                       data_type_cnts, pk_yn, nn_yn, base_val_cnts, column_desc, nstd_cnts, del_yn,
+                                       data_type_cd, data_lenth, data_scale, pk_yn, nn_yn, base_val_cnts, column_desc, nstd_cnts, del_yn,
                                        reg_dttm, reg_user_no, mod_dttm, mod_user_no)
         values (#{tempTblNo}, #{column.columnNo,jdbcType=NUMERIC}, #{column.columnSeqno}, #{column.columnNm},
                 #{column.columnEngNm,jdbcType=VARCHAR}, #{column.trmNo,jdbcType=NUMERIC}, #{column.domainNo,jdbcType=NUMERIC},
-                #{column.dataTypeCnts,jdbcType=VARCHAR}, #{column.pkYn}, #{column.nnYn},
+                #{column.dataTypeCd,jdbcType=VARCHAR}, #{column.dataLenth,jdbcType=NUMERIC}, #{column.dataScale,jdbcType=NUMERIC},
+                #{column.pkYn}, #{column.nnYn},
                 #{column.baseValCnts,jdbcType=VARCHAR}, #{column.columnDesc,jdbcType=VARCHAR},
                 #{column.nstdCnts,jdbcType=VARCHAR}, #{column.delYn}, #{now}, #{userNo}, #{now}, #{userNo})
     </insert>
 
     <sql id="columnValues">column_seqno = #{column.columnSeqno}, column_nm = #{column.columnNm},
         column_eng_nm = #{column.columnEngNm,jdbcType=VARCHAR}, trm_no = #{column.trmNo,jdbcType=NUMERIC},
-        domain_no = #{column.domainNo,jdbcType=NUMERIC}, data_type_cnts = #{column.dataTypeCnts,jdbcType=VARCHAR},
+        domain_no = #{column.domainNo,jdbcType=NUMERIC}, data_type_cd = #{column.dataTypeCd,jdbcType=VARCHAR},
+        data_lenth = #{column.dataLenth,jdbcType=NUMERIC}, data_scale = #{column.dataScale,jdbcType=NUMERIC},
         pk_yn = #{column.pkYn}, nn_yn = #{column.nnYn}, base_val_cnts = #{column.baseValCnts,jdbcType=VARCHAR},
         column_desc = #{column.columnDesc,jdbcType=VARCHAR}, nstd_cnts = #{column.nstdCnts,jdbcType=VARCHAR},
         mod_dttm = #{now}, mod_user_no = #{userNo}</sql>
@@ -298,10 +301,12 @@
     </update>
 
     <insert id="insertColumn" useGeneratedKeys="true" keyProperty="column.columnNo" keyColumn="column_no">
-        insert into tb_sc_column (tbl_no, column_seqno, column_nm, column_eng_nm, trm_no, domain_no, data_type_cnts, pk_yn,
+        insert into tb_sc_column (tbl_no, column_seqno, column_nm, column_eng_nm, trm_no, domain_no, data_type_cd, data_lenth,
+                                  data_scale, pk_yn,
                                   nn_yn, base_val_cnts, column_desc, nstd_cnts, del_yn, reg_dttm, reg_user_no, mod_dttm, mod_user_no)
         values (#{tblNo}, #{column.columnSeqno}, #{column.columnNm}, #{column.columnEngNm}, #{column.trmNo,jdbcType=NUMERIC},
-                #{column.domainNo,jdbcType=NUMERIC}, #{column.dataTypeCnts,jdbcType=VARCHAR}, #{column.pkYn}, #{column.nnYn},
+                #{column.domainNo,jdbcType=NUMERIC}, #{column.dataTypeCd,jdbcType=VARCHAR}, #{column.dataLenth,jdbcType=NUMERIC},
+                #{column.dataScale,jdbcType=NUMERIC}, #{column.pkYn}, #{column.nnYn},
                 #{column.baseValCnts,jdbcType=VARCHAR}, #{column.columnDesc,jdbcType=VARCHAR},
                 #{column.nstdCnts,jdbcType=VARCHAR}, 'N', #{now}, #{userNo}, #{now}, #{userNo})
     </insert>

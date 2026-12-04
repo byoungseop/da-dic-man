@@ -46,7 +46,7 @@ async function run(fn) {
         }
         await page.mouse.move(1340, 875);
         await new Promise((r) => setTimeout(r, 150));
-        const file = path.join(OUT, `${name}_v2.0.jpg`);
+        const file = path.join(OUT, `${name}_v${process.env.VER || '2.0'}.jpg`);
         await page.screenshot({ path: file, type: 'jpeg', quality: 88 });
         console.log('saved', name);
       },

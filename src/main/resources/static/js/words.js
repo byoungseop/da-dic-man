@@ -25,7 +25,7 @@ const load = async () => {
   const params = new URLSearchParams({ ...condition, ...pager.params() });
   const result = await api('GET', `${base}?${params}`);
   if (!result.ok) {
-    wordRows.replaceChildren(emptyRow(6, messageOf(result, '불러오지 못했습니다.')));
+    wordRows.replaceChildren(emptyRow(7, messageOf(result, '불러오지 못했습니다.')));
     return;
   }
   const data = result.data;
@@ -40,15 +40,32 @@ const load = async () => {
         event.preventDefault();
         openExisting(item.wordNo);
       } })), el('td', { text: item.engAbbrNm }), el('td', { text: item.engFullNm || '' }),
-      el('td', { text: item.classWordYn }), el('td', { text: String(item.prioritySeq) }),
+      el('td', { text: item.classWordYn }), el('td', { text: item.domainClasfNm || '' }),
+      el('td', { text: item.synonymNms || '' }),
+      el('td', { text: String(item.prioritySeq) }),
       el('td', {}, usageButton(item.usageCount, () => openUsage(`${base}/${item.wordNo}/usages`, item.wordNm,
         ['용어명', '영문명', '상태'], (u) => [u.termNm, u.termEngNm, statusName(u.status)])))),
     ),
   );
   if (data.items.length === 0) {
-    wordRows.replaceChildren(emptyRow(6, '조회 결과가 없습니다.'));
+    wordRows.replaceChildren(emptyRow(8, '조회 결과가 없습니다.'));
   }
   field('wordScroll').scrollTop = 0;
+};
+
+const toggleDomainClass = () => {
+  const checked = field('classWord').checked;
+  if (!checked) {
+    field('domainClass').value = '';
+  }
+  field('domainClass').disabled = !checked || Boolean(editing && editing.pending);
+};
+
+const loadDomainClasses = async () => {
+  const result = await api('GET', '/api/codes/DOMAIN_CLASF_CD');
+  const codes = result.ok ? result.data : [];
+  field('domainClass').replaceChildren(el('option', { value: '', text: '선택' }),
+    ...codes.map((code) => el('option', { value: code.cdVal, text: code.cdNm })));
 };
 
 const renderSynonyms = (synonyms) => {
@@ -87,6 +104,7 @@ const open = (word) => {
   field('wordAbbr').value = word ? word.engAbbrNm : '';
   field('wordFull').value = (word && word.engFullNm) || '';
   field('classWord').checked = Boolean(word) && word.classWordYn === 'Y';
+  field('domainClass').value = (word && word.domainClasfCd) || '';
   field('wordDefinition').value = (word && word.definition) || '';
   field('wordForbidden').value = word ? word.forbiddenWords.join(', ') : '';
   const inUse = Boolean(word) && word.inUse;
@@ -99,6 +117,7 @@ const open = (word) => {
     field(id).disabled = pending;
   });
   field('classWord').disabled = pending || inUse;
+  toggleDomainClass();
   field('reasonRow').hidden = isApprover || pending;
   field('requestReason').value = '';
   field('saveWord').hidden = pending && !isApprover;
@@ -139,6 +158,8 @@ const fillResubmit = async () => {
   if (!field('classWord').disabled) {
     field('classWord').checked = again.form.classWordYn === 'Y';
   }
+  field('domainClass').value = again.form.domainClasfCd || '';
+  toggleDomainClass();
   field('wordDefinition').value = again.form.definition || '';
   field('wordForbidden').value = again.form.forbiddenWords || '';
   field('requestReason').value = again.form.requestReason || '';
@@ -157,6 +178,7 @@ const save = async () => {
     engAbbrNm: field('wordAbbr').value,
     engFullNm: field('wordFull').value,
     classWordYn: field('classWord').checked ? 'Y' : 'N',
+    domainClasfCd: field('domainClass').value || null,
     definition: field('wordDefinition').value,
     forbiddenWords: field('wordForbidden').value,
     priorityOrder: editing && isApprover ? priorityOrder() : null,
@@ -210,6 +232,7 @@ field('searchForm').addEventListener('submit', (event) => {
   load();
 });
 field('wordAbbr').addEventListener('change', loadSynonyms);
+field('classWord').addEventListener('change', toggleDomainClass);
 field('saveWord').addEventListener('click', save);
 field('discardWord').addEventListener('click', () => {
   field('discardReason').value = '';
@@ -217,5 +240,6 @@ field('discardWord').addEventListener('click', () => {
   discardDialog.showModal();
 });
 field('confirmDiscard').addEventListener('click', discard);
+await loadDomainClasses();
 await load();
 await fillResubmit();

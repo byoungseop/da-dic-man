@@ -31,6 +31,8 @@ public interface WordMapper {
 
     List<ForbiddenRow> findForbiddenOwners(@Param("coId") String coId, @Param("names") List<String> names);
 
+    int countDomainClass(@Param("classCd") String classCd);
+
     int countUsage(@Param("wordNo") Long wordNo);
 
     void insertWord(@Param("word") WordRow word, @Param("regUserNo") Long regUserNo, @Param("now") LocalDateTime now);

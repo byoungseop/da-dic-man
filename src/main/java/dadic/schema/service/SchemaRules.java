@@ -1,6 +1,6 @@
 package dadic.schema.service;
 
-import java.util.Locale;
+import java.util.Objects;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -37,24 +37,22 @@ final class SchemaRules {
     }
 
     static String format(TermRow term) {
-        return StdDomainRow.format(term.dataTypeNm, term.domainLenth, term.precs);
+        return StdDomainRow.format(term.dataTypeNm, term.domainLenth, term.domainScale);
     }
 
-    static boolean sameType(String left, String right) {
-        return compact(left).equals(compact(right));
-    }
-
-    private static String compact(String value) {
-        return value == null ? "" : value.replaceAll("\\s", "").toUpperCase(Locale.ROOT);
+    static boolean sameType(TermRow term, String dataTypeCd, Integer length, Integer scale) {
+        return Objects.equals(term.dataTypeCd, dataTypeCd) && Objects.equals(term.domainLenth, length)
+                && Objects.equals(term.domainScale, scale);
     }
 
     // R-T-9: 비표준내용은 화면 값을 믿지 않고 서버가 만든다
-    static String nonStandard(TermRow term, String engNm, Long domainNo, String dataType) {
+    static String nonStandard(TermRow term, String engNm, Long domainNo, String dataTypeCd, Integer length,
+            Integer scale) {
         StringBuilder issues = new StringBuilder();
         if (!term.trmEngNm.equals(engNm)) {
             issues.append("물리명문제");
         }
-        if (!sameType(format(term), dataType) || !term.domainNo.equals(domainNo)) {
+        if (!sameType(term, dataTypeCd, length, scale) || !term.domainNo.equals(domainNo)) {
             issues.append(issues.isEmpty() ? "" : ",").append("타입문제");
         }
         return issues.isEmpty() ? null : issues.toString();

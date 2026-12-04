@@ -26,12 +26,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import dadic.common.DatePolicy;
 import dadic.common.NamePolicy;
+import dadic.common.mapper.CodeMapper;
 import dadic.common.security.Access;
 import dadic.common.security.ViewContext;
 import dadic.dictionary.mapper.DomainMapper;
 import dadic.dictionary.mapper.TermMapper;
 import dadic.dictionary.row.StdDomainRow;
 import dadic.dictionary.row.TermRow;
+import dadic.dictionary.service.DomainService;
 import dadic.schema.mapper.TableMapper;
 import dadic.schema.row.ColumnDefRow;
 import dadic.schema.row.TableRow;
@@ -43,7 +45,8 @@ import dadic.user.row.SystemRow;
 public class TableService {
 
     public record ColumnForm(Long columnNo, Long tempColumnNo, String columnNm, String columnEngNm, Long trmNo, Long domainNo,
-            String dataType, String pkYn, String nnYn, String defaultValue, String description, String deleteYn) {
+            String dataTypeCd, Integer length, Integer scale, String pkYn, String nnYn, String defaultValue,
+            String description, String deleteYn) {
     }
 
     public record TableForm(Long tableNo, Long sysNo, String tableNm, String tableEngNm, String definition, Long version,
@@ -65,14 +68,16 @@ public class TableService {
     private final SystemMapper systemMapper;
     private final TermMapper termMapper;
     private final DomainMapper domainMapper;
+    private final CodeMapper codeMapper;
     private final Clock clock;
 
     public TableService(TableMapper tableMapper, SystemMapper systemMapper, TermMapper termMapper, DomainMapper domainMapper,
-            Clock clock) {
+            CodeMapper codeMapper, Clock clock) {
         this.tableMapper = tableMapper;
         this.systemMapper = systemMapper;
         this.termMapper = termMapper;
         this.domainMapper = domainMapper;
+        this.codeMapper = codeMapper;
         this.clock = clock;
     }
 
@@ -311,6 +316,9 @@ public class TableService {
                 continue;
             }
             ColumnDefRow column = deleted ? copy(original) : column(name, input);
+            if (!deleted) {
+                applyType(column, input);
+            }
             column.columnNo = input.columnNo();
             column.tempColumnNo = previous == null ? null : previous.tempColumnNo;
             column.columnSeqno = columns.size() + 1;
@@ -329,7 +337,6 @@ public class TableService {
         ColumnDefRow column = new ColumnDefRow();
         column.columnNm = required(name, 100, "논리명은 100자 이하로 입력하세요.");
         column.columnEngNm = upper(input.columnEngNm(), 128, "영문명은 128자 이하로 입력하세요.");
-        column.dataTypeCnts = upper(input.dataType(), 50, "타입은 50자 이하로 입력하세요.");
         column.trmNo = input.trmNo();
         column.domainNo = input.domainNo();
         column.pkYn = "Y".equals(input.pkYn()) ? "Y" : "N";
@@ -339,11 +346,42 @@ public class TableService {
         return column;
     }
 
+    private void applyType(ColumnDefRow column, ColumnForm input) {
+        String type = upper(input.dataTypeCd(), 20, "타입을 다시 선택하세요.");
+        Integer length = input.length();
+        Integer scale = input.scale();
+        if (type != null && codeMapper.countUsable("DATA_TYPE_CD", type) == 0) {
+            throw badRequest(column.columnNm + " 컬럼의 타입을 다시 선택하세요.");
+        }
+        if (length != null) {
+            if (type == null || !DomainService.LENGTH_TYPES.contains(type)) {
+                throw badRequest(column.columnNm + " 컬럼의 타입은 전체 자릿수를 받지 않습니다.");
+            }
+            if (length < 1 || length > 99999) {
+                throw badRequest(column.columnNm + " 컬럼의 전체 자릿수는 1 이상 99999 이하로 입력하세요.");
+            }
+        }
+        if (scale != null) {
+            if (!"NUMERIC".equals(type)) {
+                throw badRequest(column.columnNm + " 컬럼의 타입은 소수 자릿수를 받지 않습니다.");
+            }
+            if (length == null || scale < 0 || scale > length) {
+                throw badRequest(column.columnNm + " 컬럼의 소수 자릿수는 0 이상, 전체 이하로 입력하세요.");
+            }
+        }
+        column.dataTypeCd = type;
+        column.dataLenth = length;
+        column.dataScale = scale;
+    }
+
     private static ColumnDefRow copy(ColumnDefRow source) {
         ColumnDefRow column = new ColumnDefRow();
         column.columnNm = source.columnNm;
         column.columnEngNm = source.columnEngNm;
-        column.dataTypeCnts = source.dataTypeCnts;
+        column.dataTypeCd = source.dataTypeCd;
+        column.dataTypeNm = source.dataTypeNm;
+        column.dataLenth = source.dataLenth;
+        column.dataScale = source.dataScale;
         column.trmNo = source.trmNo;
         column.domainNo = source.domainNo;
         column.pkYn = source.pkYn;
@@ -416,7 +454,8 @@ public class TableService {
             if (!term.trmNm.equals(column.columnNm) || (TermRow.STAT_UNUSABLE.equals(term.stdStatCd) && !connected)) {
                 throw badRequest(column.columnNm + " 컬럼의 용어가 맞지 않습니다. 표준 점검을 다시 해 주세요.");
             }
-            column.nstdCnts = SchemaRules.nonStandard(term, column.columnEngNm, column.domainNo, column.dataTypeCnts);
+            column.nstdCnts = SchemaRules.nonStandard(term, column.columnEngNm, column.domainNo, column.dataTypeCd,
+                    column.dataLenth, column.dataScale);
         }
     }
 
@@ -546,7 +585,8 @@ public class TableService {
         return Objects.equals(before.columnSeqno, after.columnSeqno) && before.columnNm.equals(after.columnNm)
                 && Objects.equals(before.columnEngNm, after.columnEngNm) && Objects.equals(before.trmNo, after.trmNo)
                 && Objects.equals(before.domainNo, after.domainNo)
-                && Objects.equals(before.dataTypeCnts, after.dataTypeCnts) && Objects.equals(before.pkYn, after.pkYn)
+                && Objects.equals(before.dataTypeCd, after.dataTypeCd) && Objects.equals(before.dataLenth, after.dataLenth)
+                && Objects.equals(before.dataScale, after.dataScale) && Objects.equals(before.pkYn, after.pkYn)
                 && Objects.equals(before.nnYn, after.nnYn) && Objects.equals(before.baseValCnts, after.baseValCnts)
                 && Objects.equals(before.columnDesc, after.columnDesc) && Objects.equals(before.nstdCnts, after.nstdCnts);
     }
@@ -561,11 +601,15 @@ public class TableService {
         if (!Objects.equals(before.domainNo, after.domainNo)) {
             tableMapper.insertColumnLog(columnNo, "도메인", before.domainNm, context.userNo, now);
         }
-        log(context, columnNo, "타입", before.dataTypeCnts, after.dataTypeCnts, now);
+        log(context, columnNo, "타입", type(before), type(after), now);
         log(context, columnNo, "PK", before.pkYn, after.pkYn, now);
         log(context, columnNo, "NOT NULL", before.nnYn, after.nnYn, now);
         log(context, columnNo, "기본값", before.baseValCnts, after.baseValCnts, now);
         log(context, columnNo, "설명", before.columnDesc, after.columnDesc, now);
+    }
+
+    private static String type(ColumnDefRow column) {
+        return StdDomainRow.format(column.dataTypeNm, column.dataLenth, column.dataScale);
     }
 
     private void log(ViewContext context, Long columnNo, String item, String before, String after, LocalDateTime now) {

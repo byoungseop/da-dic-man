@@ -13,7 +13,9 @@ public class ColumnRow {
     public String domainNm;
     public String dataTypeNm;
     public Integer domainLenth;
-    public Integer precs;
-    public String dataTypeCnts;
+    public Integer domainScale;
+    public String columnTypeNm;
+    public Integer dataLenth;
+    public Integer dataScale;
     public String baseValCnts;
 }
