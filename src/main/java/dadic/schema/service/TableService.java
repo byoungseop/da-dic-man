@@ -118,7 +118,7 @@ public class TableService {
         }
         tableMapper.deleteTable(tblNo, context.userNo, now);
         tableMapper.insertTableLog(tblNo, "삭제", null, context.userNo, now);
-        tableMapper.closeTableAdvices(tblNo, now);
+        tableMapper.closeTableAdvices(tblNo, context.userNo, now);
     }
 
     @Transactional
@@ -166,7 +166,7 @@ public class TableService {
     }
 
     private void discard(ViewContext context, TableRow temp, String procSpCd, LocalDateTime now) {
-        tableMapper.closeTempAdvices(temp.tempTblNo, now);
+        tableMapper.closeTempAdvices(temp.tempTblNo, context.userNo, now);
         tableMapper.insertProcHist(temp, procSpCd, context.userNo, now);
         tableMapper.deleteTempColumns(temp.tempTblNo);
         tableMapper.deleteTemp(temp.tempTblNo);
@@ -426,7 +426,7 @@ public class TableService {
         columns.forEach(column -> kept.add(column.tempColumnNo));
         for (ColumnDefRow row : saved) {
             if (!kept.contains(row.tempColumnNo)) {
-                tableMapper.closeTempColumnAdvices(row.tempColumnNo, now);
+                tableMapper.closeTempColumnAdvices(row.tempColumnNo, context.userNo, now);
                 tableMapper.deleteTempColumn(row.tempColumnNo);
             }
         }
@@ -515,7 +515,7 @@ public class TableService {
                 tableMapper.moveTempColumnAdvices(column.tempColumnNo, temp.tblNo, column.columnNo);
                 tableMapper.deleteColumn(column.columnNo, context.userNo, now);
                 tableMapper.insertColumnLog(column.columnNo, "삭제", null, context.userNo, now);
-                tableMapper.closeColumnAdvices(column.columnNo, now);
+                tableMapper.closeColumnAdvices(column.columnNo, context.userNo, now);
             }
         }
         for (ColumnDefRow column : changed) {

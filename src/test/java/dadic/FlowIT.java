@@ -943,6 +943,98 @@ class FlowIT {
         assertEquals(204, sendJson(delete(drafts + "/" + draftNo), admin, "{}").getResponse().getStatus());
     }
 
+    @Test
+    @Order(10)
+    void adviceFlow() throws Exception {
+        Assumptions.assumeTrue(adminCommandService.roleCount() == 3, "seed data is required");
+        MockHttpSession admin = loginAs(ADMIN_ID);
+        MockHttpSession reader = loginAs("reader@company.com");
+        String company = "/api/companies/ITM";
+        String advices = company + "/advices";
+        String tables = company + "/tables";
+        String drafts = company + "/drafts";
+        String memo = column(null, "메모", "MEMO", null, null, "VARCHAR(10)", "N", "N");
+        assertEquals(201, sendJson(post(tables), reader, table(null, "권고대상", "ADV_T", null, null, memo))
+                .getResponse().getStatus());
+        long tblNo = jdbc.queryForObject("select tbl_no from tb_sc_tbl where tbl_nm = '권고대상'", Long.class);
+        long memoNo = columnNo(tblNo, "메모");
+
+        String two = advice("tableNo", tblNo, "TABLE", "테이블 정의 보완") + ","
+                + advice("columnNo", memoNo, "COLUMN", "표준 용어 적용");
+        assertEquals(403, sendJson(post(advices), reader, batch(two)).getResponse().getStatus());
+        MvcResult mixed = sendJson(post(advices), admin, batch(two + "," + advice("tableNo", tblNo, "COLUMN", "x")));
+        assertEquals(400, mixed.getResponse().getStatus());
+        assertTrue(text(mixed).contains("3번째"));
+        assertEquals(404, sendJson(post(advices), admin, batch(advice("tableNo", 999999L, "TABLE", "x")))
+                .getResponse().getStatus());
+        assertEquals(0, count("tb_ad_recm where tbl_no = " + tblNo));
+        assertEquals(201, sendJson(post(advices), admin, batch(two)).getResponse().getStatus());
+        assertTrue(body(reader, advices + "?tableNo=" + tblNo).contains("\"total\":2"));
+        assertTrue(body(reader, advices + "?tableName=권고대&status=UNCHECKED").contains("\"total\":2"));
+        assertTrue(body(reader, "/api/advices?tableName=권고대상").contains("\"total\":2"));
+        assertTrue(body(reader, "/api/advices?card=true").contains("권고대상"));
+        mvc.perform(get("/api/companies/NONE/advices").session(reader)).andExpect(status().isForbidden());
+        mvc.perform(get("/advices").session(reader)).andExpect(status().isOk());
+
+        long adviceNo = jdbc.queryForObject("select recm_no from tb_ad_recm where column_no = ?", Long.class, memoNo);
+        String url = advices + "/" + adviceNo;
+        assertEquals(204, sendJson(patch(url), reader, "{\"status\":\"IN_PROGRESS\"}").getResponse().getStatus());
+        assertEquals(409, sendJson(patch(url), admin, "{\"status\":\"IN_PROGRESS\"}").getResponse().getStatus());
+        assertEquals(204, sendJson(patch(url), admin, "{\"status\":\"DONE\"}").getResponse().getStatus());
+        assertEquals(409, sendJson(patch(url), reader, "{\"status\":\"DONE\"}").getResponse().getStatus());
+        String done = body(reader, url);
+        assertTrue(done.contains("\"finishKind\":\"PROCESSED\""));
+        assertFalse(done.contains("\"processorNm\":null"));
+        assertFalse(done.contains("\"finisherNm\":null"));
+
+        // 다른 사람의 신규 임시저장에 단 권고는 USER에게 보이지 않다가 등록하면 보인다(LR-34)
+        assertEquals(201, sendJson(post(drafts), admin, table(null, "숨은대상", "HID_T", null, null, memo))
+                .getResponse().getStatus());
+        long draftNo = jdbc.queryForObject("select temp_tbl_no from tb_sc_temp_tbl where tbl_nm = '숨은대상'", Long.class);
+        long tempColumnNo = jdbc.queryForObject("select temp_column_no from tb_sc_temp_column where temp_tbl_no = ?",
+                Long.class, draftNo);
+        assertEquals(201, sendJson(post(advices), admin, batch(advice("draftNo", draftNo, "TABLE", "숨은 테이블") + ","
+                + advice("draftColumnNo", tempColumnNo, "COLUMN", "숨은 컬럼"))).getResponse().getStatus());
+        long hidden = jdbc.queryForObject("select recm_no from tb_ad_recm where temp_column_no = ?", Long.class, tempColumnNo);
+        assertTrue(body(admin, advices + "?draftNo=" + draftNo).contains("\"total\":2"));
+        assertTrue(body(reader, advices + "?tableName=숨은대상").contains("\"total\":0"));
+        mvc.perform(get(advices + "/" + hidden).session(reader)).andExpect(status().isNotFound());
+        assertEquals(404, sendJson(patch(advices + "/" + hidden), reader, "{\"status\":\"DONE\"}")
+                .getResponse().getStatus());
+        String kept = memo.replace("{\"columnNo\"", "{\"tempColumnNo\":" + tempColumnNo + ",\"columnNo\"");
+        assertEquals(201, sendJson(post(tables), admin, table(null, "숨은대상", "HID_T", null, draftNo, kept))
+                .getResponse().getStatus());
+        long hiddenTbl = jdbc.queryForObject("select tbl_no from tb_sc_tbl where tbl_nm = '숨은대상'", Long.class);
+        assertTrue(body(reader, advices + "?tableName=숨은대상&status=UNCHECKED").contains("\"total\":2"));
+        assertEquals(1, count("tb_ad_recm where tbl_no = " + hiddenTbl + " and column_no = " + columnNo(hiddenTbl, "메모")
+                + " and temp_column_no is null and temp_tbl_no is null"));
+
+        // 대상을 지우면 삭제한 사용자가 완료한 것으로 남는다
+        assertEquals(204, sendJson(delete(tables + "/" + hiddenTbl + "?version=1"), reader, "{}").getResponse().getStatus());
+        assertEquals(2, count("tb_ad_recm where tbl_no = " + hiddenTbl
+                + " and fin_sp_cd = 'TARGET_DELETED' and fin_user_no is not null"));
+        assertEquals(409, sendJson(post(advices), admin, batch(advice("tableNo", hiddenTbl, "TABLE", "x")))
+                .getResponse().getStatus());
+
+        assertEquals(201, sendJson(post(drafts), reader, table(null, "취소대상", "CNL_T", null, null, memo))
+                .getResponse().getStatus());
+        draftNo = jdbc.queryForObject("select temp_tbl_no from tb_sc_temp_tbl where tbl_nm = '취소대상'", Long.class);
+        assertEquals(201, sendJson(post(advices), admin, batch(advice("draftNo", draftNo, "TABLE", "곧 사라짐")))
+                .getResponse().getStatus());
+        assertTrue(body(reader, advices + "?draftNo=" + draftNo).contains("\"total\":1"));
+        assertEquals(204, sendJson(delete(drafts + "/" + draftNo), reader, "{}").getResponse().getStatus());
+        assertEquals(1, count("tb_ad_recm where sbj_tbl_nm = '취소대상' and fin_sp_cd = 'TARGET_DELETED'"
+                + " and temp_tbl_no is null and fin_user_no is not null"));
+    }
+
+    private static String advice(String key, long no, String kind, String content) {
+        return "{\"" + key + "\":" + no + ",\"kind\":\"" + kind + "\",\"content\":\"" + content + "\"}";
+    }
+
+    private static String batch(String advices) {
+        return "{\"advices\":[" + advices + "]}";
+    }
+
     private static String quoted(String value) {
         return value == null ? "null" : "\"" + value + "\"";
     }

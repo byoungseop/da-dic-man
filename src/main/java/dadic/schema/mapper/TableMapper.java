@@ -106,13 +106,17 @@ public interface TableMapper {
 
     List<HistoryRow> findHistory(@Param("tblNo") Long tblNo);
 
-    int closeTempColumnAdvices(@Param("tempColumnNo") Long tempColumnNo, @Param("now") LocalDateTime now);
+    int closeTempColumnAdvices(@Param("tempColumnNo") Long tempColumnNo, @Param("userNo") Long userNo,
+            @Param("now") LocalDateTime now);
 
-    int closeTempAdvices(@Param("tempTblNo") Long tempTblNo, @Param("now") LocalDateTime now);
+    int closeTempAdvices(@Param("tempTblNo") Long tempTblNo, @Param("userNo") Long userNo,
+            @Param("now") LocalDateTime now);
 
-    int closeColumnAdvices(@Param("columnNo") Long columnNo, @Param("now") LocalDateTime now);
+    int closeColumnAdvices(@Param("columnNo") Long columnNo, @Param("userNo") Long userNo,
+            @Param("now") LocalDateTime now);
 
-    int closeTableAdvices(@Param("tblNo") Long tblNo, @Param("now") LocalDateTime now);
+    int closeTableAdvices(@Param("tblNo") Long tblNo, @Param("userNo") Long userNo,
+            @Param("now") LocalDateTime now);
 
     int moveTempColumnAdvices(@Param("tempColumnNo") Long tempColumnNo, @Param("tblNo") Long tblNo,
             @Param("columnNo") Long columnNo);

@@ -2,6 +2,7 @@ import { createPager } from './lib/pager.js';
 import { api, el, messageOf, wireDialogs } from './lib/ui.js';
 import { tableEditor } from './table-editor.js';
 import { columnRow } from './lib/column-row.js';
+import { adviceSection } from './lib/advice.js';
 
 const field = (id) => document.getElementById(id);
 const company = `/api/companies/${encodeURIComponent(field('tablePage').dataset.co)}`;
@@ -17,6 +18,9 @@ const detailDialog = field('detailDialog');
 let systems = [];
 let condition = { sysNo: '', name: '', status: '', nonStandard: false };
 let detail = null;
+
+const { co, approver } = field('tablePage').dataset;
+const advices = adviceSection(field('detailAdvices'), { coId: co, workCoId: co, canWrite: approver === 'true' });
 
 const emptyRow = (columns, text) => el('tr', {}, el('td', { colspan: String(columns), text }));
 
@@ -85,6 +89,7 @@ const showDetail = (view) => {
   field('cancelDraft').textContent = newDraft ? '삭제' : '수정 취소';
   field('openHistory').hidden = newDraft;
   field('editTable').hidden = !view.editable;
+  advices.show(view);
 };
 
 const openDetail = async ({ tableNo, draftNo }) => {
@@ -123,12 +128,18 @@ const remove = async (url, question, fallback) => {
 };
 
 const deleteTable = () => {
+  if (!advices.confirmLeave()) {
+    return;
+  }
   const own = detail.mine ? ' 임시저장한 수정본도 함께 삭제합니다.' : '';
   remove(`${company}/tables/${detail.tableNo}?version=${detail.version}`,
     `테이블을 삭제할까요? 삭제 표시만 하고 이력은 보존합니다.${own}`, '삭제하지 못했습니다.');
 };
 
 const cancelDraft = () => {
+  if (!advices.confirmLeave()) {
+    return;
+  }
   const newDraft = detail.status === 'NEW_DRAFT';
   remove(`${company}/drafts/${detail.draftNo}`,
     newDraft ? '임시저장한 테이블을 삭제할까요?' : '임시저장한 수정본을 버리고 수정을 취소할까요?',
@@ -173,12 +184,25 @@ field('searchForm').addEventListener('submit', (event) => {
 });
 field('newTable').addEventListener('click', () => editor.open(null));
 field('editTable').addEventListener('click', () => {
+  if (!advices.confirmLeave()) {
+    return;
+  }
   detailDialog.close();
   editor.open(detail);
 });
 field('deleteTable').addEventListener('click', deleteTable);
 field('cancelDraft').addEventListener('click', cancelDraft);
 field('openHistory').addEventListener('click', openHistory);
+field('closeDetail').addEventListener('click', () => {
+  if (advices.confirmLeave()) {
+    detailDialog.close();
+  }
+});
+detailDialog.addEventListener('cancel', (event) => {
+  if (!advices.confirmLeave()) {
+    event.preventDefault();
+  }
+});
 await load();
 
 // 포털 카드의 링크로 들어오면 그 테이블을 바로 연다. 본인의 임시저장은 편집 팝업이다

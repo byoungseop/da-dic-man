@@ -15,7 +15,11 @@ public class AdviceRow {
     public String recmKindCd;
     public String recmCnts;
     public String recmStatCd;
+    public String finSpCd;
     public String wrtUserNm;
     public LocalDateTime wrtDttm;
     public String procUserNm;
+    public LocalDateTime procBeginDttm;
+    public String finUserNm;
+    public LocalDateTime finDttm;
 }

@@ -1,6 +1,7 @@
 import { createPager } from './lib/pager.js';
 import { api, el, fillSelect, hide, messageOf, show, wireDialogs } from './lib/ui.js';
 import { columnRow } from './lib/column-row.js';
+import { adviceSection } from './lib/advice.js';
 
 const field = (id) => document.getElementById(id);
 const company = `/api/companies/${encodeURIComponent(field('draftPage').dataset.co)}`;
@@ -96,6 +97,9 @@ const saveWorker = async () => {
   await load();
 };
 
+const { co } = field('draftPage').dataset;
+const advices = adviceSection(field('detailAdvices'), { coId: co, workCoId: co, canWrite: true });
+
 const openDraft = async (item) => {
   const result = await api('GET', `${company}/drafts/${item.draftNo}`);
   if (!result.ok) {
@@ -116,6 +120,7 @@ const openDraft = async (item) => {
     field('detailRows').replaceChildren(emptyRow(9, '컬럼이 없습니다.'));
   }
   field('openHistory').hidden = !viewing.tableNo;
+  advices.show(viewing);
   field('detailDialog').showModal();
 };
 
@@ -145,4 +150,14 @@ field('searchForm').addEventListener('submit', (event) => {
 });
 field('saveWorker').addEventListener('click', saveWorker);
 field('openHistory').addEventListener('click', openHistory);
+field('closeDetail').addEventListener('click', () => {
+  if (advices.confirmLeave()) {
+    field('detailDialog').close();
+  }
+});
+field('detailDialog').addEventListener('cancel', (event) => {
+  if (!advices.confirmLeave()) {
+    event.preventDefault();
+  }
+});
 await load();
