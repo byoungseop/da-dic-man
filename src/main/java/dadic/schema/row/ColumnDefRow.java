@@ -12,7 +12,10 @@ public class ColumnDefRow {
     public String trmNm;
     public Long domainNo;
     public String domainNm;
-    public String dataTypeCnts;
+    public String dataTypeCd;
+    public String dataTypeNm;
+    public Integer dataLenth;
+    public Integer dataScale;
     public String pkYn;
     public String nnYn;
     public String baseValCnts;

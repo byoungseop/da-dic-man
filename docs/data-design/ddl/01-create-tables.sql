@@ -169,6 +169,7 @@ CREATE TABLE tb_st_word (
     eng_abbr_nm varchar(30) NOT NULL,
     eng_full_nm varchar(200),
     clswd_yn varchar(1) NOT NULL CHECK (clswd_yn IN ('Y','N')),
+    domain_clasf_cd varchar(20),
     defin_cnts varchar(4000),
     frst_seqno numeric(5) NOT NULL,
     std_stat_cd varchar(20) NOT NULL,
@@ -191,7 +192,11 @@ CREATE TABLE tb_st_domain (
     domain_clasf_cd varchar(20) NOT NULL,
     data_type_cd varchar(20) NOT NULL,
     domain_lenth numeric(5),
-    precs numeric(5),
+    domain_scale numeric(5),
+    store_fmt_cnts varchar(200),
+    expr_fmt_cnts varchar(200),
+    unit_nm varchar(100),
+    alow_val_cnts varchar(200),
     defin_cnts varchar(4000),
     cd_mgnt_type_cd varchar(20),
     std_stat_cd varchar(20) NOT NULL,
@@ -282,6 +287,7 @@ CREATE TABLE tb_rq_word_rqt (
     eng_abbr_nm varchar(30) NOT NULL,
     eng_full_nm varchar(200),
     clswd_yn varchar(1) NOT NULL CHECK (clswd_yn IN ('Y','N')),
+    domain_clasf_cd varchar(20),
     defin_cnts varchar(4000),
     CONSTRAINT pk_rq_word_rqt PRIMARY KEY (rqt_no)
 );
@@ -298,7 +304,11 @@ CREATE TABLE tb_rq_domain_rqt (
     domain_clasf_cd varchar(20) NOT NULL,
     data_type_cd varchar(20) NOT NULL,
     domain_lenth numeric(5),
-    precs numeric(5),
+    domain_scale numeric(5),
+    store_fmt_cnts varchar(200),
+    expr_fmt_cnts varchar(200),
+    unit_nm varchar(100),
+    alow_val_cnts varchar(200),
     defin_cnts varchar(4000),
     cd_mgnt_type_cd varchar(20),
     CONSTRAINT pk_rq_domain_rqt PRIMARY KEY (rqt_no)
@@ -349,7 +359,9 @@ CREATE TABLE tb_sc_column (
     column_eng_nm varchar(128) NOT NULL,
     trm_no numeric(12),
     domain_no numeric(12),
-    data_type_cnts varchar(50),
+    data_type_cd varchar(20),
+    data_lenth numeric(5),
+    data_scale numeric(5),
     pk_yn varchar(1) NOT NULL CHECK (pk_yn IN ('Y','N')),
     nn_yn varchar(1) NOT NULL CHECK (nn_yn IN ('Y','N')),
     base_val_cnts varchar(500),
@@ -387,7 +399,9 @@ CREATE TABLE tb_sc_temp_column (
     column_eng_nm varchar(128),
     trm_no numeric(12),
     domain_no numeric(12),
-    data_type_cnts varchar(50),
+    data_type_cd varchar(20),
+    data_lenth numeric(5),
+    data_scale numeric(5),
     pk_yn varchar(1) NOT NULL CHECK (pk_yn IN ('Y','N')),
     nn_yn varchar(1) NOT NULL CHECK (nn_yn IN ('Y','N')),
     base_val_cnts varchar(500),
@@ -624,6 +638,7 @@ ALTER TABLE tb_sc_temp_tbl ADD CONSTRAINT ck_sc_temp_tbl_org_ver CHECK (tbl_no I
 CREATE INDEX ix_us_belon_co_id ON tb_us_belon (co_id);
 CREATE INDEX ix_us_belon_chg_hist_belon_no ON tb_us_belon_chg_hist (belon_no);
 CREATE INDEX ix_us_user_proc_hist_user_no ON tb_us_user_proc_hist (user_no);
+CREATE INDEX ix_st_word_co_id_eng_abbr_nm ON tb_st_word (co_id, eng_abbr_nm);
 CREATE INDEX ix_st_trm_domain_no ON tb_st_trm (domain_no);
 CREATE INDEX ix_st_trm_compo_word_word_no ON tb_st_trm_compo_word (word_no);
 CREATE INDEX ix_st_std_chg_hist_std_sbj_sp_cd_sbj_no ON tb_st_std_chg_hist (std_sbj_sp_cd, sbj_no);
@@ -753,6 +768,7 @@ COMMENT ON COLUMN tb_st_word.word_kornm IS '단어한글명';
 COMMENT ON COLUMN tb_st_word.eng_abbr_nm IS '영문약어명';
 COMMENT ON COLUMN tb_st_word.eng_full_nm IS '영문정식명';
 COMMENT ON COLUMN tb_st_word.clswd_yn IS '분류어여부';
+COMMENT ON COLUMN tb_st_word.domain_clasf_cd IS '도메인분류코드';
 COMMENT ON COLUMN tb_st_word.defin_cnts IS '정의내용';
 COMMENT ON COLUMN tb_st_word.frst_seqno IS '우선순번';
 COMMENT ON COLUMN tb_st_word.std_stat_cd IS '표준상태코드';
@@ -771,7 +787,11 @@ COMMENT ON COLUMN tb_st_domain.domain_grp_cd IS '도메인그룹코드';
 COMMENT ON COLUMN tb_st_domain.domain_clasf_cd IS '도메인분류코드';
 COMMENT ON COLUMN tb_st_domain.data_type_cd IS '데이터타입코드';
 COMMENT ON COLUMN tb_st_domain.domain_lenth IS '도메인길이';
-COMMENT ON COLUMN tb_st_domain.precs IS '정밀도';
+COMMENT ON COLUMN tb_st_domain.domain_scale IS '도메인소수자릿수';
+COMMENT ON COLUMN tb_st_domain.store_fmt_cnts IS '저장형식내용';
+COMMENT ON COLUMN tb_st_domain.expr_fmt_cnts IS '표현형식내용';
+COMMENT ON COLUMN tb_st_domain.unit_nm IS '단위명';
+COMMENT ON COLUMN tb_st_domain.alow_val_cnts IS '허용값내용';
 COMMENT ON COLUMN tb_st_domain.defin_cnts IS '정의내용';
 COMMENT ON COLUMN tb_st_domain.cd_mgnt_type_cd IS '코드관리유형코드';
 COMMENT ON COLUMN tb_st_domain.std_stat_cd IS '표준상태코드';
@@ -846,6 +866,7 @@ COMMENT ON COLUMN tb_rq_word_rqt.word_kornm IS '단어한글명';
 COMMENT ON COLUMN tb_rq_word_rqt.eng_abbr_nm IS '영문약어명';
 COMMENT ON COLUMN tb_rq_word_rqt.eng_full_nm IS '영문정식명';
 COMMENT ON COLUMN tb_rq_word_rqt.clswd_yn IS '분류어여부';
+COMMENT ON COLUMN tb_rq_word_rqt.domain_clasf_cd IS '도메인분류코드';
 COMMENT ON COLUMN tb_rq_word_rqt.defin_cnts IS '정의내용';
 COMMENT ON TABLE tb_rq_word_rqt IS '단어신청';
 COMMENT ON COLUMN tb_rq_word_rqt_fbword.rqt_no IS '신청번호';
@@ -858,7 +879,11 @@ COMMENT ON COLUMN tb_rq_domain_rqt.domain_grp_cd IS '도메인그룹코드';
 COMMENT ON COLUMN tb_rq_domain_rqt.domain_clasf_cd IS '도메인분류코드';
 COMMENT ON COLUMN tb_rq_domain_rqt.data_type_cd IS '데이터타입코드';
 COMMENT ON COLUMN tb_rq_domain_rqt.domain_lenth IS '도메인길이';
-COMMENT ON COLUMN tb_rq_domain_rqt.precs IS '정밀도';
+COMMENT ON COLUMN tb_rq_domain_rqt.domain_scale IS '도메인소수자릿수';
+COMMENT ON COLUMN tb_rq_domain_rqt.store_fmt_cnts IS '저장형식내용';
+COMMENT ON COLUMN tb_rq_domain_rqt.expr_fmt_cnts IS '표현형식내용';
+COMMENT ON COLUMN tb_rq_domain_rqt.unit_nm IS '단위명';
+COMMENT ON COLUMN tb_rq_domain_rqt.alow_val_cnts IS '허용값내용';
 COMMENT ON COLUMN tb_rq_domain_rqt.defin_cnts IS '정의내용';
 COMMENT ON COLUMN tb_rq_domain_rqt.cd_mgnt_type_cd IS '코드관리유형코드';
 COMMENT ON TABLE tb_rq_domain_rqt IS '도메인신청';
@@ -897,7 +922,9 @@ COMMENT ON COLUMN tb_sc_column.column_nm IS '컬럼명';
 COMMENT ON COLUMN tb_sc_column.column_eng_nm IS '컬럼영문명';
 COMMENT ON COLUMN tb_sc_column.trm_no IS '용어번호';
 COMMENT ON COLUMN tb_sc_column.domain_no IS '도메인번호';
-COMMENT ON COLUMN tb_sc_column.data_type_cnts IS '데이터타입내용';
+COMMENT ON COLUMN tb_sc_column.data_type_cd IS '데이터타입코드';
+COMMENT ON COLUMN tb_sc_column.data_lenth IS '데이터길이';
+COMMENT ON COLUMN tb_sc_column.data_scale IS '데이터소수자릿수';
 COMMENT ON COLUMN tb_sc_column.pk_yn IS 'PK여부';
 COMMENT ON COLUMN tb_sc_column.nn_yn IS 'NOTNULL여부';
 COMMENT ON COLUMN tb_sc_column.base_val_cnts IS '기본값내용';
@@ -931,7 +958,9 @@ COMMENT ON COLUMN tb_sc_temp_column.column_nm IS '컬럼명';
 COMMENT ON COLUMN tb_sc_temp_column.column_eng_nm IS '컬럼영문명';
 COMMENT ON COLUMN tb_sc_temp_column.trm_no IS '용어번호';
 COMMENT ON COLUMN tb_sc_temp_column.domain_no IS '도메인번호';
-COMMENT ON COLUMN tb_sc_temp_column.data_type_cnts IS '데이터타입내용';
+COMMENT ON COLUMN tb_sc_temp_column.data_type_cd IS '데이터타입코드';
+COMMENT ON COLUMN tb_sc_temp_column.data_lenth IS '데이터길이';
+COMMENT ON COLUMN tb_sc_temp_column.data_scale IS '데이터소수자릿수';
 COMMENT ON COLUMN tb_sc_temp_column.pk_yn IS 'PK여부';
 COMMENT ON COLUMN tb_sc_temp_column.nn_yn IS 'NOTNULL여부';
 COMMENT ON COLUMN tb_sc_temp_column.base_val_cnts IS '기본값내용';

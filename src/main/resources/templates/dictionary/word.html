@@ -19,7 +19,7 @@
     </div>
     <div class="vscroll" id="wordScroll">
       <table>
-        <thead><tr><th>한글명</th><th>영문약어</th><th>영문정식명</th><th>분류어여부</th><th>우선순위</th><th>사용처</th></tr></thead>
+        <thead><tr><th>한글명</th><th>영문약어</th><th>영문정식명</th><th>분류어여부</th><th>도메인 분류</th><th>이음동의어</th><th>우선순위</th><th>사용처</th></tr></thead>
         <tbody id="wordRows"></tbody>
       </table>
     </div>
@@ -37,6 +37,7 @@
         <span>영문정식명</span><input id="wordFull" maxlength="200">
         <span>분류어여부</span>
         <span><label><input type="checkbox" id="classWord">분류어</label> <span class="hint">분류어만 용어의 마지막에 올 수 있습니다.</span></span>
+        <span>도메인 분류</span><select id="domainClass" disabled></select>
         <span>정의</span><textarea id="wordDefinition" rows="3" maxlength="4000"></textarea>
         <span>금칙어</span><input id="wordForbidden" placeholder="여러 개는 , 로 구분">
       </div>

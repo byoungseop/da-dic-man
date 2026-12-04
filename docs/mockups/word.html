@@ -44,7 +44,8 @@
         </div>
         <div class="scroll">
           <table>
-            <thead><tr><th>한글명</th><th>영문약어</th><th>영문정식명</th><th>분류어여부</th><th>우선순위</th><th>사용처</th></tr></thead>
+            <!-- 2026-12-05 01:05 도메인 분류 열 추가 -->
+            <thead><tr><th>한글명</th><th>영문약어</th><th>영문정식명</th><th>분류어여부</th><th>도메인 분류</th><th>우선순위</th><th>사용처</th></tr></thead>
             <tbody id="wordRows"></tbody>
           </table>
         </div>
@@ -70,6 +71,8 @@
           <label><input type="checkbox" id="kindClass">분류어</label>
           <span class="hint">분류어만 용어의 마지막에 올 수 있습니다.</span>
         </div>
+        <!-- 2026-12-05 01:05 분류어일 때 도메인 분류 선택(필수) -->
+        <span>도메인 분류</span><select id="wordClass" disabled></select>
         <span>정의</span><textarea id="wordDef" rows="2"></textarea>
         <span>금칙어</span><input id="wordBanned" placeholder="여러 개는 , 로 구분">
       </div>

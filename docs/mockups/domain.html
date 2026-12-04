@@ -57,12 +57,18 @@
   <dialog id="domainDialog">
     <div>
       <h2 id="domainTitle">도메인 등록</h2>
-      <div id="inUse" class="msg" hidden>사용 중인 도메인은 변경할 수 없습니다. 코드 유효값은 추가와 코드명·사용여부 변경이 가능합니다.</div>
+      <!-- 2026-12-05 01:05 사용 중에도 저장 형식·표현 형식·단위·허용값·정의는 변경 -->
+      <div id="inUse" class="msg" hidden>사용 중인 도메인은 저장 형식, 표현 형식, 단위, 허용값, 정의만 변경할 수 있습니다. 코드 유효값은 추가와 코드명·사용여부 변경이 가능합니다.</div>
       <div class="form">
         <span>도메인명</span><input id="domainName">
         <span>도메인그룹</span><div class="row" style="margin:0"><select id="domainGroup"></select><label>도메인분류<select id="domainClass"></select></label></div>
         <span>데이터타입</span><div class="row" style="margin:0"><select id="dataType"><option>VARCHAR</option><option>CHAR</option><option>NUMERIC</option><option>DATE</option><option>TIMESTAMP</option></select><label>길이<input id="length" size="6"></label><label>정밀도<input id="precision" size="6"></label></div>
         <span>데이터 형식</span><input id="domainFormat" readonly>
+        <!-- 2026-12-05 01:05 저장 형식·표현 형식·단위·허용값 추가 -->
+        <span>저장 형식</span><input id="storeFormat" maxlength="200">
+        <span>표현 형식</span><input id="exprFormat" maxlength="200">
+        <span>단위</span><input id="domainUnit" maxlength="100">
+        <span>허용값</span><input id="allowedValue" maxlength="200">
         <span>정의</span><textarea id="domainDef" rows="2"></textarea>
         <!-- 2026-11-29 00:52 저장 형식·표현 형식 제거 (DB 종류에 따른 항목) -->
       </div>

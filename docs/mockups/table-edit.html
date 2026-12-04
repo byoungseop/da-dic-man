@@ -127,6 +127,11 @@
           <span>도메인그룹</span><div class="row" style="margin:0"><select id="domainGroup"></select><label>도메인분류<select id="domainClass"></select></label></div>
           <!-- 2026-11-29 00:54 타입에 따른 길이·정밀도 제한용 id 추가 -->
           <span>데이터타입</span><div class="row" style="margin:0"><select id="dataType"><option>VARCHAR</option><option>CHAR</option><option>NUMERIC</option><option>DATE</option><option>TIMESTAMP</option></select><label>길이<input id="length" size="6"></label><label>정밀도<input id="precision" size="6"></label></div>
+          <!-- 2026-12-05 01:05 저장 형식·표현 형식·단위·허용값 추가 -->
+          <span>저장 형식</span><input id="storeFormat" maxlength="200">
+          <span>표현 형식</span><input id="exprFormat" maxlength="200">
+          <span>단위</span><input id="domainUnit" maxlength="100">
+          <span>허용값</span><input id="allowedValue" maxlength="200">
         </div>
         <div id="codeBox" hidden style="margin-top:12px">
           <div class="form">

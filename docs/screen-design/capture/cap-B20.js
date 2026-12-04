@@ -9,7 +9,7 @@ run(async (h)=>{
 
   p=await h.open('search.html','USER');
   await p.click('#searchForm button'); await h.sleep(200); await blur(p);
-  await h.shot(p,'SC-20-02',[['[data-tab=word]',1],['#split th',2,0],['#split th',3,3],['#split th',4,4],['#split tbody tr a',5],['#pageSize',6]]);
+  await h.shot(p,'SC-20-02',[['[data-tab=word]',1],['#split th',2,0],['#split th',3,3],['#split th',4,5],['#split tbody tr a',5],['#pageSize',6]]);
   await p.click('[data-tab=domain]'); await h.sleep(200);
   await h.shot(p,'SC-20-03',[['[data-tab=domain]',1],['#split th',2,0],['#split th',3,2],['#split th',4,4],['#split tbody tr a',5],['#pageSize',6]]);
   await p.click('[data-tab=term]'); await h.sleep(200);

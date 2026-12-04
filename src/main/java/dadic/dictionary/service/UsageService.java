@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import dadic.common.security.ViewContext;
 import dadic.dictionary.mapper.UsageMapper;
+import dadic.dictionary.row.StdDomainRow;
 
 @Service
 public class UsageService {
@@ -56,7 +57,7 @@ public class UsageService {
         termService.detail(context, coId, trmNo);
         return usageMapper.findTermUsages(trmNo).stream()
                 .map(row -> new ColumnUse(row.sysNm, row.tblNm, row.tblEngNm, row.columnNm, row.columnEngNm, row.domainNm,
-                        row.dataTypeCnts))
+                        StdDomainRow.format(row.columnTypeNm, row.dataLenth, row.dataScale)))
                 .toList();
     }
 }

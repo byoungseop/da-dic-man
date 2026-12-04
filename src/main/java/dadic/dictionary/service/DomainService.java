@@ -49,26 +49,29 @@ public class DomainService {
     public record DomainPage(List<DomainItem> items, int total, int page, int size) {
     }
 
-    public record DomainOption(Long domainNo, String domainNm, String format) {
+    public record DomainOption(Long domainNo, String domainNm, String format, String dataTypeCd, Integer length,
+            Integer scale) {
     }
 
     public record CodeValue(String cdVal, String cdNm, String useYn) {
     }
 
     public record DomainDetail(Long domainNo, String domainNm, String groupCd, String classCd, String dataTypeCd,
-            Integer length, Integer precision, String format, String definition, String mgmtTypeCd,
+            Integer length, Integer scale, String format, String storeFormat, String exprFormat, String unit,
+            String allowedValue, String definition, String mgmtTypeCd,
             List<CodeValue> codeValues, boolean inUse, String version, boolean pending) {
     }
 
     public record DomainForm(String domainNm, String groupCd, String classCd, String dataTypeCd, Integer length,
-            Integer precision, String definition, String mgmtTypeCd, List<CodeValue> codeValues, String version,
-            String requestReason) {
+            Integer scale, String storeFormat, String exprFormat, String unit, String allowedValue, String definition,
+            String mgmtTypeCd, List<CodeValue> codeValues, String version, String requestReason) {
     }
 
     private record Difference(String item, Object before, Object after) {
     }
 
-    private static final Set<String> LENGTH_TYPES = Set.of("CHAR", "VARCHAR", "NUMERIC");
+    private static final Set<String> FREE_ITEMS = Set.of("저장형식", "표현형식", "단위", "허용값", "정의");
+    public static final Set<String> LENGTH_TYPES = Set.of("CHAR", "VARCHAR", "NUMERIC");
     // 코드값은 변경 주소의 경로에 들어가므로 요청 방화벽이 막는 문자를 받지 않는다
     private static final Pattern CODE_VALUE = Pattern.compile("^(?!\\.{1,2}$)[^/\\\\;%\\p{Cntrl}]{1,20}$");
     private static final String DUPLICATE = "이미 있는 도메인입니다.";
@@ -113,7 +116,8 @@ public class DomainService {
         requireMember(context, coId);
         List<DomainOption> options = new ArrayList<>();
         for (StdDomainRow row : domainMapper.findUsable(coId, likeKey(keyword))) {
-            options.add(new DomainOption(row.domainNo, row.domainNm, format(row)));
+            options.add(new DomainOption(row.domainNo, row.domainNm, format(row), row.dataTypeCd, row.domainLenth,
+                    row.domainScale));
         }
         return options;
     }
@@ -232,8 +236,8 @@ public class DomainService {
             throw badRequest("코드 유효값이 있는 도메인은 그룹을 바꿀 수 없습니다.");
         }
         if (domainMapper.countReferences(before.domainNo) > 0
-                && differences(before, domain).stream().anyMatch(difference -> !"정의".equals(difference.item()))) {
-            throw badRequest("사용 중인 도메인은 정의만 변경할 수 있습니다.");
+                && differences(before, domain).stream().anyMatch(difference -> !FREE_ITEMS.contains(difference.item()))) {
+            throw badRequest("사용 중인 도메인은 저장 형식, 표현 형식, 단위, 허용값, 정의만 변경할 수 있습니다.");
         }
         return domain;
     }
@@ -244,7 +248,11 @@ public class DomainService {
                         new Difference("도메인분류", before.domainClasfCd, after.domainClasfCd),
                         new Difference("데이터타입", before.dataTypeCd, after.dataTypeCd),
                         new Difference("길이", before.domainLenth, after.domainLenth),
-                        new Difference("정밀도", before.precs, after.precs),
+                        new Difference("소수", before.domainScale, after.domainScale),
+                        new Difference("저장형식", before.storeFmtCnts, after.storeFmtCnts),
+                        new Difference("표현형식", before.exprFmtCnts, after.exprFmtCnts),
+                        new Difference("단위", before.unitNm, after.unitNm),
+                        new Difference("허용값", before.alowValCnts, after.alowValCnts),
                         new Difference("정의", before.definCnts, after.definCnts),
                         new Difference("관리유형", before.cdMgntTypeCd, after.cdMgntTypeCd))
                 .filter(difference -> !Objects.equals(difference.before(), difference.after()))
@@ -326,16 +334,20 @@ public class DomainService {
         if (!needsLength && form.length() != null) {
             throw badRequest("이 데이터타입은 길이를 받지 않습니다.");
         }
-        if (form.precision() != null) {
+        if (form.scale() != null) {
             if (!"NUMERIC".equals(domain.dataTypeCd)) {
-                throw badRequest("이 데이터타입은 정밀도를 받지 않습니다.");
+                throw badRequest("이 데이터타입은 소수 자릿수를 받지 않습니다.");
             }
-            if (form.precision() < 0 || form.precision() > form.length()) {
-                throw badRequest("정밀도는 0 이상, 길이 이하로 입력하세요.");
+            if (form.scale() < 0 || form.scale() > form.length()) {
+                throw badRequest("소수 자릿수는 0 이상, 전체 이하로 입력하세요.");
             }
         }
         domain.domainLenth = form.length();
-        domain.precs = form.precision();
+        domain.domainScale = form.scale();
+        domain.storeFmtCnts = optional(form.storeFormat(), 200, "저장 형식은 200자 이하로 입력하세요.");
+        domain.exprFmtCnts = optional(form.exprFormat(), 200, "표현 형식은 200자 이하로 입력하세요.");
+        domain.unitNm = optional(form.unit(), 100, "단위는 100자 이하로 입력하세요.");
+        domain.alowValCnts = optional(form.allowedValue(), 200, "허용값은 200자 이하로 입력하세요.");
         domain.definCnts = optional(form.definition(), 4000, "정의는 4000자 이하로 입력하세요.");
         if (StdDomainRow.GROUP_CODE.equals(domain.domainGrpCd)) {
             String type = form.mgmtTypeCd() == null || form.mgmtTypeCd().isBlank() ? "COMMON" : form.mgmtTypeCd();
@@ -423,12 +435,13 @@ public class DomainService {
             values.add(new CodeValue(value.cdVal, value.cdNm, value.useYn));
         }
         return new DomainDetail(row.domainNo, row.domainNm, row.domainGrpCd, row.domainClasfCd, row.dataTypeCd,
-                row.domainLenth, row.precs, format(row), row.definCnts, row.cdMgntTypeCd, values,
+                row.domainLenth, row.domainScale, format(row), row.storeFmtCnts, row.exprFmtCnts, row.unitNm, row.alowValCnts,
+                row.definCnts, row.cdMgntTypeCd, values,
                 domainMapper.countReferences(row.domainNo) > 0, row.version(),
                 requestMapper.countWaitingChange(RequestRow.KIND_DOMAIN, row.domainNo) > 0);
     }
 
     private static String format(StdDomainRow row) {
-        return StdDomainRow.format(row.dataTypeNm, row.domainLenth, row.precs);
+        return StdDomainRow.format(row.dataTypeNm, row.domainLenth, row.domainScale);
     }
 }

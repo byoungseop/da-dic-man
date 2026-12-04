@@ -25,6 +25,7 @@ import dadic.common.NamePolicy;
 import dadic.common.security.Access;
 import dadic.common.security.ViewContext;
 import dadic.dictionary.mapper.TermMapper;
+import dadic.dictionary.row.StdDomainRow;
 import dadic.dictionary.row.TermRow;
 import dadic.schema.mapper.TableMapper;
 import dadic.schema.row.ColumnDefRow;
@@ -58,7 +59,8 @@ public class TableQueryService {
     }
 
     public record ColumnView(Long columnNo, Long tempColumnNo, String columnNm, String columnEngNm, Long trmNo, Long domainNo,
-            String domainNm, String dataType, String pkYn, String nnYn, String defaultValue, String description,
+            String domainNm, String dataType, String dataTypeCd, Integer length, Integer scale, String pkYn, String nnYn,
+            String defaultValue, String description,
             String nonStandard, boolean standard, String deleteYn) {
     }
 
@@ -70,14 +72,15 @@ public class TableQueryService {
     public record HistoryItem(String target, String item, String before, String userNm, String changedAt) {
     }
 
-    public record CheckColumn(Long columnNo, String columnNm, String columnEngNm, Long domainNo, String dataType) {
+    public record CheckColumn(Long columnNo, String columnNm, String columnEngNm, Long domainNo, String dataTypeCd,
+            Integer length, Integer scale) {
     }
 
     public record CheckForm(List<CheckColumn> columns) {
     }
 
-    public record CheckResult(Long trmNo, String engNm, Long domainNo, String domainNm, String dataType, boolean differs,
-            String nonStandard) {
+    public record CheckResult(Long trmNo, String engNm, Long domainNo, String domainNm, String dataType, String dataTypeCd,
+            Integer length, Integer scale, boolean differs, String nonStandard) {
     }
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd");
@@ -212,20 +215,25 @@ public class TableQueryService {
         String name = NamePolicy.normalize(column.columnNm());
         TermRow term = name.isEmpty() ? null : termMapper.findByName(coId, name);
         if (term == null) {
-            return new CheckResult(null, null, null, null, null, false, NO_TERM);
+            return unmatched(NO_TERM);
         }
         if (TermRow.STAT_UNUSABLE.equals(term.stdStatCd) && !term.trmNo.equals(originalTerm(coId, column.columnNo()))) {
-            return new CheckResult(null, null, null, null, null, false, NO_TERM + "," + UNUSABLE_TERM);
+            return unmatched(NO_TERM + "," + UNUSABLE_TERM);
         }
         String eng = NamePolicy.normalize(column.columnEngNm());
-        String type = NamePolicy.normalize(column.dataType());
-        String format = SchemaRules.format(term);
+        String type = NamePolicy.normalize(column.dataTypeCd());
         boolean differs = (!eng.isEmpty() && !eng.equals(term.trmEngNm))
-                || (!type.isEmpty() && !SchemaRules.sameType(format, type))
+                || (!type.isEmpty() && !SchemaRules.sameType(term, type, column.length(), column.scale()))
                 || (column.domainNo() != null && !column.domainNo().equals(term.domainNo));
         String kept = SchemaRules.nonStandard(term, eng.isEmpty() ? term.trmEngNm : eng,
-                column.domainNo() == null ? term.domainNo : column.domainNo(), type.isEmpty() ? format : type);
-        return new CheckResult(term.trmNo, term.trmEngNm, term.domainNo, term.domainNm, format, differs, kept);
+                column.domainNo() == null ? term.domainNo : column.domainNo(), type.isEmpty() ? term.dataTypeCd : type,
+                type.isEmpty() ? term.domainLenth : column.length(), type.isEmpty() ? term.domainScale : column.scale());
+        return new CheckResult(term.trmNo, term.trmEngNm, term.domainNo, term.domainNm, SchemaRules.format(term),
+                term.dataTypeCd, term.domainLenth, term.domainScale, differs, kept);
+    }
+
+    private static CheckResult unmatched(String nonStandard) {
+        return new CheckResult(null, null, null, null, null, null, null, null, false, nonStandard);
     }
 
     private Long originalTerm(String coId, Long columnNo) {
@@ -251,7 +259,8 @@ public class TableQueryService {
         String status = table == null ? "NEW_DRAFT" : temp == null ? "REGISTERED" : "EDITING";
         List<ColumnView> columns = rows.stream()
                 .map(row -> new ColumnView(row.columnNo, row.tempColumnNo, row.columnNm, row.columnEngNm, row.trmNo,
-                        row.domainNo, row.domainNm, row.dataTypeCnts, row.pkYn, row.nnYn, row.baseValCnts, row.columnDesc,
+                        row.domainNo, row.domainNm, StdDomainRow.format(row.dataTypeNm, row.dataLenth, row.dataScale),
+                        row.dataTypeCd, row.dataLenth, row.dataScale, row.pkYn, row.nnYn, row.baseValCnts, row.columnDesc,
                         row.nstdCnts, row.trmNo != null && row.nstdCnts == null, row.delYn))
                 .toList();
         return new TableView(table == null ? null : table.tblNo, cancellable || (mine && showTemp) ? temp.tempTblNo : null,

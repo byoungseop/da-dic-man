@@ -3,7 +3,7 @@
 <mapper namespace="dadic.dictionary.mapper.TermMapper">
 
     <sql id="termColumns">t.trm_no, t.co_id, t.trm_nm, t.trm_eng_nm, t.domain_no, t.defin_cnts, t.std_stat_cd,
-        t.reg_dttm, t.mod_dttm, d.domain_nm, y.cd_nm as data_type_nm, d.domain_lenth, d.precs</sql>
+        t.reg_dttm, t.mod_dttm, d.domain_nm, d.data_type_cd, y.cd_nm as data_type_nm, d.domain_lenth, d.domain_scale</sql>
 
     <sql id="termFrom">from tb_st_trm t
         join tb_st_domain d on d.domain_no = t.domain_no

@@ -18,9 +18,10 @@ public class TermRow {
     public LocalDateTime regDttm;
     public LocalDateTime modDttm;
     public String domainNm;
+    public String dataTypeCd;
     public String dataTypeNm;
     public Integer domainLenth;
-    public Integer precs;
+    public Integer domainScale;
     public Integer usageCount;
 
     public String version() {

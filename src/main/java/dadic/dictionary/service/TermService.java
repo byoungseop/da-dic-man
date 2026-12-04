@@ -74,7 +74,8 @@ public class TermService {
 
     private static final int MAX_WORDS = 50;
     private static final String DUPLICATE = "이미 있는 용어입니다.";
-    public record TermOption(Long trmNo, String termNm, String termEngNm, Long domainNo, String domainNm, String format) {
+    public record TermOption(Long trmNo, String termNm, String termEngNm, Long domainNo, String domainNm, String format,
+            String dataTypeCd, Integer length, Integer scale) {
     }
 
     private static final String MISSING = "없는 용어입니다.";
@@ -127,7 +128,8 @@ public class TermService {
         requireMember(context, coId);
         return termMapper.findUsable(coId, likeKey(keyword)).stream()
                 .map(row -> new TermOption(row.trmNo, row.trmNm, row.trmEngNm, row.domainNo, row.domainNm,
-                        StdDomainRow.format(row.dataTypeNm, row.domainLenth, row.precs)))
+                        StdDomainRow.format(row.dataTypeNm, row.domainLenth, row.domainScale), row.dataTypeCd, row.domainLenth,
+                        row.domainScale))
                 .toList();
     }
 
@@ -501,6 +503,6 @@ public class TermService {
     }
 
     private static String format(TermRow row) {
-        return StdDomainRow.format(row.dataTypeNm, row.domainLenth, row.precs);
+        return StdDomainRow.format(row.dataTypeNm, row.domainLenth, row.domainScale);
     }
 }

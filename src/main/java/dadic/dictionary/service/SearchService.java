@@ -20,7 +20,7 @@ public class SearchService {
     }
 
     public record WordHit(Long wordNo, String wordNm, String engAbbrNm, String engFullNm, String classWordYn,
-            String definition) {
+            String domainClasfNm, Integer prioritySeq, String synonymNms, String definition) {
     }
 
     public record DomainHit(Long domainNo, String domainNm, String groupNm, String classNm, String format,
@@ -48,7 +48,8 @@ public class SearchService {
         int pageSize = pageSize(size);
         int pageNo = Math.max(1, page);
         List<WordHit> items = searchMapper.findWords(coId, key, pageSize, offset(pageNo, pageSize)).stream()
-                .map(row -> new WordHit(row.wordNo, row.wordKornm, row.engAbbrNm, row.engFullNm, row.clswdYn, row.definCnts))
+                .map(row -> new WordHit(row.wordNo, row.wordKornm, row.engAbbrNm, row.engFullNm, row.clswdYn,
+                        row.domainClasfNm, row.frstSeqno, row.synonymNms, row.definCnts))
                 .toList();
         return new SearchPage<>(items, searchMapper.countWords(coId, key), pageNo, pageSize);
     }
@@ -61,7 +62,7 @@ public class SearchService {
         int pageNo = Math.max(1, page);
         List<DomainHit> items = searchMapper.findDomains(coId, key, pageSize, offset(pageNo, pageSize)).stream()
                 .map(row -> new DomainHit(row.domainNo, row.domainNm, row.domainGrpNm, row.domainClasfNm,
-                        StdDomainRow.format(row.dataTypeNm, row.domainLenth, row.precs), row.definCnts))
+                        StdDomainRow.format(row.dataTypeNm, row.domainLenth, row.domainScale), row.definCnts))
                 .toList();
         return new SearchPage<>(items, searchMapper.countDomains(coId, key), pageNo, pageSize);
     }
@@ -87,8 +88,9 @@ public class SearchService {
         List<ColumnHit> items = searchMapper.findColumns(coId, key, pageSize, offset(pageNo, pageSize)).stream()
                 .map(row -> new ColumnHit(row.sysNm, row.tblNm, row.tblEngNm, row.columnNm, row.columnEngNm, row.columnSeqno,
                         row.pkYn, row.domainNm,
-                        row.domainNm == null ? null : StdDomainRow.format(row.dataTypeNm, row.domainLenth, row.precs),
-                        row.dataTypeCnts, row.nnYn, row.baseValCnts))
+                        row.domainNm == null ? null : StdDomainRow.format(row.dataTypeNm, row.domainLenth, row.domainScale),
+                        StdDomainRow.format(row.columnTypeNm, row.dataLenth, row.dataScale), row.nnYn,
+                        row.baseValCnts))
                 .toList();
         return new SearchPage<>(items, searchMapper.countColumns(coId, key), pageNo, pageSize);
     }

@@ -152,9 +152,11 @@
     </update>
 
     <insert id="insertWordRqt">
-        insert into tb_rq_word_rqt (rqt_no, word_no, word_kornm, eng_abbr_nm, eng_full_nm, clswd_yn, defin_cnts)
+        insert into tb_rq_word_rqt (rqt_no, word_no, word_kornm, eng_abbr_nm, eng_full_nm, clswd_yn, domain_clasf_cd,
+                                    defin_cnts)
         values (#{rqtNo}, #{word.wordNo,jdbcType=NUMERIC}, #{word.wordKornm}, #{word.engAbbrNm},
-                #{word.engFullNm,jdbcType=VARCHAR}, #{word.clswdYn}, #{word.definCnts,jdbcType=VARCHAR})
+                #{word.engFullNm,jdbcType=VARCHAR}, #{word.clswdYn},
+                #{word.domainClasfCd,jdbcType=VARCHAR}, #{word.definCnts,jdbcType=VARCHAR})
     </insert>
 
     <insert id="insertWordRqtForbidden">
@@ -163,10 +165,13 @@
 
     <insert id="insertDomainRqt">
         insert into tb_rq_domain_rqt (rqt_no, domain_no, domain_nm, domain_grp_cd, domain_clasf_cd, data_type_cd,
-                                      domain_lenth, precs, defin_cnts, cd_mgnt_type_cd)
+                                      domain_lenth, domain_scale, store_fmt_cnts, expr_fmt_cnts,
+                                      unit_nm, alow_val_cnts, defin_cnts, cd_mgnt_type_cd)
         values (#{rqtNo}, #{domain.domainNo,jdbcType=NUMERIC}, #{domain.domainNm}, #{domain.domainGrpCd},
                 #{domain.domainClasfCd}, #{domain.dataTypeCd}, #{domain.domainLenth,jdbcType=NUMERIC},
-                #{domain.precs,jdbcType=NUMERIC}, #{domain.definCnts,jdbcType=VARCHAR},
+                #{domain.domainScale,jdbcType=NUMERIC},
+                #{domain.storeFmtCnts,jdbcType=VARCHAR}, #{domain.exprFmtCnts,jdbcType=VARCHAR},
+                #{domain.unitNm,jdbcType=VARCHAR}, #{domain.alowValCnts,jdbcType=VARCHAR}, #{domain.definCnts,jdbcType=VARCHAR},
                 #{domain.cdMgntTypeCd,jdbcType=VARCHAR})
     </insert>
 
@@ -222,7 +227,8 @@
     </select>
 
     <select id="findWordRqt" resultType="dadic.dictionary.row.WordRow">
-        select word_no, word_kornm, eng_abbr_nm, eng_full_nm, clswd_yn, defin_cnts from tb_rq_word_rqt where rqt_no = #{rqtNo}
+        select word_no, word_kornm, eng_abbr_nm, eng_full_nm, clswd_yn, domain_clasf_cd, defin_cnts
+          from tb_rq_word_rqt where rqt_no = #{rqtNo}
     </select>
 
     <select id="findWordRqtForbidden" resultType="string">
@@ -230,8 +236,8 @@
     </select>
 
     <select id="findDomainRqt" resultType="dadic.dictionary.row.StdDomainRow">
-        select domain_no, domain_nm, domain_grp_cd, domain_clasf_cd, data_type_cd, domain_lenth, precs, defin_cnts,
-               cd_mgnt_type_cd
+        select domain_no, domain_nm, domain_grp_cd, domain_clasf_cd, data_type_cd, domain_lenth, domain_scale, store_fmt_cnts,
+               expr_fmt_cnts, unit_nm, alow_val_cnts, defin_cnts, cd_mgnt_type_cd
           from tb_rq_domain_rqt
          where rqt_no = #{rqtNo}
     </select>

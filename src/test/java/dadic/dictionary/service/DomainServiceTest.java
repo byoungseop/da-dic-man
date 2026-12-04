@@ -52,7 +52,7 @@ class DomainServiceTest {
     }
 
     private DomainForm form(String group, String type, Integer length, Integer precision) {
-        return new DomainForm("번호", group, "NO", type, length, precision, null, null, null, null, null);
+        return new DomainForm("번호", group, "NO", type, length, precision, null, null, null, null, null, null, null, null, null);
     }
 
     private StdDomainRow row(String group) {
@@ -83,7 +83,7 @@ class DomainServiceTest {
                 form("NO_ID", "TEXT", 10, null), form("NO_ID", "NUMERIC", 5, 6))) {
             assertEquals(HttpStatus.BAD_REQUEST, statusOf(() -> service.validated("ACME", "번호", form)));
         }
-        assertEquals(2, service.validated("ACME", "번호", form("NO_ID", "NUMERIC", 5, 2)).precs);
+        assertEquals(2, service.validated("ACME", "번호", form("NO_ID", "NUMERIC", 5, 2)).domainScale);
     }
 
     @Test
@@ -115,11 +115,12 @@ class DomainServiceTest {
         when(domainMapper.findById(7L)).thenReturn(row);
         when(domainMapper.countReferences(7L)).thenReturn(1);
         DomainForm change = new DomainForm(null, row.domainGrpCd, row.domainClasfCd, row.dataTypeCd, row.domainLenth,
-                row.precs, "새 설명", row.cdMgntTypeCd, null, row.version(), null);
+                row.domainScale, "YYYYMMDD", " ", "원", null, "새 설명", row.cdMgntTypeCd, null, row.version(), null);
 
         service.update(context("APPROVER"), "ACME", 7L, change);
 
-        verify(domainMapper).updateDomain(any(), any(), any());
+        verify(domainMapper).updateDomain(org.mockito.ArgumentMatchers.argThat(d -> "YYYYMMDD".equals(d.storeFmtCnts)
+                && d.exprFmtCnts == null && "원".equals(d.unitNm)), any(), any());
     }
 
     @Test
@@ -127,7 +128,7 @@ class DomainServiceTest {
         StdDomainRow row = row("NO_ID");
         when(domainMapper.lockById(7L)).thenReturn(row);
         when(domainMapper.countReferences(7L)).thenReturn(1);
-        DomainForm change = new DomainForm(null, "NO_ID", "NO", "CHAR", 1, null, null, null, null, row.version(), null);
+        DomainForm change = new DomainForm(null, "NO_ID", "NO", "CHAR", 1, null, null, null, null, null, null, null, null, row.version(), null);
 
         assertEquals(HttpStatus.BAD_REQUEST, statusOf(() -> service.update(context("APPROVER"), "ACME", 7L, change)));
         assertEquals(HttpStatus.CONFLICT,
@@ -141,7 +142,7 @@ class DomainServiceTest {
         StdDomainRow row = row("CODE");
         when(domainMapper.lockById(7L)).thenReturn(row);
         when(domainMapper.findCodeValues(7L)).thenReturn(List.of(new CodeValueRow()));
-        DomainForm change = new DomainForm(null, "NO_ID", "NO", "CHAR", 1, null, null, null, null, row.version(), null);
+        DomainForm change = new DomainForm(null, "NO_ID", "NO", "CHAR", 1, null, null, null, null, null, null, null, null, row.version(), null);
 
         assertEquals(HttpStatus.BAD_REQUEST, statusOf(() -> service.update(context("APPROVER"), "ACME", 7L, change)));
     }

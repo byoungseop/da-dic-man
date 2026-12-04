@@ -7,12 +7,12 @@ run(async (h)=>{
   p=await h.open('domain.html','USER');
   await p.click('#newDomain');
   await p.type('#domainName','수량_n10');
-  await p.select('#domainGroup','금액/숫자');
+  await p.select('#domainGroup','수량');
   await p.select('#domainClass','수');
   await p.select('#dataType','NUMERIC');
   await p.type('#length','10');
   await h.sleep(200); await blur(p);
-  await h.shot(p,'SC-23-02',[['#domainName',1],['#domainGroup',2],['#domainClass',3],['#dataType',4],['#length',5],['#precision',6],['#domainFormat',7],['#domainDef',8],['#requestReason',9],['#saveDomain',10]]);
+  await h.shot(p,'SC-23-02',[['#domainName',1],['#domainGroup',2],['#domainClass',3],['#dataType',4],['#length',5],['#precision',6],['#domainFormat',7],['#storeFormat',8],['#exprFormat',9],['#domainUnit',10],['#allowedValue',11],['#domainDef',12],['#requestReason',13],['#saveDomain',14]]);
   await p.close();
   p=await h.open('domain.html','APPROVER');
   const links=await p.$$('#domainRows a');

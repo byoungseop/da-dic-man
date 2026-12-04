@@ -14,12 +14,24 @@ export const tableEditor = (company, getSystems, onClose) => {
   let snapshotted = '';
   let target = null;
   let searchCount = 0;
+  let types = [];
+  const loadTypes = api('GET', '/api/codes/DATA_TYPE_CD').then((result) => (result.ok ? result.data : []));
+
+  const lengthTypes = ['CHAR', 'VARCHAR', 'NUMERIC'];
+  const noType = { typeCd: '', len: '', scale: '' };
+  const typeOf = (source) => ({
+    typeCd: source.dataTypeCd || '',
+    len: source.length === null ? '' : String(source.length),
+    scale: source.scale === null ? '' : String(source.scale),
+  });
+  const toNumber = (value) => (value === '' ? null : Number(value));
+  const typeValues = (item) => ({ dataTypeCd: item.typeCd || null, length: toNumber(item.len), scale: toNumber(item.scale) });
 
   const upper = (value) => value.trim().toUpperCase();
 
   const column = (values = {}) => ({
     columnNo: null, tempColumnNo: null, name: '', eng: '', trmNo: null, linkedName: '', domainNo: null, domainNm: '',
-    type: '', pk: false, nn: false, def: '', desc: '', mark: '', locked: false, deleted: false, ...values,
+    ...noType, pk: false, nn: false, def: '', desc: '', mark: '', locked: false, deleted: false, ...values,
   });
 
   const fromView = (item) => column({
@@ -31,7 +43,7 @@ export const tableEditor = (company, getSystems, onClose) => {
     linkedName: item.trmNo ? item.columnNm : '',
     domainNo: item.domainNo,
     domainNm: item.domainNm || '',
-    type: item.dataType || '',
+    ...typeOf(item),
     pk: item.pkYn === 'Y',
     nn: item.nnYn === 'Y',
     def: item.defaultValue || '',
@@ -43,7 +55,7 @@ export const tableEditor = (company, getSystems, onClose) => {
 
   const unlink = (item) => {
     if (item.locked) {
-      Object.assign(item, { eng: '', domainNo: null, domainNm: '', type: '' });
+      Object.assign(item, { eng: '', domainNo: null, domainNm: '', ...noType });
     }
     Object.assign(item, { trmNo: null, linkedName: '', locked: false, mark: '' });
   };
@@ -56,7 +68,7 @@ export const tableEditor = (company, getSystems, onClose) => {
       eng: term.engNm,
       domainNo: term.domainNo,
       domainNm: term.domainNm,
-      type: term.format,
+      ...typeOf(term),
       locked: true,
       mark: '',
     });
@@ -96,7 +108,7 @@ export const tableEditor = (company, getSystems, onClose) => {
 
   const termOf = (item) => ({
     trmNo: item.trmNo, termNm: item.termNm, engNm: item.termEngNm, domainNo: item.domainNo, domainNm: item.domainNm,
-    format: item.format,
+    format: item.format, dataTypeCd: item.dataTypeCd, length: item.length, scale: item.scale,
   });
 
   const showTerms = (items) => {
@@ -109,7 +121,7 @@ export const tableEditor = (company, getSystems, onClose) => {
 
   const showDomains = (items) => {
     results(field('domainResults'), items, 3, (domain) => [domain.domainNm, domain.format], (domain) => {
-      Object.assign(target.item, { domainNo: domain.domainNo, domainNm: domain.domainNm, type: domain.format, mark: '' });
+      Object.assign(target.item, { domainNo: domain.domainNo, domainNm: domain.domainNm, ...typeOf(domain), mark: '' });
       target.paint();
       domainDialog.close();
     });
@@ -161,11 +173,32 @@ export const tableEditor = (company, getSystems, onClose) => {
       }
     });
     const eng = textInput(item, 'eng', 128, () => {
-      Object.assign(item, { domainNo: null, domainNm: '', type: '', mark: '' });
+      Object.assign(item, { domainNo: null, domainNm: '', ...noType, mark: '' });
       paint();
     });
     const domain = el('input', { readonly: '' });
-    const type = textInput(item, 'type', 50);
+    const type = el('select', { 'aria-label': '타입' }, el('option', { value: '', text: '선택' }),
+      ...types.map((code) => el('option', { value: code.cdVal, text: code.cdNm })));
+    const numberInput = (key, label) => {
+      const input = el('input', { type: 'number', class: 'digits', min: '0', max: '99999', 'aria-label': label, title: label });
+      input.addEventListener('input', () => {
+        item[key] = input.value;
+      });
+      return input;
+    };
+    const len = numberInput('len', '전체 자릿수');
+    const scale = numberInput('scale', '소수 자릿수');
+    const typeCell = el('div', { class: 'type-cell' }, type, len, scale);
+    type.addEventListener('change', () => {
+      item.typeCd = type.value;
+      if (!lengthTypes.includes(item.typeCd)) {
+        item.len = '';
+      }
+      if (item.typeCd !== 'NUMERIC') {
+        item.scale = '';
+      }
+      paint();
+    });
     const def = textInput(item, 'def', 500);
     const desc = textInput(item, 'desc', 4000);
     const pk = el('input', { type: 'checkbox', 'aria-label': 'PK' });
@@ -205,11 +238,15 @@ export const tableEditor = (company, getSystems, onClose) => {
         eng.value = item.eng;
       }
       domain.value = item.domainNm;
-      type.value = item.type;
+      type.value = item.typeCd;
+      len.value = item.len;
+      scale.value = item.scale;
       def.value = item.def;
       desc.value = item.desc;
       eng.disabled = item.locked;
       type.disabled = item.locked;
+      len.disabled = item.locked || !lengthTypes.includes(item.typeCd);
+      scale.disabled = item.locked || item.typeCd !== 'NUMERIC';
       domainButton.disabled = item.locked;
       pk.checked = item.pk;
       nn.checked = item.nn;
@@ -218,7 +255,7 @@ export const tableEditor = (company, getSystems, onClose) => {
       mark.textContent = item.locked ? '표준' : item.mark;
       mark.title = mark.textContent;
     };
-    row.append(...[name, termButton, eng, domain, domainButton, type, pk, nn, def, desc, mark, remove]
+    row.append(...[name, termButton, eng, domain, domainButton, typeCell, pk, nn, def, desc, mark, remove]
       .map((node) => el('td', {}, node)));
     paint();
     return row;
@@ -245,7 +282,7 @@ export const tableEditor = (company, getSystems, onClose) => {
       columnEngNm: item.eng,
       trmNo: item.trmNo,
       domainNo: item.domainNo,
-      dataType: item.type,
+      ...typeValues(item),
       pkYn: item.pk ? 'Y' : 'N',
       nnYn: item.nn ? 'Y' : 'N',
       defaultValue: item.def,
@@ -257,7 +294,7 @@ export const tableEditor = (company, getSystems, onClose) => {
   const snapshot = () => {
     const value = form();
     return JSON.stringify([value.sysNo, value.tableNm, value.tableEngNm, value.definition,
-      value.columns.filter((item) => item.columnNo || item.columnNm || item.columnEngNm || item.dataType)]);
+      value.columns.filter((item) => item.columnNo || item.columnNm || item.columnEngNm || item.dataTypeCd)]);
   };
 
   const fill = (view) => {
@@ -292,7 +329,7 @@ export const tableEditor = (company, getSystems, onClose) => {
     }
     const result = await api('POST', `${company}/column-validations`, {
       columns: checked.map((item) => ({
-        columnNo: item.columnNo, columnNm: item.name, columnEngNm: item.eng, domainNo: item.domainNo, dataType: item.type,
+        columnNo: item.columnNo, columnNm: item.name, columnEngNm: item.eng, domainNo: item.domainNo, ...typeValues(item),
       })),
     });
     if (!result.ok) {
@@ -307,7 +344,7 @@ export const tableEditor = (company, getSystems, onClose) => {
       }
       const term = {
         trmNo: found.trmNo, termNm: upper(item.name), engNm: found.engNm, domainNo: found.domainNo,
-        domainNm: found.domainNm, format: found.dataType,
+        domainNm: found.domainNm, format: found.dataType, dataTypeCd: found.dataTypeCd, length: found.length, scale: found.scale,
       };
       if (!found.differs || window.confirm(
         `"${item.name}": 입력값이 표준과 다릅니다.\n영문명 ${found.engNm}, 타입 ${found.dataType} 으로 덮어쓸까요?`)) {
@@ -321,7 +358,7 @@ export const tableEditor = (company, getSystems, onClose) => {
         eng: item.eng || term.engNm,
         domainNo: item.domainNo || term.domainNo,
         domainNm: item.domainNo ? item.domainNm : term.domainNm,
-        type: item.type || term.format,
+        ...(item.typeCd ? {} : typeOf(term)),
         locked: false,
         mark: found.nonStandard || '',
       });
@@ -404,7 +441,8 @@ export const tableEditor = (company, getSystems, onClose) => {
   field('domainKeyword').addEventListener('input', () => search('domains', field('domainKeyword'), showDomains));
 
   return {
-    open(view) {
+    async open(view) {
+      types = await loadTypes;
       hide(message);
       fill(view);
       dialog.showModal();

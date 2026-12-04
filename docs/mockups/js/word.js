@@ -5,6 +5,13 @@
   /* 2026-11-29 17:15 일반여부 삭제, 분류어여부(Y/N)만 관리 */
   const word = (name, abbr, full, extra = {}) => ({ name, abbr, full, def: "", banned: "", priority: 1, state: "사용", classword: ["번호", "일자", "명", "코드", "금액"].includes(name), ...extra });
   const classText = (w) => (w.classword ? "Y" : "N");
+  /* 2026-12-05 01:05 분류어의 도메인 분류 */
+  const domainClassNames = ["계좌번호", "지역식별번호", "사업자등록번호", "건물본번", "건물번호", "건물부번", "법인등록번호", "신용카드번호", "운전면허번호", "암호화번호", "전자납부번호", "팩스번호", "외국인등록번호", "ID", "아이핀번호", "본번", "번호", "구우편번호", "여권번호", "등록번호", "주민등록번호", "일련번호", "부번", "전화번호", "자동차등록번호", "차대번호", "우편번호", "금액", "비용", "요금", "가격", "면적", "수", "좌표", "경도", "위도", "순위", "순서", "값", "율", "일자", "일", "일시", "시분", "시분초", "월", "시간", "년", "년월", "연월일", "연월일시분", "연월일시분초", "연도", "주소", "상세주소", "명", "내용", "유무", "토글", "여부", "코드"];
+  const clsOf = (w) => (w.classword ? w.cls || w.name : "");
+  const toggleClass = () => {
+    if (!$("#kindClass").checked) $("#wordClass").value = "";
+    $("#wordClass").disabled = !$("#kindClass").checked;
+  };
   /* 2026-11-29 17:15 승인 대기 중인 단어와 중복 차단(예시) */
   const pendingWords = ["수령"];
   const words = [
@@ -110,6 +117,8 @@
     /* 2026-11-29 17:15 분류어여부 기본값 N. 사용 중이어도 APPROVER는 변경 */
     $("#kindClass").checked = item ? item.classword : false;
     $("#kindClass").disabled = locked && isUser();
+    $("#wordClass").value = item ? clsOf(item) : "";
+    toggleClass();
     /* 2026-11-29 00:56 사용 중이면 한글명·영문약어만 잠금 */
     $("#wordAbbr").disabled = locked;
     /* 2026-11-29 00:12 사용처가 없는 단어만 폐기 */
@@ -138,10 +147,10 @@
       link.href = "#";
       link.textContent = item.name;
       link.addEventListener("click", (event) => { event.preventDefault(); openWord(item); });
-      [link, item.abbr, item.full, classText(item), String(item.priority)].forEach((v) => cell(row, v));
+      [link, item.abbr, item.full, classText(item), clsOf(item), String(item.priority)].forEach((v) => cell(row, v));
       cell(row, button(`${usageOf(item).length}건`, () => showUsage(item)));
     });
-    if (!found.length) cell($("#wordRows").insertRow(), "조회 결과가 없습니다.").colSpan = 6;
+    if (!found.length) cell($("#wordRows").insertRow(), "조회 결과가 없습니다.").colSpan = 7;
   };
 
   const isDuplicate = (name) => words.some((w) => w.name === name && w.state !== "폐기");
@@ -188,6 +197,8 @@
   $("#nextPage").addEventListener("click", () => { page += 1; render(); });
   $("#newWord").addEventListener("click", () => openWord(null));
   $("#wordAbbr").addEventListener("input", renderSynonyms);
+  $("#wordClass").replaceChildren(new Option("선택", ""), ...domainClassNames.map((name) => new Option(name)));
+  $("#kindClass").addEventListener("change", toggleClass);
 
   $("#saveWord").addEventListener("click", () => {
     const name = $("#wordName").value.trim();
@@ -195,6 +206,7 @@
     if (!current && isDuplicate(name)) return showMessage("이미 등록된 단어입니다.");
     /* 2026-11-29 17:15 승인 대기 중인 단어와 중복 차단 */
     if (!current && pendingWords.includes(name)) return showMessage("승인 대기 중인 같은 단어가 있습니다.");
+    if ($("#kindClass").checked && !$("#wordClass").value) return showMessage("분류어는 도메인 분류를 선택하세요.");
     if (isUser() && !$("#requestReason").value.trim()) return showMessage("신청사유를 입력하세요.");
     showMessage("");
     if (!confirm(`${saveLabel()}할까요?`)) return;
@@ -206,7 +218,7 @@
       $("#synonymRows").querySelectorAll("input").forEach((input) => {
         words.find((w) => w.name === input.dataset.name && w.state !== "폐기").priority = Number(input.value) || 1;
       });
-      Object.assign(current, { full: $("#wordFull").value.trim(), def: $("#wordDef").value.trim(), banned: $("#wordBanned").value.trim(), classword: $("#kindClass").checked });
+      Object.assign(current, { full: $("#wordFull").value.trim(), def: $("#wordDef").value.trim(), banned: $("#wordBanned").value.trim(), classword: $("#kindClass").checked, cls: $("#wordClass").value });
       render();
     }
   });

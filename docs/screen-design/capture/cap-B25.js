@@ -30,7 +30,7 @@ run(async (h)=>{
   await ins[0].type('01'); await ins[1].type('불량');
   await p.evaluate(()=>{const d=document.querySelector('#termDialog'); d.scrollTop=d.scrollHeight; const dv=d.querySelector('div'); if(dv) dv.scrollTop=dv.scrollHeight;});
   await h.sleep(200); await blur(p);
-  await h.shot(p,'SC-25-03',[['#withDomain',1],['#domainGroup',2],['#dataType',3],['#domainForm input[name=codeType]',4],['#codeRows input',5],['#addCode',6],['#saveTerm',7]]);
+  await h.shot(p,'SC-25-03',[['#withDomain',1],['#domainGroup',2],['#dataType',3],['#storeFormat',4],['#domainForm input[name=codeType]',5],['#codeRows input',6],['#addCode',7],['#saveTerm',8]]);
   await p.close();
 
   p=await h.open('term.html','APPROVER');

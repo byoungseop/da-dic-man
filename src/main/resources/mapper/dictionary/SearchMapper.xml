@@ -38,6 +38,7 @@
           join tb_us_sbj_sys s on s.sys_no = st.sys_no
           left join tb_st_domain d on d.domain_no = sc.domain_no
           left join tb_cm_comm_cd y on y.cd_grp_id = 'DATA_TYPE_CD' and y.cd_val = d.data_type_cd
+          left join tb_cm_comm_cd z on z.cd_grp_id = 'DATA_TYPE_CD' and z.cd_val = sc.data_type_cd
          where s.co_id = #{coId}
            and sc.del_yn = 'N'
            and st.del_yn = 'N'
@@ -54,7 +55,11 @@
     </select>
 
     <select id="findWords" resultType="dadic.dictionary.row.WordRow">
-        select w.word_no, w.word_kornm, w.eng_abbr_nm, w.eng_full_nm, w.clswd_yn, w.defin_cnts
+        select w.word_no, w.word_kornm, w.eng_abbr_nm, w.eng_full_nm, w.clswd_yn, w.defin_cnts,
+               (select c.cd_nm from tb_cm_comm_cd c
+                 where c.cd_grp_id = 'DOMAIN_CLASF_CD' and c.cd_val = w.domain_clasf_cd) as domain_clasf_nm,
+               w.frst_seqno,
+               <include refid="dadic.dictionary.mapper.WordMapper.synonymNames"/> as synonym_nms
         <include refid="wordWhere"/>
          order by w.word_kornm, w.word_no
          limit #{limit} offset #{offset}
@@ -65,7 +70,7 @@
     </select>
 
     <select id="findDomains" resultType="dadic.dictionary.row.StdDomainRow">
-        select d.domain_no, d.domain_nm, d.domain_lenth, d.precs, d.defin_cnts,
+        select d.domain_no, d.domain_nm, d.domain_lenth, d.domain_scale, d.defin_cnts,
                g.cd_nm as domain_grp_nm, c.cd_nm as domain_clasf_nm, y.cd_nm as data_type_nm
           from tb_st_domain d
           left join tb_cm_comm_cd g on g.cd_grp_id = 'DOMAIN_GRP_CD' and g.cd_val = d.domain_grp_cd
@@ -93,7 +98,8 @@
 
     <select id="findColumns" resultType="dadic.dictionary.row.ColumnRow">
         select s.sys_nm, st.tbl_nm, st.tbl_eng_nm, sc.column_seqno, sc.column_nm, sc.column_eng_nm, sc.pk_yn, sc.nn_yn,
-               d.domain_nm, y.cd_nm as data_type_nm, d.domain_lenth, d.precs, sc.data_type_cnts, sc.base_val_cnts
+               d.domain_nm, y.cd_nm as data_type_nm, d.domain_lenth, d.domain_scale, z.cd_nm as column_type_nm, sc.data_lenth, sc.data_scale,
+               sc.base_val_cnts
         <include refid="columnWhere"/>
          order by s.sys_nm, st.tbl_nm, st.tbl_no, sc.column_seqno
          limit #{limit} offset #{offset}

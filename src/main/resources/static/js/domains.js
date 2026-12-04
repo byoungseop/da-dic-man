@@ -14,6 +14,8 @@ const discardDialog = field('discardDialog');
 const domainMessage = field('domainMessage');
 const discardMessage = field('discardMessage');
 const editableIds = ['domainGroup', 'domainClass', 'dataType', 'mgmtType'];
+const textFields = [['storeFormat', 'storeFormat'], ['exprFormat', 'exprFormat'], ['domainUnit', 'unit'],
+  ['allowedValue', 'allowedValue'], ['domainDefinition', 'definition']];
 
 let condition = { name: '', groupCd: '', classCd: '' };
 let editing = null;
@@ -79,15 +81,15 @@ const formValues = () => ({
   classCd: field('domainClass').value,
   dataTypeCd: field('dataType').value,
   length: field('domainLength').value === '' ? null : Number(field('domainLength').value),
-  precision: field('domainPrecision').value === '' ? null : Number(field('domainPrecision').value),
-  definition: field('domainDefinition').value,
+  scale: field('domainPrecision').value === '' ? null : Number(field('domainPrecision').value),
+  ...Object.fromEntries(textFields.map(([id, key]) => [key, field(id).value])),
   mgmtTypeCd: field('domainGroup').value === 'CODE' ? field('mgmtType').value : null,
 });
 
 const fieldsChanged = (form) =>
   form.groupCd !== editing.groupCd || form.classCd !== editing.classCd || form.dataTypeCd !== editing.dataTypeCd
-  || form.length !== editing.length || form.precision !== editing.precision
-  || form.definition.trim() !== (editing.definition || '') || form.mgmtTypeCd !== editing.mgmtTypeCd;
+  || form.length !== editing.length || form.scale !== editing.scale
+  || textFields.some(([, key]) => form[key].trim() !== (editing[key] || '')) || form.mgmtTypeCd !== editing.mgmtTypeCd;
 
 const open = (domain) => {
   editing = domain;
@@ -101,8 +103,10 @@ const open = (domain) => {
   }
   field('dataType').value = domain ? domain.dataTypeCd : 'VARCHAR';
   field('domainLength').value = domain && domain.length !== null ? String(domain.length) : '';
-  field('domainPrecision').value = domain && domain.precision !== null ? String(domain.precision) : '';
-  field('domainDefinition').value = (domain && domain.definition) || '';
+  field('domainPrecision').value = domain && domain.scale !== null ? String(domain.scale) : '';
+  textFields.forEach(([id, key]) => {
+    field(id).value = (domain && domain[key]) || '';
+  });
   field('mgmtType').value = (domain && domain.mgmtTypeCd) || 'COMMON';
   field('inUse').hidden = !(domain && domain.inUse);
   field('pending').hidden = !(domain && domain.pending);
@@ -112,7 +116,9 @@ const open = (domain) => {
   editableIds.forEach((id) => {
     field(id).disabled = !fieldsEditable();
   });
-  field('domainDefinition').disabled = isPending();
+  textFields.forEach(([id]) => {
+    field(id).disabled = isPending();
+  });
   codeRows.replaceChildren(...(domain ? domain.codeValues.map(codeRow) : []));
   field('saveDomain').hidden = !isApprover && isPending() && domain.groupCd !== 'CODE';
   field('saveDomain').textContent = !isApprover && !isPending() ? '신청' : '저장';
@@ -248,7 +254,9 @@ const fillResubmit = async () => {
   if (!domainDialog.open || isPending()) {
     return;
   }
-  field('domainDefinition').value = form.definition || '';
+  textFields.forEach(([id, key]) => {
+    field(id).value = form[key] || '';
+  });
   field('requestReason').value = form.requestReason || '';
   if (!fieldsEditable()) {
     return;
@@ -258,7 +266,7 @@ const fillResubmit = async () => {
   field('domainClass').value = form.classCd;
   field('dataType').value = form.dataTypeCd;
   field('domainLength').value = form.length === null ? '' : String(form.length);
-  field('domainPrecision').value = form.precision === null ? '' : String(form.precision);
+  field('domainPrecision').value = form.scale === null ? '' : String(form.scale);
   field('mgmtType').value = form.mgmtTypeCd || 'COMMON';
   if (!again.targetNo) {
     codeRows.replaceChildren(...form.codeValues.map((value) => {

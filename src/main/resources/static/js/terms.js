@@ -105,6 +105,9 @@ const composeIfChanged = () => {
   }
 };
 
+const domainTexts = [['storeFormat', 'storeFormat'], ['exprFormat', 'exprFormat'], ['domainUnit', 'unit'],
+  ['allowedValue', 'allowedValue']];
+
 const showDomainFormat = () => {
   const domain = domains.find((item) => String(item.domainNo) === domainBox.value);
   field('termDomainFormat').value = domain ? domain.format : '';
@@ -157,7 +160,8 @@ const newDomainValues = () => ({
   classCd: field('domainClass').value,
   dataTypeCd: field('dataType').value,
   length: field('domainLength').value === '' ? null : Number(field('domainLength').value),
-  precision: field('domainPrecision').value === '' ? null : Number(field('domainPrecision').value),
+  scale: field('domainPrecision').value === '' ? null : Number(field('domainPrecision').value),
+  ...Object.fromEntries(domainTexts.map(([id, key]) => [key, field(id).value])),
   mgmtTypeCd: field('domainGroup').value === 'CODE' ? field('mgmtType').value : null,
   codeValues: field('domainGroup').value === 'CODE'
     ? [...codeRows.children].map((row) => row.read()).filter((value) => value.cdVal || value.cdNm)
@@ -195,6 +199,9 @@ const open = async (term) => {
   field('dataType').value = 'VARCHAR';
   field('domainLength').value = '';
   field('domainPrecision').value = '';
+  domainTexts.forEach(([id]) => {
+    field(id).value = '';
+  });
   field('mgmtType').value = 'COMMON';
   codeRows.replaceChildren();
   syncGroup();
@@ -316,7 +323,10 @@ const fillResubmit = async () => {
   field('domainClass').value = added.classCd;
   field('dataType').value = added.dataTypeCd;
   field('domainLength').value = added.length === null ? '' : String(added.length);
-  field('domainPrecision').value = added.precision === null ? '' : String(added.precision);
+  field('domainPrecision').value = added.scale === null ? '' : String(added.scale);
+  domainTexts.forEach(([id, key]) => {
+    field(id).value = added[key] || '';
+  });
   field('mgmtType').value = added.mgmtTypeCd || 'COMMON';
   codeRows.replaceChildren(...added.codeValues.map((value) => {
     const row = codeRow();
