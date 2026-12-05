@@ -547,12 +547,26 @@ class FlowIT {
         assertEquals(400, sendJson(post(url), user, word("수량", "QTY", "")).getResponse().getStatus());
         mvc.perform(get("/api/companies/ACME/words").session(user)).andExpect(status().isForbidden());
 
+        String disposition = mvc.perform(get(url + ".xlsx").session(user)).andReturn().getResponse()
+                .getHeader("Content-Disposition");
+        assertTrue(disposition.matches("attachment; filename=\"DA-DIC-MAN-WORDS-[0-9]{12}[.]xlsx\""), disposition);
         String file = sheet(user, url + ".xlsx");
         assertTrue(file.startsWith("한글명|영문 약어|영문 정식명|정의|분류어 여부|도메인 분류|이음동의어|금칙어|\n"), file);
         assertTrue(file.contains("고객|CUST|") && file.contains("|손님|\n"), file);
         assertFalse(sheet(user, url + ".xlsx?name=cust").contains("대금|"));
         mvc.perform(get("/api/companies/ACME/words.xlsx").session(user)).andExpect(status().isForbidden());
         mvc.perform(get(url + ".xlsx")).andExpect(status().isUnauthorized());
+
+        assertEquals("작업구분|한글명|영문 약어|영문 정식명|정의|분류어 여부|도메인 분류|금칙어|",
+                sheet(user, "/api/forms/words.xlsx").strip());
+        assertTrue(sheet(user, "/api/forms/domains.xlsx").startsWith("작업구분|도메인명|그룹|분류|정의|데이터 타입|관리유형|"));
+        assertEquals("작업구분|용어 한글 단어 집합|정의|도메인|", sheet(user, "/api/forms/terms.xlsx").strip());
+        assertTrue(sheet(user, "/api/forms/tables.xlsx").startsWith("작업구분|테이블명|영문 테이블명|"));
+        assertEquals("attachment; filename=\"DA-DIC-MAN-SCHEMA.xlsx\"",
+                mvc.perform(get("/api/forms/tables.xlsx").session(user)).andReturn().getResponse()
+                        .getHeader("Content-Disposition"));
+        mvc.perform(get("/api/forms/codes.xlsx").session(user)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/forms/words.xlsx")).andExpect(status().isUnauthorized());
     }
 
     @Test

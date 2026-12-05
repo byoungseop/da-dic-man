@@ -1,3 +1,4 @@
+import { menuButton } from './lib/menu-button.js';
 import { createPager } from './lib/pager.js';
 import { api, download, el, messageOf, wireDialogs } from './lib/ui.js';
 import { openUsage, usageButton } from './lib/usage.js';
@@ -53,7 +54,14 @@ options(field('searchGroup'), codes.groups, '전체');
 options(field('searchClass'), codes.classes, '전체');
 
 field('newDomain').addEventListener('click', () => popup.open(null));
-field('downloadExcel').addEventListener('click', () => download(`${base}.xlsx?${new URLSearchParams(condition)}`));
+menuButton(field('excelMenu'), {
+  label: '엑셀 작업',
+  items: [
+    { name: '엑셀 다운로드', onSelect: () => download(`${base}.xlsx?${new URLSearchParams(condition)}`) },
+    { name: '양식 다운로드', onSelect: () => download('/api/forms/domains.xlsx') },
+    { name: '엑셀 업로드', onSelect: () => window.alert('구현 예정') },
+  ],
+});
 field('searchGroup').addEventListener('change', () => {
   const group = field('searchGroup').value;
   options(field('searchClass'), group ? classesOf(group) : codes.classes, '전체');
