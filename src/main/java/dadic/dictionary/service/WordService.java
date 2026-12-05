@@ -17,12 +17,18 @@ import static dadic.dictionary.service.StandardRules.requireWriter;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -31,6 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 import dadic.common.NamePolicy;
 import dadic.common.security.Access;
 import dadic.common.security.ViewContext;
+import dadic.common.web.Xlsx;
 import dadic.dictionary.mapper.WordMapper;
 import dadic.dictionary.row.ForbiddenRow;
 import dadic.dictionary.row.WordRow;
@@ -93,6 +100,29 @@ public class WordService {
                     row.domainClasfNm, row.synonymNms, row.frstSeqno, row.usageCount));
         }
         return new WordPage(items, wordMapper.countList(coId, nameKey, fullKey), pageNo, pageSize);
+    }
+
+    @Transactional(readOnly = true)
+    public Xlsx.Table export(ViewContext context, String coId, String name, String fullName) {
+        requireMember(context, coId);
+        List<WordRow> rows = wordMapper.findExport(coId, likeKey(name), likeKey(fullName));
+        Map<Long, List<String>> forbidden = wordMapper.findCompanyForbidden(coId).stream().collect(Collectors
+                .groupingBy(row -> row.wordNo, Collectors.mapping(row -> row.fbwordNm, Collectors.toList())));
+        return new Xlsx.Table("WORDS",
+                List.of("한글명", "영문 약어", "영문 정식명", "정의", "분류어 여부", "도메인 분류", "이음동의어", "금칙어"),
+                priorityKept(rows).stream()
+                        .map(row -> Arrays.asList(row.wordKornm, row.engAbbrNm, row.engFullNm, row.definCnts,
+                                row.clswdYn, row.domainClasfNm, row.synonymNms,
+                                String.join(",", forbidden.getOrDefault(row.wordNo, List.of()))))
+                        .toList());
+    }
+
+    // 업로드는 위 행이 우선하므로, 이름순을 지키되 같은 약어끼리는 우선순위 순서로 자리를 바꾼다
+    private static List<WordRow> priorityKept(List<WordRow> rows) {
+        Map<String, Deque<WordRow>> byAbbr = rows.stream()
+                .sorted(Comparator.comparing((WordRow row) -> row.frstSeqno).thenComparing(row -> row.wordNo))
+                .collect(Collectors.groupingBy(row -> row.engAbbrNm, Collectors.toCollection(ArrayDeque::new)));
+        return rows.stream().map(row -> byAbbr.get(row.engAbbrNm).removeFirst()).toList();
     }
 
     @Transactional(readOnly = true)

@@ -8,6 +8,7 @@ import org.apache.ibatis.annotations.Param;
 
 import dadic.schema.row.ColumnDefRow;
 import dadic.schema.row.HistoryRow;
+import dadic.schema.row.TableExportRow;
 import dadic.schema.row.TableRow;
 import dadic.user.row.UserRow;
 
@@ -22,6 +23,10 @@ public interface TableMapper {
             @Param("privileged") boolean privileged, @Param("sysNo") Long sysNo, @Param("name") String name,
             @Param("status") String status, @Param("nonStandard") boolean nonStandard, @Param("limit") int limit,
             @Param("offset") long offset);
+
+    List<TableExportRow> findExport(@Param("coId") String coId, @Param("userNo") Long userNo,
+            @Param("privileged") boolean privileged, @Param("sysNo") Long sysNo, @Param("name") String name,
+            @Param("status") String status, @Param("nonStandard") boolean nonStandard);
 
     List<TableRow> findEditing(@Param("coId") String coId, @Param("userNo") Long userNo,
             @Param("privileged") boolean privileged, @Param("limit") int limit);

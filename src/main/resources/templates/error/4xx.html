@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DA-DIC 오류</title>
+  <link rel="stylesheet" th:href="@{/css/common.css}">
+</head>
+<body class="error-page">
+  <img th:src="@{/img/error-4xx.svg}" alt="둥근 구멍에 네모 블록을 끼우려는 사전" width="360" height="255">
+  <h2>앗, 요청이 잘 안 맞아요</h2>
+  <p>처음 화면에서 다시 시도해 주세요.</p>
+  <a th:href="@{/}">처음으로</a>
+</body>
+</html>

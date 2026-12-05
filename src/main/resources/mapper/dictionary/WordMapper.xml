@@ -74,6 +74,24 @@
          order by w.frst_seqno, w.word_no
     </select>
 
+    <select id="findExport" resultType="dadic.dictionary.row.WordRow">
+        select <include refid="wordColumns"/>,
+               (select c.cd_nm from tb_cm_comm_cd c
+                 where c.cd_grp_id = 'DOMAIN_CLASF_CD' and c.cd_val = w.domain_clasf_cd) as domain_clasf_nm,
+               <include refid="synonymNames"/> as synonym_nms
+          from tb_st_word w
+        <include refid="listWhere"/>
+         order by w.word_kornm, w.word_no
+    </select>
+
+    <select id="findCompanyForbidden" resultType="dadic.dictionary.row.ForbiddenRow">
+        select f.word_no, f.fbword_nm
+          from tb_st_word_fbword f
+          join tb_st_word w on w.word_no = f.word_no
+         where w.co_id = #{coId} and w.std_stat_cd &lt;&gt; 'DISCARDED'
+         order by f.word_no, f.fbword_nm
+    </select>
+
     <select id="findForbidden" resultType="string">
         select fbword_nm from tb_st_word_fbword where word_no = #{wordNo} order by fbword_nm
     </select>

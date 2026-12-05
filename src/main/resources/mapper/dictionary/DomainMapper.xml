@@ -41,6 +41,13 @@
         <include refid="listWhere"/>
     </select>
 
+    <select id="findExport" resultType="dadic.dictionary.row.StdDomainRow">
+        select <include refid="domainColumns"/>
+        <include refid="domainFrom"/>
+        <include refid="listWhere"/>
+         order by d.domain_nm, d.domain_no
+    </select>
+
     <select id="findList" resultType="dadic.dictionary.row.StdDomainRow">
         select <include refid="domainColumns"/>, <include refid="usageCount"/> as usage_count
         <include refid="domainFrom"/>

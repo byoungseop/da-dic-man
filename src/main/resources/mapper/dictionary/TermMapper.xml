@@ -85,6 +85,22 @@
            and t.std_stat_cd &lt;&gt; 'DISCARDED'
     </select>
 
+    <select id="findExport" resultType="dadic.dictionary.row.TermRow">
+        select <include refid="termColumns"/>
+        <include refid="termFrom"/>
+        <include refid="listWhere"/>
+         order by t.trm_nm, t.trm_no
+    </select>
+
+    <select id="findCompanyTermWords" resultType="dadic.dictionary.row.TermWordRow">
+        select c.trm_no, w.word_kornm
+          from tb_st_trm_compo_word c
+          join tb_st_trm t on t.trm_no = c.trm_no
+          join tb_st_word w on w.word_no = c.word_no
+         where t.co_id = #{coId} and t.std_stat_cd &lt;&gt; 'DISCARDED'
+         order by c.trm_no, c.compo_seqno
+    </select>
+
     <select id="findWords" resultType="dadic.dictionary.row.WordRow">
         select w.word_no, w.co_id, w.word_kornm, w.eng_abbr_nm, w.clswd_yn, w.std_stat_cd
           from tb_st_trm_compo_word c

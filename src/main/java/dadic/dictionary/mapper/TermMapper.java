@@ -7,6 +7,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import dadic.dictionary.row.TermRow;
+import dadic.dictionary.row.TermWordRow;
 import dadic.dictionary.row.WordRow;
 
 @Mapper
@@ -19,6 +20,9 @@ public interface TermMapper {
             @Param("domainName") String domainName, @Param("status") String status, @Param("limit") int limit,
             @Param("offset") long offset);
 
+    List<TermRow> findExport(@Param("coId") String coId, @Param("name") String name,
+            @Param("domainName") String domainName, @Param("status") String status);
+
     TermRow lockShare(@Param("trmNo") Long trmNo);
 
     List<TermRow> findUsable(@Param("coId") String coId, @Param("name") String name);
@@ -30,6 +34,8 @@ public interface TermMapper {
     TermRow findByName(@Param("coId") String coId, @Param("trmNm") String trmNm);
 
     List<WordRow> findWords(@Param("trmNo") Long trmNo);
+
+    List<TermWordRow> findCompanyTermWords(@Param("coId") String coId);
 
     int countColumnReferences(@Param("trmNo") Long trmNo);
 

@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -24,6 +25,7 @@ import dadic.common.DatePolicy;
 import dadic.common.NamePolicy;
 import dadic.common.security.Access;
 import dadic.common.security.ViewContext;
+import dadic.common.web.Xlsx;
 import dadic.dictionary.mapper.TermMapper;
 import dadic.dictionary.row.StdDomainRow;
 import dadic.dictionary.row.TermRow;
@@ -155,6 +157,26 @@ public class TableQueryService {
                 .toList();
         int total = tableMapper.countList(coId, context.userNo, all, sysNo, key, statusKey, nonStandard);
         return new TablePage(items, total, pageNo, pageSize);
+    }
+
+    @Transactional(readOnly = true)
+    public Xlsx.Table export(ViewContext context, String coId, Long sysNo, String name, String status,
+            boolean nonStandard) {
+        requireMember(context, coId);
+        String statusKey = status == null || status.isBlank() ? null : status;
+        List<List<String>> rows = tableMapper
+                .findExport(coId, context.userNo, privileged(context, coId), sysNo, likeKey(name), statusKey,
+                        nonStandard)
+                .stream()
+                .map(row -> Arrays.asList(row.sysNm, row.tblNm, row.tblEngNm, row.tblDefinCnts, row.columnNm,
+                        row.columnEngNm, row.domainNm,
+                        StdDomainRow.format(row.dataTypeCd, row.dataLenth, row.dataScale),
+                        "Y".equals(row.pkYn) ? "Y" : "",
+                        row.nnYn == null ? "" : "Y".equals(row.nnYn) ? "1" : "0",
+                        row.baseValCnts, row.columnDesc))
+                .toList();
+        return new Xlsx.Table("SCHEMA", List.of("대상시스템명", "테이블명", "영문 테이블명", "테이블 정의", "컬럼 논리명",
+                "컬럼 물리명", "도메인", "데이터타입", "PK", "NN", "기본값", "설명"), rows);
     }
 
     /** 포털의 변경 중 테이블 카드. USER는 본인 것만 본다 */

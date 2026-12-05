@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 170">
+<title>안전모를 쓰고 반창고를 붙인 채 수리하는 사전</title>
+<ellipse cx="116" cy="158" rx="92" ry="7" fill="#d9dee2"/>
+<path d="M90 138v16h-10M126 138v16h10" fill="none" stroke="#2f3e46" stroke-width="5" stroke-linecap="round"/>
+<rect x="68" y="40" width="82" height="102" rx="9" fill="#00a99d"/>
+<rect x="141" y="46" width="12" height="90" rx="3" fill="#fff7e6"/>
+<rect x="78" y="40" width="7" height="102" fill="#00877e"/>
+<path d="M78 42a34 30 0 0 1 68 0z" fill="#ffc64d"/><rect x="72" y="39" width="80" height="8" rx="4" fill="#eaa72b"/>
+<path d="M96 74l12 12M108 74l-12 12M122 74l12 12M134 74l-12 12" stroke="#2f3e46" stroke-width="4" stroke-linecap="round"/>
+<path d="M104 106q12 8 24 0" fill="none" stroke="#2f3e46" stroke-width="4" stroke-linecap="round"/>
+<path d="M122 108q2 14 9 10q4-5 0-11z" fill="#ff8a8a"/>
+<g transform="rotate(-35 100 126)"><rect x="82" y="119" width="36" height="13" rx="6" fill="#ffd9b3"/><rect x="94" y="119" width="12" height="13" fill="#f2bd8a"/></g>
+<path d="M150 104l24 8" stroke="#2f3e46" stroke-width="5" stroke-linecap="round"/>
+<g transform="rotate(35 188 108)"><rect x="183" y="100" width="10" height="46" rx="4" fill="#8aa0ad"/><path d="M174 90a15 15 0 0 0 28 0l-8-6v10h-12v-10z" fill="#8aa0ad"/></g>
+<g fill="#8aa0ad"><circle cx="40" cy="132" r="11"/><path d="M37 116h6v32h-6zM24 129h32v6H24z"/></g><circle cx="40" cy="132" r="4" fill="#fff"/>
+<path d="M52 36l8 10h-8l8 12" fill="none" stroke="#e5534b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

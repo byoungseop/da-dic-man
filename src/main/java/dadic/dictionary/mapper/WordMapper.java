@@ -17,6 +17,8 @@ public interface WordMapper {
     List<WordRow> findList(@Param("coId") String coId, @Param("name") String name, @Param("fullName") String fullName,
             @Param("limit") int limit, @Param("offset") long offset);
 
+    List<WordRow> findExport(@Param("coId") String coId, @Param("name") String name, @Param("fullName") String fullName);
+
     WordRow findById(@Param("wordNo") Long wordNo);
 
     WordRow lockById(@Param("wordNo") Long wordNo);
@@ -28,6 +30,8 @@ public interface WordMapper {
     List<WordRow> findByAbbr(@Param("coId") String coId, @Param("engAbbrNm") String engAbbrNm);
 
     List<String> findForbidden(@Param("wordNo") Long wordNo);
+
+    List<ForbiddenRow> findCompanyForbidden(@Param("coId") String coId);
 
     List<ForbiddenRow> findForbiddenOwners(@Param("coId") String coId, @Param("names") List<String> names);
 

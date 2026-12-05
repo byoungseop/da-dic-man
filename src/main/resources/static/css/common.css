@@ -151,3 +151,11 @@ body[data-role="USER"] .a-only, body:not([data-role="ADMIN"]) .m-only { display:
 .split th { position: sticky; top: 0; }
 .split tr.selectable { cursor: pointer; }
 .split tr.on td { background: var(--c-bg-select); }
+
+/* 에러 화면 */
+.error-page { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 16px; text-align: center; }
+.error-page img { max-width: 100%; height: auto; }
+.error-page h2 { margin: 16px 0 4px; font-size: 18px; }
+.error-page p { margin: 0 0 20px; font-size: 13px; color: var(--c-text-sub); }
+.error-page a { padding: 6px 20px; color: #fff; background: var(--c-primary); border-radius: 2px; }
+.error-page a:hover { background: var(--c-primary-dark); text-decoration: none; }

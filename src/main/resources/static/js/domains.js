@@ -1,5 +1,5 @@
 import { createPager } from './lib/pager.js';
-import { api, el, messageOf, wireDialogs } from './lib/ui.js';
+import { api, download, el, messageOf, wireDialogs } from './lib/ui.js';
 import { openUsage, usageButton } from './lib/usage.js';
 import { domainPopup } from './domain-popup.js';
 
@@ -53,6 +53,7 @@ options(field('searchGroup'), codes.groups, '전체');
 options(field('searchClass'), codes.classes, '전체');
 
 field('newDomain').addEventListener('click', () => popup.open(null));
+field('downloadExcel').addEventListener('click', () => download(`${base}.xlsx?${new URLSearchParams(condition)}`));
 field('searchGroup').addEventListener('change', () => {
   const group = field('searchGroup').value;
   options(field('searchClass'), group ? classesOf(group) : codes.classes, '전체');

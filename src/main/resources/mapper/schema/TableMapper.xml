@@ -49,6 +49,31 @@
         select count(*) <include refid="listFrom"/>
     </select>
 
+    <!-- 내용은 본인의 임시저장이 있으면 그것, 없으면 등록본이다. 다른 사용자의 신규 임시저장은 뺀다 -->
+    <select id="findExport" resultType="dadic.schema.row.TableExportRow">
+        select f.sys_nm, f.tbl_nm, f.tbl_eng_nm,
+               case when f.shown_temp_no is null then st.tbl_defin_cnts else tt.tbl_defin_cnts end as tbl_defin_cnts,
+               c.column_nm, c.column_eng_nm, d.domain_nm, c.data_type_cd, c.data_lenth, c.data_scale, c.pk_yn, c.nn_yn,
+               c.base_val_cnts, c.column_desc
+          from (select s.sys_nm, v.tbl_no, v.temp_tbl_no, v.tbl_nm, v.tbl_eng_nm, v.wrk_user_no, v.shown_temp_no
+                <include refid="listFrom"/>) f
+          left join tb_sc_tbl st on st.tbl_no = f.tbl_no
+          left join tb_sc_temp_tbl tt on tt.temp_tbl_no = f.shown_temp_no
+          left join lateral (
+               select column_no as column_key, column_seqno, column_nm, column_eng_nm, domain_no, data_type_cd,
+                      data_lenth, data_scale, pk_yn, nn_yn, base_val_cnts, column_desc
+                 from tb_sc_column
+                where f.shown_temp_no is null and tbl_no = f.tbl_no and del_yn = 'N'
+                union all
+               select temp_column_no, column_seqno, column_nm, column_eng_nm, domain_no, data_type_cd,
+                      data_lenth, data_scale, pk_yn, nn_yn, base_val_cnts, column_desc
+                 from tb_sc_temp_column
+                where temp_tbl_no = f.shown_temp_no and del_yn = 'N') c on true
+          left join tb_st_domain d on d.domain_no = c.domain_no
+         where f.tbl_no is not null or f.wrk_user_no = #{userNo}
+         order by f.sys_nm, f.tbl_nm, f.tbl_no, f.temp_tbl_no, c.column_seqno, c.column_key
+    </select>
+
     <select id="findList" resultType="dadic.schema.row.TableRow">
         select v.tbl_no, v.temp_tbl_no, v.sys_no, s.sys_nm, v.tbl_nm, v.tbl_eng_nm, v.status, v.wrk_user_no,
                (select u.user_nm from tb_us_user u where u.user_no = v.wrk_user_no) as wrk_user_nm,
