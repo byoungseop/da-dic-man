@@ -1,3 +1,4 @@
+import { menuButton } from './lib/menu-button.js';
 import { createPager } from './lib/pager.js';
 import { api, download, el, messageOf, wireDialogs } from './lib/ui.js';
 import { openUsage, usageButton } from './lib/usage.js';
@@ -53,7 +54,14 @@ wireDialogs();
 const popup = await termPopup({ company, isApprover, onChanged: load });
 
 field('newTerm').addEventListener('click', () => popup.open(null));
-field('downloadExcel').addEventListener('click', () => download(`${base}.xlsx?${new URLSearchParams(condition)}`));
+menuButton(field('excelMenu'), {
+  label: '엑셀 작업',
+  items: [
+    { name: '엑셀 다운로드', onSelect: () => download(`${base}.xlsx?${new URLSearchParams(condition)}`) },
+    { name: '양식 다운로드', onSelect: () => download('/api/forms/terms.xlsx') },
+    { name: '엑셀 업로드', onSelect: () => window.alert('구현 예정') },
+  ],
+});
 field('searchForm').addEventListener('submit', (event) => {
   event.preventDefault();
   condition = {

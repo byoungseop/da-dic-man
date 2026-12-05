@@ -3,6 +3,8 @@ package dadic.common.web;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 import org.apache.poi.ss.usermodel.Cell;
@@ -17,6 +19,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
+import dadic.common.AppConfig;
+
 public final class Xlsx {
 
     public record Table(String sheetName, List<String> headers, List<List<String>> rows) {
@@ -25,11 +29,21 @@ public final class Xlsx {
     private static final MediaType TYPE =
             MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 
+    private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyMMddHHmmss");
+
     private Xlsx() {
     }
 
     public static ResponseEntity<byte[]> download(Table table) {
-        String fileName = "DA-DIC-MAN-" + table.sheetName() + ".xlsx";
+        return attachment("DA-DIC-MAN-" + table.sheetName() + "-"
+                + LocalDateTime.now(AppConfig.ZONE).format(STAMP) + ".xlsx", table);
+    }
+
+    public static ResponseEntity<byte[]> form(Table table) {
+        return attachment("DA-DIC-MAN-" + table.sheetName() + ".xlsx", table);
+    }
+
+    private static ResponseEntity<byte[]> attachment(String fileName, Table table) {
         return ResponseEntity.ok()
                 .contentType(TYPE)
                 .header(HttpHeaders.CONTENT_DISPOSITION,
