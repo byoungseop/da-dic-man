@@ -5,7 +5,7 @@ const field = (id) => document.getElementById(id);
 
 export const termPopup = async ({ company, isApprover, onChanged }) => {
   const base = `${company}/terms`;
-  const codeRows = field('codeRows');
+  const codeRows = field('termCodeRows');
   const termDialog = field('termDialog');
   const statusDialog = field('statusDialog');
   const termMessage = field('termMessage');
@@ -62,8 +62,8 @@ export const termPopup = async ({ company, isApprover, onChanged }) => {
     }
   };
 
-  const domainTexts = [['storeFormat', 'storeFormat'], ['exprFormat', 'exprFormat'], ['domainUnit', 'unit'],
-    ['allowedValue', 'allowedValue']];
+  const domainTexts = [['termStoreFormat', 'storeFormat'], ['termExprFormat', 'exprFormat'], ['termDomainUnit', 'unit'],
+    ['termAllowedValue', 'allowedValue']];
 
   const showDomainFormat = () => {
     const domain = domains.find((item) => String(item.domainNo) === domainBox.value);
@@ -73,22 +73,22 @@ export const termPopup = async ({ company, isApprover, onChanged }) => {
   const domainBox = comboBox(field('termDomain'), { placeholder: '도메인 검색', onChange: showDomainFormat });
 
   const syncType = () => {
-    const type = field('dataType').value;
+    const type = field('termDataType').value;
     const needsLength = ['CHAR', 'VARCHAR', 'NUMERIC'].includes(type);
     if (!needsLength) {
-      field('domainLength').value = '';
+      field('termDomainLength').value = '';
     }
     if (type !== 'NUMERIC') {
-      field('domainPrecision').value = '';
+      field('termDomainPrecision').value = '';
     }
-    field('domainLength').disabled = !needsLength;
-    field('domainPrecision').disabled = type !== 'NUMERIC';
+    field('termDomainLength').disabled = !needsLength;
+    field('termDomainPrecision').disabled = type !== 'NUMERIC';
   };
 
   const syncGroup = () => {
-    const group = field('domainGroup').value;
-    options(field('domainClass'), classes.filter((item) => item.higherCdVal === group));
-    field('codeSection').hidden = group !== 'CODE';
+    const group = field('termDomainGroup').value;
+    options(field('termDomainClass'), classes.filter((item) => item.higherCdVal === group));
+    field('termCodeSection').hidden = group !== 'CODE';
   };
 
   const syncWithDomain = () => {
@@ -113,14 +113,14 @@ export const termPopup = async ({ company, isApprover, onChanged }) => {
   };
 
   const newDomainValues = () => ({
-    groupCd: field('domainGroup').value,
-    classCd: field('domainClass').value,
-    dataTypeCd: field('dataType').value,
-    length: field('domainLength').value === '' ? null : Number(field('domainLength').value),
-    scale: field('domainPrecision').value === '' ? null : Number(field('domainPrecision').value),
+    groupCd: field('termDomainGroup').value,
+    classCd: field('termDomainClass').value,
+    dataTypeCd: field('termDataType').value,
+    length: field('termDomainLength').value === '' ? null : Number(field('termDomainLength').value),
+    scale: field('termDomainPrecision').value === '' ? null : Number(field('termDomainPrecision').value),
     ...Object.fromEntries(domainTexts.map(([id, key]) => [key, field(id).value])),
-    mgmtTypeCd: field('domainGroup').value === 'CODE' ? field('mgmtType').value : null,
-    codeValues: field('domainGroup').value === 'CODE'
+    mgmtTypeCd: field('termDomainGroup').value === 'CODE' ? field('termMgmtType').value : null,
+    codeValues: field('termDomainGroup').value === 'CODE'
       ? [...codeRows.children].map((row) => row.read()).filter((value) => value.cdVal || value.cdNm)
       : [],
   });
@@ -144,22 +144,22 @@ export const termPopup = async ({ company, isApprover, onChanged }) => {
     domainBox.value = term ? term.domainNo : '';
     const inUse = Boolean(term) && term.inUse;
     const pending = Boolean(term) && term.pending;
-    field('inUse').hidden = !inUse;
-    field('pending').hidden = !pending;
+    field('termInUse').hidden = !inUse;
+    field('termPending').hidden = !pending;
     field('wordInput').disabled = pending || inUse;
     field('termDefinition').disabled = pending;
-    field('reasonRow').hidden = isApprover || pending;
-    field('requestReason').value = '';
+    field('termReasonRow').hidden = isApprover || pending;
+    field('termRequestReason').value = '';
     field('withDomain').checked = false;
     field('withDomain').disabled = pending || inUse;
-    field('domainGroup').selectedIndex = 0;
-    field('dataType').value = 'VARCHAR';
-    field('domainLength').value = '';
-    field('domainPrecision').value = '';
+    field('termDomainGroup').selectedIndex = 0;
+    field('termDataType').value = 'VARCHAR';
+    field('termDomainLength').value = '';
+    field('termDomainPrecision').value = '';
     domainTexts.forEach(([id]) => {
       field(id).value = '';
     });
-    field('mgmtType').value = 'COMMON';
+    field('termMgmtType').value = 'COMMON';
     codeRows.replaceChildren();
     syncGroup();
     syncType();
@@ -221,7 +221,7 @@ export const termPopup = async ({ company, isApprover, onChanged }) => {
       newDomain: withDomain ? newDomainValues() : null,
       definition: field('termDefinition').value,
       version: editing ? editing.version : null,
-      requestReason: isApprover ? null : field('requestReason').value,
+      requestReason: isApprover ? null : field('termRequestReason').value,
     };
     if (!window.confirm(isApprover ? '저장할까요?' : '신청할까요?')) {
       return;
@@ -260,7 +260,7 @@ export const termPopup = async ({ company, isApprover, onChanged }) => {
       return;
     }
     field('termDefinition').value = form.definition || '';
-    field('requestReason').value = form.requestReason || '';
+    field('termRequestReason').value = form.requestReason || '';
     if (!field('wordInput').disabled) {
       field('wordInput').value = again.wordInput;
       await compose();
@@ -275,16 +275,16 @@ export const termPopup = async ({ company, isApprover, onChanged }) => {
       return;
     }
     field('withDomain').checked = true;
-    field('domainGroup').value = added.groupCd;
+    field('termDomainGroup').value = added.groupCd;
     syncGroup();
-    field('domainClass').value = added.classCd;
-    field('dataType').value = added.dataTypeCd;
-    field('domainLength').value = added.length === null ? '' : String(added.length);
-    field('domainPrecision').value = added.scale === null ? '' : String(added.scale);
+    field('termDomainClass').value = added.classCd;
+    field('termDataType').value = added.dataTypeCd;
+    field('termDomainLength').value = added.length === null ? '' : String(added.length);
+    field('termDomainPrecision').value = added.scale === null ? '' : String(added.scale);
     domainTexts.forEach(([id, key]) => {
       field(id).value = added[key] || '';
     });
-    field('mgmtType').value = added.mgmtTypeCd || 'COMMON';
+    field('termMgmtType').value = added.mgmtTypeCd || 'COMMON';
     codeRows.replaceChildren(...added.codeValues.map((value) => {
       const row = codeRow();
       const [code, name] = row.querySelectorAll('input');
@@ -340,9 +340,9 @@ export const termPopup = async ({ company, isApprover, onChanged }) => {
   };
 
   classes = await codesOf('DOMAIN_CLASF_CD');
-  options(field('domainGroup'), await codesOf('DOMAIN_GRP_CD'));
-  options(field('dataType'), await codesOf('DATA_TYPE_CD'));
-  options(field('mgmtType'), await codesOf('CD_MGNT_TYPE_CD'));
+  options(field('termDomainGroup'), await codesOf('DOMAIN_GRP_CD'));
+  options(field('termDataType'), await codesOf('DATA_TYPE_CD'));
+  options(field('termMgmtType'), await codesOf('CD_MGNT_TYPE_CD'));
 
   field('withDomainVerb').textContent = isApprover ? '저장' : '신청';
   field('wordInput').addEventListener('change', composeIfChanged);
@@ -352,9 +352,9 @@ export const termPopup = async ({ company, isApprover, onChanged }) => {
     }
   });
   field('withDomain').addEventListener('change', syncWithDomain);
-  field('domainGroup').addEventListener('change', syncGroup);
-  field('dataType').addEventListener('change', syncType);
-  field('addCode').addEventListener('click', () => codeRows.append(codeRow()));
+  field('termDomainGroup').addEventListener('change', syncGroup);
+  field('termDataType').addEventListener('change', syncType);
+  field('termAddCode').addEventListener('click', () => codeRows.append(codeRow()));
   field('checkTerm').addEventListener('click', check);
   field('saveTerm').addEventListener('click', save);
   field('discardTerm').addEventListener('click', () => askStatus('DISCARDED'));

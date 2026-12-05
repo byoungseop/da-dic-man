@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="tableDialogs">
+  <dialog id="detailDialog" class="page">
+    <div>
+      <h2>테이블 상세</h2>
+      <div id="detailNotice" class="notice" hidden></div>
+      <div class="card">
+        <div class="form">
+          <span>대상 시스템</span><div id="detailSystem"></div>
+          <span>테이블명</span><div><b id="detailName"></b> <span id="detailState" class="badge"></span></div>
+          <span>영문 테이블명</span><div id="detailEngName"></div>
+          <span>정의</span><div id="detailDefinition" class="multiline"></div>
+          <span>최종 수정</span><div id="detailUpdated"></div>
+        </div>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>논리명</th><th>영문명</th><th>도메인</th><th>타입(길이)</th><th>PK</th><th>NN</th><th>기본값</th><th>설명</th><th>비표준내용</th></tr></thead>
+          <tbody id="detailRows"></tbody>
+        </table>
+      </div>
+      <div class="card" id="detailAdvices"></div>
+    </div>
+    <footer>
+      <button class="danger to-left" id="deleteTable">삭제</button>
+      <button class="danger to-left" id="cancelDraft">수정 취소</button>
+      <button id="openHistory">변경 이력</button>
+      <button id="closeDetail">닫기</button>
+      <button class="primary" id="editTable">수정</button>
+    </footer>
+  </dialog>
+
+  <dialog id="historyDialog">
+    <div>
+      <h2>변경 이력</h2>
+      <div class="scroll vscroll-popup">
+        <table>
+          <thead><tr><th>대상</th><th>항목</th><th>변경 전</th><th>변경자</th><th>변경 일시</th></tr></thead>
+          <tbody id="historyRows"></tbody>
+        </table>
+      </div>
+    </div>
+    <footer><button data-close>닫기</button></footer>
+  </dialog>
+
+  <dialog id="editorDialog" class="page">
+    <div>
+      <h2 id="editorTitle"></h2>
+      <div id="editorMessage" class="msg" hidden></div>
+      <div class="card">
+        <div class="row">
+          <label>대상 시스템<select id="editorSystem"></select></label>
+          <label>테이블명<input id="editorName" maxlength="100" placeholder="논리명"></label>
+          <label>영문 테이블명<input id="editorEngName" maxlength="128" placeholder="물리명"></label>
+        </div>
+        <div class="row"><label class="grow">정의<textarea id="editorDefinition" class="grow" rows="3" maxlength="4000"></textarea></label></div>
+      </div>
+      <div class="row">
+        <h2>컬럼</h2>
+        <button class="right" id="requestStandard" data-request>표준 신청</button>
+        <button id="addColumn">컬럼 추가</button>
+        <button class="primary" id="checkColumns">표준 점검</button>
+      </div>
+      <div class="vscroll">
+        <table class="columns">
+          <thead><tr><th class="c-name">논리명</th><th class="c-icon"></th><th class="c-name">영문명</th><th class="c-domain">도메인</th><th class="c-icon"></th><th class="c-type">타입(길이)</th><th class="c-check">PK</th><th class="c-check">NN</th><th class="c-default">기본값</th><th>설명</th><th class="c-mark">비표준내용</th><th class="c-delete"></th></tr></thead>
+          <tbody id="editorRows"></tbody>
+        </table>
+      </div>
+    </div>
+    <footer>
+      <button id="closeEditor">닫기</button>
+      <button id="saveDraft">임시저장</button>
+      <button class="primary" id="register">등록</button>
+    </footer>
+  </dialog>
+
+  <th:block th:replace="~{dictionary/popup/term-search :: termSearchDialog}"></th:block>
+
+  <dialog id="domainSearchDialog">
+    <div>
+      <h2>도메인 검색</h2>
+      <div class="row"><input id="domainKeyword" placeholder="도메인명 일부"></div>
+      <div class="scroll vscroll-popup">
+        <table>
+          <thead><tr><th>도메인명</th><th>데이터 형식</th><th></th></tr></thead>
+          <tbody id="domainResults"></tbody>
+        </table>
+      </div>
+    </div>
+    <footer><button data-close>닫기</button></footer>
+  </dialog>
+</th:block>
+</body>
+</html>

@@ -2,6 +2,7 @@ package dadic.dictionary.row;
 
 public class ColumnRow {
 
+    public Long tblNo;
     public String sysNm;
     public String tblNm;
     public String tblEngNm;

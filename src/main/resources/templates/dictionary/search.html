@@ -3,7 +3,7 @@
       th:replace="~{layout/shell :: shell('통합검색', ~{::main})}">
 <head><title>통합검색</title></head>
 <body>
-<main id="searchPage" th:data-co="${ctx.workCoId}">
+<main id="searchPage" th:data-co="${ctx.workCoId}" th:data-approver="${ctx.role == 'APPROVER' || ctx.role == 'ADMIN'}">
   <h1>통합검색<small>SC-20</small></h1>
   <div class="card">
     <form id="searchForm" class="row">
@@ -22,6 +22,11 @@
     <section class="card" hidden><div class="row"><h2></h2><button type="button" class="right" data-close-pane>닫기</button></div><table><thead></thead><tbody></tbody></table></section>
     <section class="card" hidden><div class="row"><h2></h2><button type="button" class="right" data-close-pane>닫기</button></div><table><thead></thead><tbody></tbody></table></section>
   </div>
+
+  <th:block th:replace="~{dictionary/popup/word :: wordDialogs}"></th:block>
+  <th:block th:replace="~{dictionary/popup/domain :: domainDialogs}"></th:block>
+  <th:block th:replace="~{dictionary/popup/term :: termDialogs}"></th:block>
+  <th:block th:replace="~{schema/popup/table :: tableDialogs}"></th:block>
 
   <script type="module" th:src="@{/js/search.js}"></script>
 </main>

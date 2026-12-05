@@ -97,7 +97,7 @@
     </select>
 
     <select id="findColumns" resultType="dadic.dictionary.row.ColumnRow">
-        select s.sys_nm, st.tbl_nm, st.tbl_eng_nm, sc.column_seqno, sc.column_nm, sc.column_eng_nm, sc.pk_yn, sc.nn_yn,
+        select st.tbl_no, s.sys_nm, st.tbl_nm, st.tbl_eng_nm, sc.column_seqno, sc.column_nm, sc.column_eng_nm, sc.pk_yn, sc.nn_yn,
                d.domain_nm, y.cd_nm as data_type_nm, d.domain_lenth, d.domain_scale, z.cd_nm as column_type_nm, sc.data_lenth, sc.data_scale,
                sc.base_val_cnts
         <include refid="columnWhere"/>

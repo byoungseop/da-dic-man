@@ -18,7 +18,7 @@ public class UsageService {
     public record DomainUse(String kind, Long trmNo, String name, String engName, String status) {
     }
 
-    public record ColumnUse(String systemNm, String tableNm, String tableEngNm, String columnNm, String columnEngNm,
+    public record ColumnUse(Long tableNo, String systemNm, String tableNm, String tableEngNm, String columnNm, String columnEngNm,
             String domainNm, String dataType) {
     }
 
@@ -56,7 +56,7 @@ public class UsageService {
     public List<ColumnUse> term(ViewContext context, String coId, Long trmNo) {
         termService.detail(context, coId, trmNo);
         return usageMapper.findTermUsages(trmNo).stream()
-                .map(row -> new ColumnUse(row.sysNm, row.tblNm, row.tblEngNm, row.columnNm, row.columnEngNm, row.domainNm,
+                .map(row -> new ColumnUse(row.tblNo, row.sysNm, row.tblNm, row.tblEngNm, row.columnNm, row.columnEngNm, row.domainNm,
                         StdDomainRow.format(row.columnTypeNm, row.dataLenth, row.dataScale)))
                 .toList();
     }
