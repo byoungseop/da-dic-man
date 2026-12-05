@@ -5,8 +5,8 @@
   <dialog id="termDialog">
     <div>
       <h2 id="termTitle"></h2>
-      <div id="inUse" class="msg" hidden>사용 중인 용어는 정의만 변경할 수 있습니다.</div>
-      <div id="pending" class="msg" hidden>처리 대기 중인 변경 신청이 있습니다. 처리하거나 취소하기 전에는 변경할 수 없습니다.</div>
+      <div id="termInUse" class="msg" hidden>사용 중인 용어는 정의만 변경할 수 있습니다.</div>
+      <div id="termPending" class="msg" hidden>처리 대기 중인 변경 신청이 있습니다. 처리하거나 취소하기 전에는 변경할 수 없습니다.</div>
       <div class="form">
         <span>단어 입력</span><input id="wordInput" maxlength="500" placeholder="단어를 띄어 입력">
         <span>용어명</span>
@@ -24,31 +24,31 @@
       <div id="newDomainSection" hidden>
         <h2>새 도메인 <span class="hint">도메인명은 용어명과 같습니다.</span></h2>
         <div class="form">
-          <span>도메인그룹</span><select id="domainGroup"></select>
-          <span>도메인분류</span><select id="domainClass"></select>
-          <span>데이터타입</span><select id="dataType"></select>
-          <span>전체</span><input id="domainLength" type="number" min="1" max="99999">
-          <span>소수</span><input id="domainPrecision" type="number" min="0">
-          <span>저장 형식</span><input id="storeFormat" maxlength="200">
-          <span>표현 형식</span><input id="exprFormat" maxlength="200">
-          <span>단위</span><input id="domainUnit" maxlength="100">
-          <span>허용값</span><input id="allowedValue" maxlength="200">
+          <span>도메인그룹</span><select id="termDomainGroup"></select>
+          <span>도메인분류</span><select id="termDomainClass"></select>
+          <span>데이터타입</span><select id="termDataType"></select>
+          <span>전체</span><input id="termDomainLength" type="number" min="1" max="99999">
+          <span>소수</span><input id="termDomainPrecision" type="number" min="0">
+          <span>저장 형식</span><input id="termStoreFormat" maxlength="200">
+          <span>표현 형식</span><input id="termExprFormat" maxlength="200">
+          <span>단위</span><input id="termDomainUnit" maxlength="100">
+          <span>허용값</span><input id="termAllowedValue" maxlength="200">
         </div>
-        <div id="codeSection" hidden>
+        <div id="termCodeSection" hidden>
           <div class="form">
-            <span>관리유형</span><select id="mgmtType"></select>
+            <span>관리유형</span><select id="termMgmtType"></select>
           </div>
-          <div class="row"><strong>유효값</strong><button type="button" class="right" id="addCode">행 추가</button></div>
+          <div class="row"><strong>유효값</strong><button type="button" class="right" id="termAddCode">행 추가</button></div>
           <div class="vscroll-popup">
             <table>
               <thead><tr><th>코드</th><th>코드명</th><th></th></tr></thead>
-              <tbody id="codeRows"></tbody>
+              <tbody id="termCodeRows"></tbody>
             </table>
           </div>
         </div>
       </div>
-      <div class="form" id="reasonRow" hidden>
-        <span>신청사유</span><textarea id="requestReason" rows="2" maxlength="500"></textarea>
+      <div class="form" id="termReasonRow" hidden>
+        <span>신청사유</span><textarea id="termRequestReason" rows="2" maxlength="500"></textarea>
       </div>
       <div id="termMessage" class="msg" hidden></div>
     </div>

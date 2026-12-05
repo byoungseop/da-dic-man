@@ -1121,6 +1121,8 @@ class FlowIT {
         String termUsages = body(reader, company + "/terms/" + trmNo + "/usages");
         assertEquals(2, termUsages.split("\"systemNm\"", -1).length - 1);
         assertTrue(termUsages.contains("반품(신규)"));
+        assertTrue(termUsages.contains("\"tableNo\":null"));
+        assertTrue(termUsages.matches("(?s).*\"tableNo\":\\d+.*"));
         assertFalse(termUsages.contains("(수정)"));
 
         assertTrue(body(reader, company + "/search/words?keyword=ord").contains("\"total\":1"));
@@ -1130,6 +1132,7 @@ class FlowIT {
         assertTrue(tables.contains("\"total\":1"));
         assertTrue(tables.contains("\"domainType\":\"VARCHAR(20)\""));
         assertTrue(tables.contains("\"dataType\":\"VARCHAR(20)\""));
+        assertTrue(tables.matches("(?s).*\"tableNo\":\\d+.*"));
         assertFalse(tables.contains("반품"));
         assertTrue(body(reader, company + "/search/tables?keyword=%25").contains("\"total\":0"));
         mvc.perform(get("/api/companies/NONE/search/words").session(reader)).andExpect(status().isForbidden());

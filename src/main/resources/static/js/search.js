@@ -1,21 +1,28 @@
 import { createPager } from './lib/pager.js';
-import { api, el, messageOf } from './lib/ui.js';
+import { api, el, messageOf, wireDialogs } from './lib/ui.js';
 import { statusName } from './lib/usage.js';
+import { wordPopup } from './word-popup.js';
+import { domainPopup } from './domain-popup.js';
+import { termPopup } from './term-popup.js';
+import { tablePopup } from './table-popup.js';
 
 const field = (id) => document.getElementById(id);
 const page = field('searchPage');
-const company = `/api/companies/${encodeURIComponent(page.dataset.co)}`;
+const { co, approver } = page.dataset;
+const company = `/api/companies/${encodeURIComponent(co)}`;
 const panes = [...document.querySelectorAll('#split > section')];
 const tabButtons = [...document.querySelectorAll('[data-tab]')];
 
 const columns = (...labels) => labels.map((label) => [label, true]);
-const termHeads = [['용어명', true], ['영문명', false], ['상태', false]];
+const termHeads = [['용어명', true], ['영문명', true], ['상태', false]];
 const usageHeads = columns('시스템', '테이블', '테이블 영문명', '컬럼', '컬럼 영문명', '도메인', '타입');
 
 let keyword = '';
 let tab = 'words';
 let gridRequest = 0;
 let usageRequest = 0;
+let popups = null;
+let systems = [];
 
 const usagesOf = async (url) => {
   const result = await api('GET', url);
@@ -33,6 +40,7 @@ const tableUsage = async (trmNo, name) => {
     heads: usageHeads,
     rows: items.map((u) => ({
       cells: [u.systemNm, u.tableNm, u.tableEngNm, u.columnNm, u.columnEngNm, u.domainNm, u.dataType],
+      link: u.tableNo ? { at: 1, open: () => popups.table.openDetail({ tableNo: u.tableNo }) } : null,
     })),
   };
 };
@@ -44,7 +52,11 @@ const termUsage = async (url, name) => {
     heads: termHeads,
     rows: items.filter((u) => !u.kind || u.kind === 'TERM').map((u) => {
       const termNm = u.termNm || u.name;
-      return { cells: [termNm, u.termEngNm || u.engName, statusName(u.status)], next: () => tableUsage(u.trmNo, termNm) };
+      return {
+        cells: [termNm, u.termEngNm || u.engName, statusName(u.status)],
+        link: { at: 0, open: () => popups.term.openExisting(u.trmNo) },
+        next: () => tableUsage(u.trmNo, termNm),
+      };
     }),
   };
 };
@@ -57,6 +69,7 @@ const tabs = {
     row: (w) => ({
       cells: [w.wordNm, w.engAbbrNm, w.engFullNm, w.classWordYn, w.domainClasfNm, String(w.prioritySeq), w.synonymNms,
         w.definition],
+      link: { at: 0, open: () => popups.word.openExisting(w.wordNo) },
       next: () => termUsage(`${company}/words/${w.wordNo}/usages`, w.wordNm),
     }),
   },
@@ -65,14 +78,16 @@ const tabs = {
     heads: [['도메인명', true], ['그룹', false], ['분류', false], ['데이터 형식', true], ['정의', false]],
     row: (d) => ({
       cells: [d.domainNm, d.groupNm, d.classNm, d.format, d.definition],
+      link: { at: 0, open: () => popups.domain.openExisting(d.domainNo) },
       next: () => termUsage(`${company}/domains/${d.domainNo}/usages`, d.domainNm),
     }),
   },
   terms: {
     title: '용어',
-    heads: [['용어명', true], ['영문명', false], ['상태', false], ['정의', false]],
+    heads: [['용어명', true], ['영문명', true], ['상태', false], ['정의', false]],
     row: (t) => ({
       cells: [t.termNm, t.termEngNm, statusName(t.status), t.definition],
+      link: { at: 0, open: () => popups.term.openExisting(t.trmNo) },
       next: () => tableUsage(t.trmNo, t.termNm),
     }),
   },
@@ -83,6 +98,7 @@ const tabs = {
     row: (c) => ({
       cells: [c.systemNm, c.tableNm, c.tableEngNm, c.columnNm, c.columnEngNm, String(c.seqNo), c.pkYn === 'Y' ? 'Y' : '',
         c.domainNm, c.domainType, c.dataType, c.notNullYn === 'Y' ? 'Y' : '', c.defaultValue],
+      link: { at: 1, open: () => popups.table.openDetail({ tableNo: c.tableNo }) },
     }),
   },
 };
@@ -107,10 +123,15 @@ const fill = (level, { title, heads, rows, empty = '사용처가 없습니다.' 
   );
   const body = pane.querySelector('tbody');
   body.replaceChildren(
-    ...rows.map(({ cells, next }) => {
+    ...rows.map(({ cells, next, link }) => {
       const row = el('tr', {}, ...cells.map((value, i) =>
-        next && i === 0
-          ? el('td', { class: cellClass(i) }, el('a', { href: '#', text: value }))
+        link && i === link.at
+          ? el('td', { class: cellClass(i) }, el('a', { href: '#', text: value, onclick: (event) => {
+            event.preventDefault();
+            // 이름은 상세 팝업만 열고, 행 선택(사용처)은 하지 않는다
+            event.stopPropagation();
+            link.open();
+          } }))
           : el('td', { class: cellClass(i), text: value || '' })));
       if (next) {
         row.className = 'selectable';
@@ -197,5 +218,17 @@ document.querySelectorAll('[data-close-pane]').forEach((button) => {
   button.addEventListener('click', () => hidePanes(panes.indexOf(button.closest('section'))));
 });
 
+wireDialogs();
+const isApprover = approver === 'true';
+const refresh = () => load(Object.keys(tabs));
+const [word, domain, term, systemResult] = await Promise.all([
+  wordPopup({ company, isApprover, onChanged: refresh }),
+  domainPopup({ company, isApprover, onChanged: refresh }),
+  termPopup({ company, isApprover, onChanged: refresh }),
+  api('GET', `${company}/systems`),
+]);
+systems = systemResult.ok ? systemResult.data : [];
+popups = { word, domain, term, table: tablePopup({ company, co, approver, getSystems: () => systems, onChanged: refresh }) };
+
 selectTab(tab);
-await load(Object.keys(tabs));
+await refresh();

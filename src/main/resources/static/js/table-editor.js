@@ -4,7 +4,7 @@ import { termSearch } from './term-search.js';
 
 const field = (id) => document.getElementById(id);
 
-export const tableEditor = (company, getSystems, onClose) => {
+export const tableEditor = (company, getSystems, onClose, approver) => {
   const dialog = field('editorDialog');
   const domainDialog = field('domainSearchDialog');
   const rows = field('editorRows');
@@ -366,7 +366,7 @@ export const tableEditor = (company, getSystems, onClose) => {
 
   const terms = termSearch(company, requestStandard);
 
-  if (field('tablePage').dataset.approver === 'true') {
+  if (approver === 'true') {
     document.querySelectorAll('[data-request]').forEach((button) => {
       button.textContent = button.textContent.replace('신청', '저장');
     });

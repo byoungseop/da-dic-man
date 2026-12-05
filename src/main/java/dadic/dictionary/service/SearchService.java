@@ -30,7 +30,7 @@ public class SearchService {
     public record TermHit(Long trmNo, String termNm, String termEngNm, String status, String definition) {
     }
 
-    public record ColumnHit(String systemNm, String tableNm, String tableEngNm, String columnNm, String columnEngNm,
+    public record ColumnHit(Long tableNo, String systemNm, String tableNm, String tableEngNm, String columnNm, String columnEngNm,
             int seqNo, String pkYn, String domainNm, String domainType, String dataType, String notNullYn,
             String defaultValue) {
     }
@@ -86,7 +86,7 @@ public class SearchService {
         int pageSize = pageSize(size);
         int pageNo = Math.max(1, page);
         List<ColumnHit> items = searchMapper.findColumns(coId, key, pageSize, offset(pageNo, pageSize)).stream()
-                .map(row -> new ColumnHit(row.sysNm, row.tblNm, row.tblEngNm, row.columnNm, row.columnEngNm, row.columnSeqno,
+                .map(row -> new ColumnHit(row.tblNo, row.sysNm, row.tblNm, row.tblEngNm, row.columnNm, row.columnEngNm, row.columnSeqno,
                         row.pkYn, row.domainNm,
                         row.domainNm == null ? null : StdDomainRow.format(row.dataTypeNm, row.domainLenth, row.domainScale),
                         StdDomainRow.format(row.columnTypeNm, row.dataLenth, row.dataScale), row.nnYn,
