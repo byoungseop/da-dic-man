@@ -1,10 +1,11 @@
 import { api, el, fillSelect, hide, messageOf, show } from './lib/ui.js';
+import { findUsable, pickRows, searchOnInput } from './lib/pick-search.js';
+import { termSearch } from './term-search.js';
 
 const field = (id) => document.getElementById(id);
 
 export const tableEditor = (company, getSystems, onClose) => {
   const dialog = field('editorDialog');
-  const termDialog = field('termSearchDialog');
   const domainDialog = field('domainSearchDialog');
   const rows = field('editorRows');
   const message = field('editorMessage');
@@ -13,7 +14,6 @@ export const tableEditor = (company, getSystems, onClose) => {
   let columns = [];
   let snapshotted = '';
   let target = null;
-  let searchCount = 0;
   let types = [];
   const loadTypes = api('GET', '/api/codes/DATA_TYPE_CD').then((result) => (result.ok ? result.data : []));
 
@@ -85,79 +85,28 @@ export const tableEditor = (company, getSystems, onClose) => {
     return input;
   };
 
-  const results = (body, items, size, cells, choose) => {
-    body.replaceChildren(
-      ...items.map((item) =>
-        el('tr', {}, ...cells(item).map((text) => el('td', { text })),
-          el('td', {}, el('button', { type: 'button', text: '선택', onclick: () => choose(item) })))),
-    );
-    if (items.length === 0) {
-      body.replaceChildren(el('tr', {}, el('td', { colspan: String(size), text: '검색 결과가 없습니다.' })));
-    }
-  };
-
-  const usable = async (kind, keyword) => {
-    const params = new URLSearchParams({ usable: 'true', keyword });
-    const result = await api('GET', `${company}/${kind}?${params}`);
-    if (!result.ok) {
-      window.alert(messageOf(result, '검색하지 못했습니다.'));
-      return null;
-    }
-    return result.data;
-  };
-
   const termOf = (item) => ({
     trmNo: item.trmNo, termNm: item.termNm, engNm: item.termEngNm, domainNo: item.domainNo, domainNm: item.domainNm,
     format: item.format, dataTypeCd: item.dataTypeCd, length: item.length, scale: item.scale,
   });
 
-  const showTerms = (items) => {
-    results(field('termResults'), items, 5, (term) => [term.termNm, term.termEngNm, term.domainNm, term.format], (term) => {
-      apply(target.item, termOf(term));
-      target.paint();
-      termDialog.close();
-    });
-  };
-
   const showDomains = (items) => {
-    results(field('domainResults'), items, 3, (domain) => [domain.domainNm, domain.format], (domain) => {
+    pickRows(field('domainResults'), items, 3, (domain) => [domain.domainNm, domain.format], (domain) => {
       Object.assign(target.item, { domainNo: domain.domainNo, domainNm: domain.domainNm, ...typeOf(domain), mark: '' });
       target.paint();
       domainDialog.close();
     });
   };
 
-  const search = async (kind, input, render) => {
-    searchCount += 1;
-    const request = searchCount;
-    const items = await usable(kind, input.value.trim());
-    // 늦게 온 이전 검색 결과가 최신 결과를 덮지 않게 한다
-    if (items && request === searchCount) {
-      render(items);
-    }
-  };
-
-  const findTerm = async (item, paint) => {
-    target = { item, paint };
-    const keyword = item.name.trim();
-    const items = await usable('terms', keyword);
-    if (!items) {
-      return;
-    }
-    if (keyword && items.length === 1) {
-      apply(item, termOf(items[0]));
-      paint();
-      return;
-    }
-    field('termKeyword').value = keyword;
-    showTerms(items);
-    termDialog.showModal();
-  };
+  const findTerm = (item, paint) => terms.find(item.name.trim(), (term) => {
+    apply(item, termOf(term));
+    paint();
+  });
 
   const findDomain = async (item, paint) => {
     target = { item, paint };
     field('domainKeyword').value = '';
-    const items = await usable('domains', '');
+    const items = await findUsable(company, 'domains', '');
     if (items) {
       showDomains(items);
       domainDialog.showModal();
@@ -415,13 +364,14 @@ export const tableEditor = (company, getSystems, onClose) => {
     window.open(`/terms?${new URLSearchParams({ word })}`, '_blank', 'noopener');
   };
 
+  const terms = termSearch(company, requestStandard);
+
   if (field('tablePage').dataset.approver === 'true') {
     document.querySelectorAll('[data-request]').forEach((button) => {
       button.textContent = button.textContent.replace('신청', '저장');
     });
   }
   field('requestStandard').addEventListener('click', () => requestStandard(''));
-  field('requestFromSearch').addEventListener('click', () => requestStandard(field('termKeyword').value.trim()));
   field('addColumn').addEventListener('click', () => {
     const item = column();
     columns.push(item);
@@ -437,8 +387,7 @@ export const tableEditor = (company, getSystems, onClose) => {
     event.preventDefault();
     tryClose();
   });
-  field('termKeyword').addEventListener('input', () => search('terms', field('termKeyword'), showTerms));
-  field('domainKeyword').addEventListener('input', () => search('domains', field('domainKeyword'), showDomains));
+  searchOnInput(company, 'domains', field('domainKeyword'), showDomains);
 
   return {
     async open(view) {

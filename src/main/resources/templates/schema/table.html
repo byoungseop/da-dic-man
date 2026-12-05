@@ -103,19 +103,7 @@
     </footer>
   </dialog>
 
-  <dialog id="termSearchDialog">
-    <div>
-      <h2>용어 검색</h2>
-      <div class="row"><input id="termKeyword" placeholder="용어명 일부"></div>
-      <div class="scroll vscroll-popup">
-        <table>
-          <thead><tr><th>용어명</th><th>영문명</th><th>도메인</th><th>타입</th><th></th></tr></thead>
-          <tbody id="termResults"></tbody>
-        </table>
-      </div>
-    </div>
-    <footer><button data-close>닫기</button><button id="requestFromSearch" data-request>맞는 용어가 없으면 표준 신청</button></footer>
-  </dialog>
+  <th:block th:replace="~{dictionary/popup/term-search :: termSearchDialog}"></th:block>
 
   <dialog id="domainSearchDialog">
     <div>
