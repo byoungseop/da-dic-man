@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import dadic.common.security.ViewContext;
+import dadic.common.web.Xlsx;
 import dadic.schema.service.TableQueryService;
 import dadic.schema.service.TableQueryService.CheckForm;
 import dadic.schema.service.TableQueryService.CheckResult;
@@ -53,6 +55,13 @@ public class TableApiController {
             @RequestParam(defaultValue = "false") boolean nonStandard, @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int size, HttpServletRequest request) {
         return queryService.list(ViewContext.from(request), coId, sysNo, name, status, nonStandard, page, size);
+    }
+
+    @GetMapping("/tables.xlsx")
+    public ResponseEntity<byte[]> download(@PathVariable String coId, @RequestParam(required = false) Long sysNo,
+            @RequestParam(required = false) String name, @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "false") boolean nonStandard, HttpServletRequest request) {
+        return Xlsx.download(queryService.export(ViewContext.from(request), coId, sysNo, name, status, nonStandard));
     }
 
     @GetMapping(path = "/tables", params = "editing=true")

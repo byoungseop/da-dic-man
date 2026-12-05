@@ -1,5 +1,5 @@
 import { createPager } from './lib/pager.js';
-import { api, el, messageOf, wireDialogs } from './lib/ui.js';
+import { api, download, el, messageOf, wireDialogs } from './lib/ui.js';
 import { STATUS, tablePopup } from './table-popup.js';
 
 const field = (id) => document.getElementById(id);
@@ -74,6 +74,7 @@ field('searchForm').addEventListener('submit', (event) => {
   load();
 });
 field('newTable').addEventListener('click', () => popup.create());
+field('downloadExcel').addEventListener('click', () => download(`${company}/tables.xlsx?${new URLSearchParams(condition)}`));
 await load();
 
 // 포털 카드의 링크로 들어오면 그 테이블을 바로 연다. 본인의 임시저장은 편집 팝업이다

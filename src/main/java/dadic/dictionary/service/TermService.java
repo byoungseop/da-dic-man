@@ -17,10 +17,12 @@ import static dadic.dictionary.service.StandardRules.requireWriter;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -28,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import dadic.common.NamePolicy;
 import dadic.common.security.ViewContext;
+import dadic.common.web.Xlsx;
 import dadic.dictionary.mapper.DomainMapper;
 import dadic.dictionary.mapper.TermMapper;
 import dadic.dictionary.mapper.WordMapper;
@@ -103,6 +106,19 @@ public class TermService {
         this.domainService = domainService;
         this.companyMapper = companyMapper;
         this.clock = clock;
+    }
+
+    @Transactional(readOnly = true)
+    public Xlsx.Table export(ViewContext context, String coId, String name, String domainName, String status) {
+        requireMember(context, coId);
+        String statusKey = status == null || status.isBlank() ? null : status;
+        Map<Long, String> words = termMapper.findCompanyTermWords(coId).stream().collect(Collectors
+                .groupingBy(row -> row.trmNo, Collectors.mapping(row -> row.wordKornm, Collectors.joining(" "))));
+        return new Xlsx.Table("TERMS", List.of("용어 한글 단어 집합", "용어명", "영문명", "정의", "도메인"),
+                termMapper.findExport(coId, likeKey(name), likeKey(domainName), statusKey).stream()
+                        .map(row -> Arrays.asList(words.get(row.trmNo), row.trmNm, row.trmEngNm, row.definCnts,
+                                row.domainNm))
+                        .toList());
     }
 
     @Transactional(readOnly = true)

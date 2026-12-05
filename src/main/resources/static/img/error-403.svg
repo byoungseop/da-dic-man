@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 170">
+<title>차단봉 앞에서 멈추라고 하는 경비원 사전</title>
+<ellipse cx="112" cy="158" rx="90" ry="7" fill="#d9dee2"/>
+<path d="M98 138v16h-10M134 138v16h10" fill="none" stroke="#2f3e46" stroke-width="5" stroke-linecap="round"/>
+<rect x="76" y="40" width="82" height="102" rx="9" fill="#00a99d"/>
+<rect x="149" y="46" width="12" height="90" rx="3" fill="#fff7e6"/>
+<rect x="86" y="40" width="7" height="102" fill="#00877e"/>
+<path d="M86 40q2-26 34-26t34 26z" fill="#34495e"/><rect x="80" y="36" width="80" height="9" rx="4" fill="#22313f"/><circle cx="120" cy="27" r="6" fill="#ffc64d"/>
+<path d="M102 66l16 6M142 66l-16 6" stroke="#2f3e46" stroke-width="4" stroke-linecap="round"/>
+<circle cx="111" cy="80" r="4.5" fill="#2f3e46"/><circle cx="134" cy="80" r="4.5" fill="#2f3e46"/>
+<path d="M113 104q10-6 20 0" fill="none" stroke="#2f3e46" stroke-width="4" stroke-linecap="round"/>
+<path d="M76 96l-24-10" stroke="#2f3e46" stroke-width="5" stroke-linecap="round"/>
+<g fill="#ffd9b3" stroke="#2f3e46" stroke-width="2.5"><rect x="31" y="54" width="7" height="22" rx="3.5"/><rect x="39" y="49" width="7" height="27" rx="3.5"/><rect x="47" y="52" width="7" height="24" rx="3.5"/><rect x="31" y="70" width="25" height="22" rx="9"/></g>
+<rect x="196" y="100" width="12" height="56" fill="#34495e"/>
+<rect x="30" y="114" width="176" height="14" rx="4" fill="#fff" stroke="#e5534b" stroke-width="2"/>
+<path d="M48 115l-9 12h16l9-12zM86 115l-9 12h16l9-12zM124 115l-9 12h16l9-12zM162 115l-9 12h16l9-12z" fill="#e5534b"/>
+<rect x="188" y="56" width="28" height="22" rx="4" fill="#ffc64d"/><path d="M194 56v-7a8 8 0 0 1 16 0v7" fill="none" stroke="#2f3e46" stroke-width="4"/><circle cx="202" cy="67" r="3.5" fill="#2f3e46"/>
+</svg>

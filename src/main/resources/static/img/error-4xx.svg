@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 170">
+<title>둥근 구멍에 네모 블록을 끼우려는 사전</title>
+<ellipse cx="116" cy="158" rx="96" ry="7" fill="#d9dee2"/>
+<path d="M56 138v16h-10M92 138v16h10" fill="none" stroke="#2f3e46" stroke-width="5" stroke-linecap="round"/>
+<rect x="34" y="40" width="82" height="102" rx="9" fill="#00a99d"/>
+<rect x="107" y="46" width="12" height="90" rx="3" fill="#fff7e6"/>
+<rect x="44" y="40" width="7" height="102" fill="#00877e"/>
+<path d="M64 74l12 6l-12 6M102 74l-12 6l12 6" fill="none" stroke="#2f3e46" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M70 108q5-6 10 0t10 0t10 0" fill="none" stroke="#2f3e46" stroke-width="4" stroke-linecap="round"/>
+<path d="M116 108l26-6" stroke="#2f3e46" stroke-width="5" stroke-linecap="round"/>
+<g transform="rotate(12 158 98)"><rect x="140" y="80" width="36" height="36" rx="3" fill="#ffc64d" stroke="#2f3e46" stroke-width="3"/></g>
+<rect x="178" y="70" width="44" height="86" rx="6" fill="#8aa0ad"/>
+<circle cx="200" cy="100" r="15" fill="#2f3e46"/>
+<path d="M172 68l-6-12M184 62l1-13M162 78l-12-5" stroke="#e5534b" stroke-width="4" stroke-linecap="round"/>
+<path d="M30 50q-8 10 0 14q8-4 0-14z" fill="#7cc4ff"/>
+</svg>

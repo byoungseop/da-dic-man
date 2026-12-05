@@ -24,6 +24,36 @@ export const api = async (method, url, body) => {
 
 export const messageOf = (result, fallback) => (result.data && result.data.message) || fallback;
 
+export const download = async (url) => {
+  const failed = '내려받지 못했습니다.';
+  let response;
+  let blob;
+  try {
+    response = await fetch(url, { headers: { Accept: 'application/json, */*' } });
+    if (response.ok) {
+      blob = await response.blob();
+    }
+  } catch {
+    window.alert(failed);
+    return;
+  }
+  if (response.status === 401) {
+    window.alert('로그인이 만료됐습니다. 다시 로그인해 주세요.');
+    window.location.assign('/login');
+    return;
+  }
+  if (!blob) {
+    const type = response.headers.get('Content-Type') || '';
+    const data = type.includes('application/json') ? await response.json() : null;
+    window.alert(messageOf({ data }, failed));
+    return;
+  }
+  const name = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') || '');
+  const link = el('a', { href: URL.createObjectURL(blob), download: name ? name[1] : '' });
+  link.click();
+  URL.revokeObjectURL(link.href);
+};
+
 export const el = (tag, props = {}, ...children) => {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(props)) {

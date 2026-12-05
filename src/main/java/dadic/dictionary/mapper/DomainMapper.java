@@ -19,6 +19,9 @@ public interface DomainMapper {
             @Param("groupCd") String groupCd, @Param("classCd") String classCd, @Param("limit") int limit,
             @Param("offset") long offset);
 
+    List<StdDomainRow> findExport(@Param("coId") String coId, @Param("name") String name,
+            @Param("groupCd") String groupCd, @Param("classCd") String classCd);
+
     List<StdDomainRow> findUsable(@Param("coId") String coId, @Param("name") String name);
 
     StdDomainRow findById(@Param("domainNo") Long domainNo);

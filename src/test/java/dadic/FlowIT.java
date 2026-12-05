@@ -117,6 +117,21 @@ class FlowIT {
                 .getContentAsString();
     }
 
+    private String sheet(MockHttpSession session, String path) throws Exception {
+        byte[] bytes = mvc.perform(get(path).session(session)).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsByteArray();
+        StringBuilder text = new StringBuilder();
+        try (var book = new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(bytes))) {
+            for (var row : book.getSheetAt(0)) {
+                for (var cell : row) {
+                    text.append(cell.getStringCellValue()).append('|');
+                }
+                text.append('\n');
+            }
+        }
+        return text.toString();
+    }
+
     private int failCount(String id) {
         return jdbc.queryForObject("select login_fail_num from tb_us_user where lower(user_id) = ?", Integer.class, id);
     }
@@ -531,6 +546,13 @@ class FlowIT {
         mvc.perform(get(url).session(user)).andExpect(status().isOk());
         assertEquals(400, sendJson(post(url), user, word("수량", "QTY", "")).getResponse().getStatus());
         mvc.perform(get("/api/companies/ACME/words").session(user)).andExpect(status().isForbidden());
+
+        String file = sheet(user, url + ".xlsx");
+        assertTrue(file.startsWith("한글명|영문 약어|영문 정식명|정의|분류어 여부|도메인 분류|이음동의어|금칙어|\n"), file);
+        assertTrue(file.contains("고객|CUST|") && file.contains("|손님|\n"), file);
+        assertFalse(sheet(user, url + ".xlsx?name=cust").contains("대금|"));
+        mvc.perform(get("/api/companies/ACME/words.xlsx").session(user)).andExpect(status().isForbidden());
+        mvc.perform(get(url + ".xlsx")).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -625,6 +647,12 @@ class FlowIT {
         assertEquals(1, jdbc.queryForObject("select count(*) from tb_ad_recm where column_no = 9001 and recm_stat_cd = 'UNCHECKED'",
                 Integer.class));
         assertTrue(body(admin, terms + "?status=UNUSABLE").contains("\"total\":1"));
+        String domainFile = sheet(admin, domains + ".xlsx");
+        assertTrue(domainFile.contains("번호_VC20|") && domainFile.contains("|VARCHAR(20)|"), domainFile);
+        String termFile = sheet(admin, terms + ".xlsx?status=UNUSABLE");
+        assertTrue(termFile.startsWith("용어 한글 단어 집합|용어명|영문명|정의|도메인|\n"), termFile);
+        assertEquals(2, termFile.split("\n").length, termFile);
+        assertTrue(termFile.split("\n")[1].split("[|]")[0].contains(" "), termFile);
 
         String change = "{\"wordNos\":[" + customer + "," + seq + "],\"domainNo\":" + numberNo + ",\"version\":\""
                 + termVersion(admin, second) + "\"}";
@@ -763,6 +791,9 @@ class FlowIT {
                 .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         assertTrue(conflict.contains("작성자"));
         assertTrue(body(reader, tables + "?status=NEW_DRAFT").contains("정산"));
+        String schema = sheet(reader, tables + ".xlsx");
+        assertTrue(schema.contains("|배송|DLV|") && schema.contains("|정산|") && schema.contains("|VARCHAR(20)|Y|1|"), schema);
+        assertFalse(sheet(admin, tables + ".xlsx").contains("|정산|"));
         assertEquals(400, sendJson(post(tables), reader, table(null, "정산", "STL", null, newDraft,
                 column(null, "메모", "", null, null, null, "N", "N"))).getResponse().getStatus());
         assertEquals(200, sendJson(put(drafts + "/" + newDraft), reader, table(null, "정산", "STL", null, null, fresh))
@@ -779,12 +810,30 @@ class FlowIT {
 
         assertEquals(201, sendJson(post(drafts), reader, table(tblNo, null, null, 3L, null, key, swappedMemo))
                 .getResponse().getStatus());
+        // 작업자는 임시저장 내용, 다른 사용자는 등록본을 받는다
+        jdbc.update("update tb_sc_temp_column set column_desc = '임시설명' where column_nm = '비고' and temp_tbl_no"
+                + " in (select temp_tbl_no from tb_sc_temp_tbl where tbl_no = ?)", tblNo);
+        String mine = sheet(reader, tables + ".xlsx");
+        String others = sheet(admin, tables + ".xlsx");
+        assertTrue(mine.contains("|임시설명|"), mine);
+        assertTrue(others.contains("|배송|DLV|") && !others.contains("|임시설명|"), others);
         assertEquals(409, sendJson(delete(url + "?version=2"), reader, "{}").getResponse().getStatus());
         assertEquals(204, sendJson(delete(url + "?version=3"), reader, "{}").getResponse().getStatus());
         assertEquals(1, count("tb_sc_temp_tbl_proc_hist where proc_sp_cd = 'TBL_DELETE' and tbl_no = " + tblNo));
         mvc.perform(get(url).session(reader)).andExpect(status().isNotFound());
         mvc.perform(get("/api/companies/NONE/tables").session(reader)).andExpect(status().isForbidden());
         mvc.perform(get("/tables").session(reader)).andExpect(status().isOk());
+    }
+
+    @Test
+    void errorPages() throws Exception {
+        for (String[] expected : new String[][] { { "403", "403" }, { "404", "404" }, { "405", "4xx" }, { "500", "5xx" } }) {
+            String page = mvc.perform(get("/error").accept(org.springframework.http.MediaType.TEXT_HTML)
+                    .requestAttr("jakarta.servlet.error.status_code", Integer.parseInt(expected[0])))
+                    .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(page.contains("/img/error-" + expected[1] + ".svg"), page);
+            mvc.perform(get("/img/error-" + expected[1] + ".svg")).andExpect(status().isOk());
+        }
     }
 
     private static String text(MvcResult result) throws Exception {

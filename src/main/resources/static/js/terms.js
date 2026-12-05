@@ -1,5 +1,5 @@
 import { createPager } from './lib/pager.js';
-import { api, el, messageOf, wireDialogs } from './lib/ui.js';
+import { api, download, el, messageOf, wireDialogs } from './lib/ui.js';
 import { openUsage, usageButton } from './lib/usage.js';
 import { termPopup } from './term-popup.js';
 
@@ -53,6 +53,7 @@ wireDialogs();
 const popup = await termPopup({ company, isApprover, onChanged: load });
 
 field('newTerm').addEventListener('click', () => popup.open(null));
+field('downloadExcel').addEventListener('click', () => download(`${base}.xlsx?${new URLSearchParams(condition)}`));
 field('searchForm').addEventListener('submit', (event) => {
   event.preventDefault();
   condition = {

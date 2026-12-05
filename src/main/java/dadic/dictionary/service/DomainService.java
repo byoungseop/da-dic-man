@@ -18,6 +18,7 @@ import static dadic.dictionary.service.StandardRules.requireWriter;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -32,6 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 import dadic.common.NamePolicy;
 import dadic.common.mapper.CodeMapper;
 import dadic.common.security.ViewContext;
+import dadic.common.web.Xlsx;
 import dadic.dictionary.mapper.DomainMapper;
 import dadic.dictionary.row.CodeValueRow;
 import dadic.dictionary.row.StdDomainRow;
@@ -91,6 +93,20 @@ public class DomainService {
         this.companyMapper = companyMapper;
         this.codeMapper = codeMapper;
         this.clock = clock;
+    }
+
+    @Transactional(readOnly = true)
+    public Xlsx.Table export(ViewContext context, String coId, String name, String groupCd, String classCd) {
+        requireMember(context, coId);
+        String group = groupCd == null || groupCd.isBlank() ? null : groupCd;
+        String classification = classCd == null || classCd.isBlank() ? null : classCd;
+        return new Xlsx.Table("DOMAINS",
+                List.of("도메인명", "그룹", "분류", "정의", "데이터 타입", "저장 형식", "표현 형식", "단위", "허용값"),
+                domainMapper.findExport(coId, likeKey(name), group, classification).stream()
+                        .map(row -> Arrays.asList(row.domainNm, row.domainGrpNm, row.domainClasfNm, row.definCnts,
+                                StdDomainRow.format(row.dataTypeCd, row.domainLenth, row.domainScale),
+                                row.storeFmtCnts, row.exprFmtCnts, row.unitNm, row.alowValCnts))
+                        .toList());
     }
 
     @Transactional(readOnly = true)

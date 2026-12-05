@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DA-DIC 404</title>
+  <link rel="stylesheet" th:href="@{/css/common.css}">
+</head>
+<body class="error-page">
+  <img th:src="@{/img/error-404.svg}" alt="돋보기를 들고 페이지를 찾는 사전" width="360" height="255">
+  <h2>404 · 이 페이지는 사전에 없어요</h2>
+  <p>주소를 다시 확인해 주세요.</p>
+  <a th:href="@{/}">처음으로</a>
+</body>
+</html>
