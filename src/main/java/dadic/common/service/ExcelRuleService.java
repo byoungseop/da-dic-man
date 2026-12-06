@@ -46,6 +46,7 @@ public class ExcelRuleService {
     public static final String SKIP = "SKIP";
     public static final String ERROR = "ERROR";
     public static final String NONE = "NONE";
+    public static final String TEMP = "TEMP";
 
     public static final int MAX_ROWS = 10_000;
     public static final long MAX_BYTES = 10L * 1024 * 1024;

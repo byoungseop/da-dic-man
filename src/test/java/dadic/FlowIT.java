@@ -1452,6 +1452,68 @@ class FlowIT {
         assertEquals(requests + 1, jdbc.queryForObject("select count(*) from tb_rq_rqt", Integer.class));
     }
 
+    @Test
+    @Order(14)
+    void schemaUploadFlow() throws Exception {
+        Assumptions.assumeTrue(adminCommandService.roleCount() == 3, "seed data is required");
+        MockHttpSession admin = loginAs(ADMIN_ID);
+        jdbc.update("insert into tb_us_sbj_sys (sys_no, co_id, sys_nm, dbms_cd, reg_dttm, reg_user_no)"
+                + " values (9101, 'ITM', '업로드시스템', 'POSTGRESQL', now(), 1)");
+        String url = "/api/companies/ITM/tables/upload";
+        String[] head = { "작업구분", "테이블명", "영문 테이블명", "테이블 정의", "컬럼 논리명", "컬럼 물리명", "도메인", "데이터타입", "PK", "NN",
+                "기본값", "설명" };
+        byte[] file = xlsx(head, new String[][] {
+                { "신규테이블", "업로드테이블A", "UPT_A", "첫 정의", "업로드용어고객업로드용어번호", "", "", "", "1", "", "", "" },
+                { "신규테이블", "업로드테이블A", "UPT_A", "", "일반컬럼", "UPT_COL", "", "VARCHAR(10)", "", "", "", "" },
+                { "신규테이블", "업로드테이블B", "UPT_B", "", "물리없음", "", "", "VARCHAR(10)", "", "", "", "" },
+                { "신규테이블", "업로드테이블C", "UPT_C", "", "나쁜타입", "UPC_X", "", "VARCHAR2(10)", "", "", "", "" },
+                { "신규테이블", "업로드테이블C", "UPT_C", "", "정상컬럼", "UPC_Y", "", "VARCHAR(5)", "", "", "", "" },
+                { "", "업로드테이블D", "", "", "", "", "", "", "", "", "", "" } });
+
+        String preview = upload(admin, url + "/check?sysNo=9101", "schema.xlsx", file, null);
+        assertTrue(preview.contains("\"total\":6") && preview.contains("\"registered\":2") && preview.contains("\"errors\":3")
+                && preview.contains("\"tempSaved\":0") && preview.contains("\"noWork\":1"), preview);
+        assertTrue(preview.contains("컬럼 물리명이 비어 있습니다") && preview.contains("없는 데이터 타입입니다") && preview.contains("같은 테이블에 오류가 있어 제외합니다"),
+                preview);
+        assertEquals(0, jdbc.queryForObject("select count(*) from tb_sc_tbl where sys_no = 9101", Integer.class));
+
+        String withTemp = upload(admin, url + "/check?sysNo=9101&errorTempSave=true", "schema.xlsx", file, null);
+        assertTrue(withTemp.contains("\"tempSaved\":1") && withTemp.contains("\"errors\":2"), withTemp);
+
+        String saved = upload(admin, url + "?sysNo=9101&errorTempSave=true", "schema.xlsx", file, null);
+        assertTrue(saved.contains("\"saved\":true") && saved.contains("\"registered\":2") && saved.contains("\"tempSaved\":1"), saved);
+        assertEquals(1, jdbc.queryForObject("select count(*) from tb_sc_tbl where sys_no = 9101 and tbl_nm = '업로드테이블A'", Integer.class));
+        assertEquals("UTC_UTN", jdbc.queryForObject("select c.column_eng_nm from tb_sc_column c join tb_sc_tbl t on t.tbl_no = c.tbl_no"
+                + " where t.sys_no = 9101 and c.column_nm = '업로드용어고객업로드용어번호'", String.class));
+        assertEquals(1, jdbc.queryForObject("select count(*) from tb_sc_temp_tbl where sys_no = 9101 and tbl_nm = '업로드테이블B'", Integer.class));
+        assertEquals(0, jdbc.queryForObject("select count(*) from tb_sc_tbl where tbl_nm in ('업로드테이블B', '업로드테이블C')", Integer.class));
+        assertEquals(1, jdbc.queryForObject("select count(*) from tb_ad_xls_upld where trgt_sp_cd = 'TABLE' and err_tmpsv_yn = 'Y'", Integer.class));
+
+        byte[] second = xlsx(head, new String[][] {
+                { "컬럼추가", "업로드테이블A", "", "", "추가컬럼", "UPT_ADD", "", "VARCHAR(3)", "", "", "", "" },
+                { "컬럼추가", "업로드테이블A", "", "", "일반컬럼", "UPT_COL", "", "VARCHAR(10)", "", "", "", "" },
+                { "컬럼수정", "업로드테이블A", "", "", "업로드용어고객업로드용어번호", "", "", "", "", "", "", "새 설명" } });
+        String added = upload(admin, url + "?sysNo=9101", "schema.xlsx", second, null);
+        assertTrue(added.contains("\"registered\":1") && added.contains("\"changed\":1") && added.contains("\"skipped\":1"), added);
+        assertEquals(3, jdbc.queryForObject("select count(*) from tb_sc_column c join tb_sc_tbl t on t.tbl_no = c.tbl_no"
+                + " where t.sys_no = 9101 and t.tbl_nm = '업로드테이블A' and c.del_yn = 'N'", Integer.class));
+        assertEquals("새 설명", jdbc.queryForObject("select column_desc from tb_sc_column where column_nm = '업로드용어고객업로드용어번호'"
+                + " and tbl_no in (select tbl_no from tb_sc_tbl where sys_no = 9101)", String.class));
+
+        String missing = upload(admin, url + "?sysNo=9101", "schema.xlsx", xlsx(head, new String[][] {
+                { "컬럼수정", "업로드테이블A", "", "", "없는컬럼", "", "", "", "", "", "", "" },
+                { "컬럼추가", "없는테이블", "", "", "컬럼", "ABC", "", "", "", "", "", "" } }), null);
+        assertTrue(missing.contains("\"errors\":2") && missing.contains("수정할 컬럼이 없습니다") && missing.contains("테이블이 없습니다"), missing);
+        String existing = upload(admin, url + "?sysNo=9101", "schema.xlsx", xlsx(head, new String[][] {
+                { "신규테이블", "업로드테이블A", "UPT_A", "", "일반컬럼", "UPT_COL", "", "VARCHAR(10)", "", "", "", "" } }), null);
+        assertTrue(existing.contains("\"skipped\":1") && existing.contains("이미 있는 테이블입니다"), existing);
+
+        assertTrue(body(admin, "/api/companies/ITM/excel-errors/tables").contains("\"columns\":["));
+        assertEquals(400, mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(url + "?sysNo=1")
+                .file(new org.springframework.mock.web.MockMultipartFile("file", "schema.xlsx", null, file))
+                .with(csrf()).session(admin)).andReturn().getResponse().getStatus());
+    }
+
     private String upload(MockHttpSession session, String path, String name, byte[] content, String reason)
             throws Exception {
         var builder = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(path)

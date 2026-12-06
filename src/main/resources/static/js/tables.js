@@ -1,5 +1,6 @@
 import { menuButton } from './lib/menu-button.js';
 import { createPager } from './lib/pager.js';
+import { excelUploadPopup } from './excel-upload-popup.js';
 import { api, download, downloadForm, el, messageOf, wireDialogs } from './lib/ui.js';
 import { STATUS, tablePopup } from './table-popup.js';
 
@@ -75,12 +76,13 @@ field('searchForm').addEventListener('submit', (event) => {
   load();
 });
 field('newTable').addEventListener('click', () => popup.create());
+const uploadPopup = excelUploadPopup({ base: `${company}/tables/upload`, title: '테이블 엑셀 업로드', nameHead: '테이블 / 컬럼', isApprover: approver, onChanged: load, getSystems: () => systems });
 menuButton(field('excelMenu'), {
   label: '엑셀 작업',
   items: [
     { name: '엑셀 다운로드', onSelect: () => download(`${company}/tables.xlsx?${new URLSearchParams(condition)}`) },
     { name: '양식 다운로드', onSelect: () => downloadForm('tables') },
-    { name: '엑셀 업로드', onSelect: () => window.alert('구현 예정') },
+    { name: '엑셀 업로드', onSelect: () => uploadPopup.open() },
   ],
 });
 await load();

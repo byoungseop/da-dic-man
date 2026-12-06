@@ -48,6 +48,8 @@ public interface TableMapper {
 
     TableRow findTable(@Param("tblNo") Long tblNo);
 
+    TableRow findByName(@Param("sysNo") Long sysNo, @Param("tblNm") String tblNm);
+
     TableRow lockTable(@Param("tblNo") Long tblNo);
 
     TableRow findTemp(@Param("tempTblNo") Long tempTblNo);
