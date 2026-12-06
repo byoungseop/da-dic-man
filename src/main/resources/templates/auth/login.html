@@ -43,7 +43,7 @@
           <span>CAPTCHA 자동 입력 방지</span>
           <div class="captcha-line">
             <img id="captchaImage" th:src="@{/api/captcha}" width="160" height="50" alt="자동 입력 방지 문자">
-            <button type="button" id="captchaReload">새로 고침</button>
+            <button type="button" id="captchaReload" tabindex="-1">새로 고침</button>
           </div>
           <input id="captcha" class="captcha-input" name="captcha" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="5" placeholder="이미지의 문자를 입력하세요">
           <div class="hint" id="captchaNotice" hidden>새 문자를 받지 못했습니다. 잠시 뒤 다시 시도하세요.</div>
