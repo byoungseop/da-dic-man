@@ -320,4 +320,20 @@ INSERT INTO tb_cm_dbms_type_mapng (data_type_cd, dbms_cd, dbms_type_cnts) VALUES
     ('BOOLEAN', 'MSSQL', 'BIT')
 ON CONFLICT DO NOTHING;
 
+-- 엑셀 업로드 (2026-12-06)
+INSERT INTO tb_cm_comm_cd_grp (cd_grp_id, cd_grp_nm) VALUES
+    ('XLS_TRGT_SP_CD', '엑셀대상구분코드'),
+    ('XLS_RSLT_CD', '엑셀등록결과코드')
+ON CONFLICT DO NOTHING;
+INSERT INTO tb_cm_comm_cd (cd_grp_id, cd_val, cd_nm, higher_cd_grp_id, higher_cd_val, sort_seqno, use_yn) VALUES
+    ('XLS_TRGT_SP_CD', 'WORD', '단어', NULL, NULL, 1, 'Y'),
+    ('XLS_TRGT_SP_CD', 'DOMAIN', '도메인', NULL, NULL, 2, 'Y'),
+    ('XLS_TRGT_SP_CD', 'TERM', '용어', NULL, NULL, 3, 'Y'),
+    ('XLS_TRGT_SP_CD', 'TABLE', '테이블', NULL, NULL, 4, 'Y'),
+    ('XLS_RSLT_CD', 'TEMP_SAVED', '임시저장', NULL, NULL, 1, 'Y'),
+    ('XLS_RSLT_CD', 'EXCLUDED', '제외', NULL, NULL, 2, 'Y'),
+    ('XLS_RSLT_CD', 'SKIPPED', '건너뜀', NULL, NULL, 3, 'Y')
+ON CONFLICT DO NOTHING;
+
+
 COMMIT;

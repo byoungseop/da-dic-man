@@ -54,6 +54,12 @@ export const download = async (url) => {
   URL.revokeObjectURL(link.href);
 };
 
+export const downloadForm = (target) => {
+  if (window.confirm('다운 받은 후 헤드 외에 샘플을 모두 지우셔야 합니다. 다운 받으시겠습니까?')) {
+    download(`/api/forms/${target}.xlsx`);
+  }
+};
+
 export const el = (tag, props = {}, ...children) => {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(props)) {
