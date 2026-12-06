@@ -228,6 +228,14 @@
 - 도메인명의 타입 표기와 데이터 타입 열이 달라도 점검하지 않는다.
 - 코드 그룹 도메인의 관리유형은 그룹과 분류가 "코드"인 경우 "공통"/"개별"을 요구하며, 없으면 "공통"으로 생성한다. 코드값은 CODES로 올린다.
 
+### 구현 위치 (도메인)
+
+- 행 점검은 공통 `ExcelRuleService.checkDomains`이고, 화면과 같은 확인은 `DomainService.validateCreate`·`validateUpdate`를 쓴다. 데이터 타입 읽기(`parseDataType`)는 테이블 업로드에서도 쓴다.
+- 그룹·분류·관리유형은 이름으로 적고 코드값으로 바꾼다. 분류는 그 그룹에 속한 이름만 받는다.
+- 파일 안에서도 `, . _ -`만 다른 이름은 뒤 행의 오류다.
+- 코드 유효값은 이 업로드로 받지 않는다(CODES).
+- 컨트롤러·서비스는 `DomainUploadController`·`DomainUploadService`(dictionary)다. 업로드 팝업은 단어와 같은 공통 팝업(`excel-upload.html`, `excel-upload-popup.js`)을 쓴다.
+
 ## 5. 용어 (TERMS)
 
 - 업로드 열: 용어 한글 단어 집합, 정의, 도메인
