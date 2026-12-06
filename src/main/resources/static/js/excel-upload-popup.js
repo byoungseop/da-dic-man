@@ -19,6 +19,34 @@ export const excelUploadPopup = ({ base, title, nameHead, isApprover, onChanged,
 
   wireDialogs(dialog);
 
+  let allRows = [];
+  let filter = '';
+
+  const FILTERS = [
+    ['', '전체', (data) => data.total],
+    ['NEW', '등록', (data) => data.registered],
+    ['CHANGE', '수정', (data) => data.changed],
+    ['SKIP', '건너뜀', (data) => data.skipped],
+    ['ERROR', '오류', (data) => data.errors],
+    ['TEMP', '임시저장', (data) => data.tempSaved],
+    ['NONE', '작업구분 없음', (data) => data.noWork],
+  ];
+
+  const showSummary = (prefix, data) => {
+    const chips = FILTERS.filter(([status, , count]) => status === '' || count(data) > 0).map(([status, label, count]) =>
+      el('button', {
+        type: 'button',
+        class: status === filter ? 'chip active' : 'chip',
+        onclick: () => {
+          filter = status === filter ? '' : status;
+          showSummary(prefix, data);
+          showRows(allRows);
+        },
+      }, `${label} ${count(data)}건`));
+    summary.replaceChildren(...(prefix ? [el('span', { text: prefix })] : []), ...chips);
+    summary.hidden = false;
+  };
+
   const countsOf = (data) => {
     const parts = [`등록 ${data.registered}건`, `수정 ${data.changed}건`, `건너뜀 ${data.skipped}건`, `오류 ${data.errors}건`];
     if (data.tempSaved > 0) {
@@ -39,11 +67,14 @@ export const excelUploadPopup = ({ base, title, nameHead, isApprover, onChanged,
     hide(message);
     hide(field('uploadGrid'));
     field('uploadRows').replaceChildren();
+    allRows = [];
+    filter = '';
   };
 
   const showRows = (rows) => {
+    allRows = rows;
     field('uploadRows').replaceChildren(
-      ...rows.map((row) =>
+      ...rows.filter((row) => !filter || row.status === filter).map((row) =>
         el('tr', {}, el('td', { text: String(row.rowNo) }), el('td', { text: row.work }), el('td', { text: row.name }),
           el('td', { text: STATUS_NAMES[row.status] || row.status }), el('td', { text: row.message }))),
     );
@@ -88,7 +119,8 @@ export const excelUploadPopup = ({ base, title, nameHead, isApprover, onChanged,
       return;
     }
     checked = data;
-    show(summary, `${data.total}행: ${countsOf(data)}`);
+    filter = '';
+    showSummary('', data);
     showRows(data.rows);
     saveButton.disabled = data.registered + data.changed + data.tempSaved === 0;
     if (saveButton.disabled) {
@@ -123,7 +155,8 @@ export const excelUploadPopup = ({ base, title, nameHead, isApprover, onChanged,
       return;
     }
     checked = null;
-    show(summary, `${verb} 완료. ${countsOf(data)}`);
+    filter = '';
+    showSummary(`${verb} 완료.`, data);
     showRows(data.rows);
     uploadNo = data.uploadNo;
     errorButton.hidden = uploadNo === null || data.skipped + data.errors + data.tempSaved === 0;

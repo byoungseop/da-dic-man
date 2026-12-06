@@ -41,7 +41,7 @@
 
 (() => {
   const addClose = (dialog) => {
-    if (dialog.querySelector(':scope > .dialog-x')) {
+    if (dialog.classList.contains('busy-dialog') || dialog.querySelector(':scope > .dialog-x')) {
       return;
     }
     const button = document.createElement('button');

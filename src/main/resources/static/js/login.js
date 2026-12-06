@@ -22,8 +22,18 @@
     }
     password.value = '';
   };
+  const focusStart = () => (userId.value ? password : userId).focus();
   clearAutofill();
+  focusStart();
   window.setTimeout(clearAutofill, 150);
-  window.setTimeout(clearAutofill, 600);
-  window.addEventListener('pageshow', clearAutofill);
+  window.setTimeout(() => {
+    clearAutofill();
+    if (document.activeElement === document.body) {
+      focusStart();
+    }
+  }, 600);
+  window.addEventListener('pageshow', () => {
+    clearAutofill();
+    focusStart();
+  });
 })();

@@ -3,7 +3,79 @@ const csrf = () => ({
   header: document.querySelector('meta[name="_csrf_header"]'),
 });
 
-export const api = async (method, url, body) => {
+const BUSY_DELAY = 400;
+let busyCount = 0;
+let busyDialog = null;
+let busyTimer = null;
+let busyClock = null;
+let busyText = '';
+
+const busyImage = new Image();
+busyImage.src = '/img/busy.gif';
+
+const ensureBusyDialog = () => {
+  if (busyDialog) {
+    return busyDialog;
+  }
+  busyDialog = document.createElement('dialog');
+  busyDialog.className = 'busy-dialog';
+  busyDialog.setAttribute('role', 'alert');
+  const image = document.createElement('img');
+  image.src = busyImage.src;
+  image.alt = '';
+  const elapsed = document.createElement('small');
+  busyDialog.append(image, elapsed);
+  busyDialog.addEventListener('cancel', (event) => event.preventDefault());
+  document.body.append(busyDialog);
+  return busyDialog;
+};
+
+const showBusy = () => {
+  const dialog = ensureBusyDialog();
+  const began = Date.now();
+  const elapsed = dialog.querySelector('small');
+  const tick = () => {
+    elapsed.textContent = `${Math.floor((Date.now() - began) / 1000)}s 작업 중...`;
+  };
+  dialog.setAttribute('aria-label', busyText);
+  tick();
+  busyClock = window.setInterval(tick, 1000);
+  dialog.showModal();
+};
+
+const busyStart = (text) => {
+  busyCount += 1;
+  if (busyCount === 1) {
+    busyText = text;
+    busyTimer = window.setTimeout(showBusy, BUSY_DELAY);
+  }
+};
+
+const busyEnd = () => {
+  busyCount -= 1;
+  if (busyCount > 0) {
+    return;
+  }
+  window.clearTimeout(busyTimer);
+  window.clearInterval(busyClock);
+  if (busyDialog && busyDialog.open) {
+    busyDialog.close();
+  }
+};
+
+const busyRun = async (text, work) => {
+  busyStart(text);
+  try {
+    return await work();
+  } finally {
+    busyEnd();
+  }
+};
+
+export const api = (method, url, body) =>
+  busyRun(method === 'GET' ? '불러오는 중입니다.' : '저장 중입니다.', () => apiCall(method, url, body));
+
+const apiCall = async (method, url, body) => {
   const headers = { Accept: 'application/json' };
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
@@ -22,7 +94,10 @@ export const api = async (method, url, body) => {
   return { ok: response.ok, status: response.status, data };
 };
 
-export const upload = async (url, formData) => {
+export const upload = (url, formData) =>
+  busyRun(url.endsWith('/check') ? '점검 중입니다.' : '저장 중입니다. 창을 닫지 마세요.', () => uploadCall(url, formData));
+
+const uploadCall = async (url, formData) => {
   const { token, header } = csrf();
   const headers = { Accept: 'application/json' };
   if (token && header) {
@@ -36,7 +111,9 @@ export const upload = async (url, formData) => {
 
 export const messageOf = (result, fallback) => (result.data && result.data.message) || fallback;
 
-export const download = async (url) => {
+export const download = (url) => busyRun('파일을 만드는 중입니다.', () => downloadCall(url));
+
+const downloadCall = async (url) => {
   const failed = '내려받지 못했습니다.';
   let response;
   let blob;
