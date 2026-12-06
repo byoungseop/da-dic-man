@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="dadic.dictionary.mapper.CodeValueMapper">
+
+    <sql id="domainColumns">d.domain_no, d.co_id, d.domain_nm, d.domain_grp_cd, d.data_type_cd, d.domain_lenth, d.domain_scale,
+        d.defin_cnts, d.cd_mgnt_type_cd, d.std_stat_cd, d.reg_dttm, d.mod_dttm,
+        y.cd_nm as data_type_nm, m.cd_nm as cd_mgnt_type_nm,
+        (select count(*) from tb_st_cd_valid_val v where v.domain_no = d.domain_no) as value_count</sql>
+
+    <sql id="domainFrom">from tb_st_domain d
+        left join tb_cm_comm_cd y on y.cd_grp_id = 'DATA_TYPE_CD' and y.cd_val = d.data_type_cd
+        left join tb_cm_comm_cd m on m.cd_grp_id = 'CD_MGNT_TYPE_CD' and m.cd_val = d.cd_mgnt_type_cd</sql>
+
+    <sql id="domainWhere">
+        where d.co_id = #{coId}
+          and d.domain_grp_cd = 'CODE'
+          and d.std_stat_cd &lt;&gt; 'DISCARDED'
+        <if test="key != null">
+          and (d.domain_nm ilike '%' || #{key} || '%' escape '\'
+               or exists (select 1 from tb_st_cd_valid_val v
+                           where v.domain_no = d.domain_no
+                             and (v.cd_val ilike '%' || #{key} || '%' escape '\'
+                                  or v.cd_nm ilike '%' || #{key} || '%' escape '\'
+                                  or v.abbr_cd_nm ilike '%' || #{key} || '%' escape '\'
+                                  or v.eng_cd_nm ilike '%' || #{key} || '%' escape '\')))
+        </if>
+    </sql>
+
+    <select id="countDomains" resultType="int">
+        select count(*) from tb_st_domain d
+        <include refid="domainWhere"/>
+    </select>
+
+    <select id="findDomains" resultType="dadic.dictionary.row.StdDomainRow">
+        select <include refid="domainColumns"/>
+        <include refid="domainFrom"/>
+        <include refid="domainWhere"/>
+         order by d.domain_nm, d.domain_no
+         limit #{limit} offset #{offset}
+    </select>
+
+    <select id="findDomainOptions" resultType="dadic.dictionary.row.StdDomainRow">
+        select d.domain_no, d.domain_nm
+          from tb_st_domain d
+         where d.co_id = #{coId} and d.domain_grp_cd = 'CODE' and d.std_stat_cd = 'ACTIVE'
+         order by d.domain_nm, d.domain_no
+    </select>
+
+    <select id="findDomain" resultType="dadic.dictionary.row.StdDomainRow">
+        select <include refid="domainColumns"/>
+        <include refid="domainFrom"/>
+         where d.domain_no = #{domainNo}
+    </select>
+
+    <sql id="valueColumns">v.cd_val, v.cd_nm, v.use_yn, v.abbr_cd_nm, v.eng_cd_nm, v.sort_seqno, v.defin_cnts,
+        v.higher_domain_no, v.higher_cd_val, hd.domain_nm as higher_domain_nm, hv.cd_nm as higher_cd_nm</sql>
+
+    <sql id="valueFrom">from tb_st_cd_valid_val v
+        left join tb_st_domain hd on hd.domain_no = v.higher_domain_no
+        left join tb_st_cd_valid_val hv on hv.domain_no = v.higher_domain_no and hv.cd_val = v.higher_cd_val</sql>
+
+    <sql id="valueWhere">
+        where v.domain_no = #{domainNo}
+        <if test="key != null">
+          and (v.cd_val ilike '%' || #{key} || '%' escape '\'
+               or v.cd_nm ilike '%' || #{key} || '%' escape '\'
+               or v.abbr_cd_nm ilike '%' || #{key} || '%' escape '\'
+               or v.eng_cd_nm ilike '%' || #{key} || '%' escape '\')
+        </if>
+    </sql>
+
+    <select id="countValues" resultType="int">
+        select count(*) from tb_st_cd_valid_val v
+        <include refid="valueWhere"/>
+    </select>
+
+    <select id="findValues" resultType="dadic.dictionary.row.CodeValueRow">
+        select <include refid="valueColumns"/>
+        <include refid="valueFrom"/>
+        <include refid="valueWhere"/>
+         order by v.sort_seqno nulls last, v.cd_val
+         limit #{limit} offset #{offset}
+    </select>
+
+    <select id="findAllValues" resultType="dadic.dictionary.row.CodeValueRow">
+        select <include refid="valueColumns"/>
+        <include refid="valueFrom"/>
+         where v.domain_no = #{domainNo}
+         order by v.sort_seqno nulls last, v.cd_val
+    </select>
+
+    <select id="findExport" resultType="dadic.dictionary.row.CodeValueRow">
+        select d.domain_nm as domain_nm, <include refid="valueColumns"/>
+        <include refid="valueFrom"/>
+        join tb_st_domain d on d.domain_no = v.domain_no
+         where d.co_id = #{coId} and d.domain_grp_cd = 'CODE' and d.std_stat_cd &lt;&gt; 'DISCARDED'
+        <if test="key != null">
+           and (d.domain_nm ilike '%' || #{key} || '%' escape '\'
+                or v.cd_val ilike '%' || #{key} || '%' escape '\'
+                or v.cd_nm ilike '%' || #{key} || '%' escape '\'
+                or v.abbr_cd_nm ilike '%' || #{key} || '%' escape '\'
+                or v.eng_cd_nm ilike '%' || #{key} || '%' escape '\')
+        </if>
+         order by d.domain_nm, v.sort_seqno nulls last, v.cd_val
+    </select>
+
+    <select id="findValue" resultType="dadic.dictionary.row.CodeValueRow">
+        select <include refid="valueColumns"/>
+        <include refid="valueFrom"/>
+         where v.domain_no = #{domainNo} and v.cd_val = #{cdVal}
+    </select>
+
+    <select id="countHigher" resultType="int">
+        select count(*) from tb_st_cd_valid_val where higher_domain_no = #{domainNo} and higher_cd_val = #{cdVal}
+    </select>
+
+    <insert id="insertValue">
+        insert into tb_st_cd_valid_val (domain_no, cd_val, cd_nm, use_yn, abbr_cd_nm, eng_cd_nm, sort_seqno, defin_cnts,
+                                        higher_domain_no, higher_cd_val, reg_dttm, reg_user_no, mod_dttm, mod_user_no)
+        values (#{domainNo}, #{value.cdVal}, #{value.cdNm}, #{value.useYn}, #{value.abbrCdNm,jdbcType=VARCHAR},
+                #{value.engCdNm,jdbcType=VARCHAR}, #{value.sortSeqno,jdbcType=NUMERIC}, #{value.definCnts,jdbcType=VARCHAR},
+                #{value.higherDomainNo,jdbcType=NUMERIC}, #{value.higherCdVal,jdbcType=VARCHAR}, #{now}, #{userNo}, #{now}, #{userNo})
+    </insert>
+
+    <update id="updateValue">
+        update tb_st_cd_valid_val
+           set cd_nm = #{value.cdNm}, use_yn = #{value.useYn}, abbr_cd_nm = #{value.abbrCdNm,jdbcType=VARCHAR},
+               eng_cd_nm = #{value.engCdNm,jdbcType=VARCHAR}, sort_seqno = #{value.sortSeqno,jdbcType=NUMERIC},
+               defin_cnts = #{value.definCnts,jdbcType=VARCHAR}, higher_domain_no = #{value.higherDomainNo,jdbcType=NUMERIC},
+               higher_cd_val = #{value.higherCdVal,jdbcType=VARCHAR}, mod_dttm = #{now}, mod_user_no = #{userNo}
+         where domain_no = #{domainNo} and cd_val = #{value.cdVal}
+    </update>
+</mapper>

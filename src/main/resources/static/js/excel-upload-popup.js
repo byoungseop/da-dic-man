@@ -4,9 +4,9 @@ const field = (id) => document.getElementById(id);
 
 const STATUS_NAMES = { NEW: '등록', CHANGE: '수정', SKIP: '건너뜀', ERROR: '오류', NONE: '제외', TEMP: '임시저장' };
 
-export const excelUploadPopup = ({ base, title, nameHead, isApprover, onChanged, getSystems = null }) => {
+export const excelUploadPopup = ({ base, title, nameHead, isApprover, onChanged, getSystems = null, noReason = false }) => {
   const isSchema = getSystems !== null;
-  const askReason = !isApprover && !isSchema;
+  const askReason = !isApprover && !isSchema && !noReason;
   const dialog = field('excelUploadDialog');
   const message = field('uploadMessage');
   const summary = field('uploadSummary');
@@ -97,7 +97,7 @@ export const excelUploadPopup = ({ base, title, nameHead, isApprover, onChanged,
       show(message, '신청사유를 입력하세요.');
       return;
     }
-    const verb = isApprover || isSchema ? '저장' : '신청';
+    const verb = isApprover || isSchema || noReason ? '저장' : '신청';
     const notice = !isSchema
       ? `오류가 있는 행은 ${verb}되지 않고 정상 행만 ${verb}됩니다.`
       : field('uploadTempSave').checked

@@ -29,7 +29,9 @@ public final class ExcelFormRules {
             "DOMAINS", List.of("도메인명", "그룹", "분류", "정의", "데이터 타입", "관리유형", "저장 형식", "표현 형식", "단위", "허용값"),
             "TERMS", List.of("용어 한글 단어 집합", "정의", "도메인"),
             "SCHEMA", List.of("테이블명", "영문 테이블명", "테이블 정의", "컬럼 논리명", "컬럼 물리명", "도메인", "데이터타입", "PK", "NN",
-                    "기본값", "설명"));
+                    "기본값", "설명"),
+            "CODES", List.of("코드 도메인명", "코드값", "코드명", "약어 코드명", "영문 코드명", "정렬 순서", "사용여부", "정의", "상위 도메인명",
+                    "상위 코드값"));
 
     private static final Map<String, Map<String, Level>> LEVELS = Map.of(
             "WORDS", Map.of(
@@ -43,7 +45,10 @@ public final class ExcelFormRules {
                     "용어명", Level.REFERENCE, "영문명", Level.REFERENCE),
             "SCHEMA", Map.of(
                     "작업구분", Level.ALWAYS, "테이블명", Level.ALWAYS, "컬럼 논리명", Level.ALWAYS,
-                    "컬럼 물리명", Level.STRONG, "영문 테이블명", Level.LIGHT, "대상시스템명", Level.REFERENCE));
+                    "컬럼 물리명", Level.STRONG, "영문 테이블명", Level.LIGHT, "대상시스템명", Level.REFERENCE),
+            "CODES", Map.of(
+                    "작업구분", Level.ALWAYS, "코드 도메인명", Level.ALWAYS, "코드값", Level.ALWAYS, "코드명", Level.LIGHT,
+                    "상위 코드명", Level.REFERENCE));
 
     public record Section(String title, List<List<String>> rows) {
     }
@@ -70,7 +75,7 @@ public final class ExcelFormRules {
             "오류가 있는 행은 저장하지 않고 정상 행만 저장합니다.");
 
     private static final Map<String, String> SHEET_TITLES = Map.of(
-            "WORDS", "단어", "DOMAINS", "도메인", "TERMS", "용어", "SCHEMA", "테이블");
+            "WORDS", "단어", "DOMAINS", "도메인", "TERMS", "용어", "SCHEMA", "테이블", "CODES", "유효값");
 
     private static final Map<String, List<List<String>>> FIELDS = Map.of(
             "WORDS", fields(
@@ -107,7 +112,19 @@ public final class ExcelFormRules {
                     "PK", "Y/N, true/false, 1/0. 비우면 N입니다.",
                     "NN", "Y/N, true/false, 1/0. 비우면 N이고 PK이면 Y입니다.",
                     "기본값", "500자 이하. '-'는 없음입니다.",
-                    "설명", "4000자 이하."));
+                    "설명", "4000자 이하."),
+            "CODES", fields(
+                    "코드 도메인명", "등록돼 있고 사용 가능한 코드 그룹 도메인(그룹이 '코드')의 이름. 정확히 같아야 연결됩니다.",
+                    "코드값", "1~20자. / \\ ; % 와 제어 문자는 쓸 수 없고 . 와 .. 도 안 됩니다. 입력한 대로 저장합니다(01은 01로 저장). 수정에서는 대상을 찾는 값이라 바꿀 수 없습니다.",
+                    "", "!주의: 엑셀에서 숫자 형식 셀에 입력한 01은 화면에 보이는 대로 1로 읽힙니다. 코드값 열은 문자 형식으로 두세요(양식은 문자 형식입니다).",
+                    "코드명", "100자 이하.",
+                    "약어 코드명", "50자 이하.",
+                    "영문 코드명", "100자 이하.",
+                    "정렬 순서", "0~99999 정수. 비우면 정렬 순서가 있는 코드 뒤에 코드값 순입니다.",
+                    "사용여부", "Y 또는 N. 비우면 Y입니다.",
+                    "정의", "4000자 이하.",
+                    "상위 도메인명", "등록돼 있고 사용 가능한 다른 코드 그룹 도메인. 상위 코드값과 함께 적어야 하며, 찾지 못하면 오류입니다.",
+                    "상위 코드값", "상위 도메인에 있는 코드값. 상위 코드가 서로를 가리키면 오류입니다. 상위 코드명은 참고 열이라 읽지 않습니다."));
 
     private static final Map<String, List<String>> GENERAL = Map.of(
             "WORDS", List.of(
@@ -131,7 +148,12 @@ public final class ExcelFormRules {
                     "컬럼추가·컬럼수정에서는 영문 테이블명, 테이블 정의를 반영하지 않습니다.",
                     "컬럼 논리명이 용어명과 같으면 용어와 연결하고, 빈 물리명·도메인·데이터타입은 용어 값으로 채웁니다. 다르게 적은 값은 그대로 두고 비표준으로 표시합니다(오류 아님).",
                     "한 테이블에 오류 행이 하나라도 있으면 그 테이블 전체를 오류로 봅니다. 오류가 있는 테이블은 저장하지 않고 정상 테이블만 등록합니다.",
-                    "업로드할 때 '오류 항목 임시저장'을 체크하면 임시저장할 수 있는 오류(물리명 비어 있음, 사용 불가 용어)의 테이블은 임시저장합니다."));
+                    "업로드할 때 '오류 항목 임시저장'을 체크하면 임시저장할 수 있는 오류(물리명 비어 있음, 사용 불가 용어)의 테이블은 임시저장합니다."),
+            "CODES", List.of(
+                    "코드 도메인명과 코드값이 같으면 같은 유효값입니다. 신규: 이미 있으면 그 행을 건너뜁니다.",
+                    "신청·승인 없이 바로 저장합니다. 작업 회사 소속이면 누구나 올릴 수 있습니다.",
+                    "수정에서 빈 칸은 기존 값을 유지합니다. 상위 코드는 업로드로 지우지 못하고 화면에서 지웁니다.",
+                    "상위 도메인은 다른 도메인만 쓸 수 있습니다. 파일 안에서 (코드 도메인명, 코드값)이 겹치면 뒤 행이 오류입니다."));
 
     private static List<List<String>> lines(String... texts) {
         return java.util.Arrays.stream(texts).map(text -> List.of("", text)).toList();

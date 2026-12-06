@@ -5,7 +5,7 @@ const field = (id) => document.getElementById(id);
 const page = field('excelErrorPage');
 const isApprover = page.dataset.approver === 'true';
 const company = `/api/companies/${encodeURIComponent(page.dataset.co)}/excel-errors`;
-const tabNames = ['words', 'domains', 'terms', 'tables'];
+const tabNames = ['words', 'domains', 'terms', 'tables', 'codes'];
 const tabButtons = [...document.querySelectorAll('[data-tab]')];
 
 let tab = 'words';
