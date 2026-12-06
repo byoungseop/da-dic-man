@@ -25,8 +25,10 @@ import org.apache.poi.xssf.usermodel.XSSFCellStyle;
 import org.apache.poi.xssf.usermodel.XSSFColor;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.server.ResponseStatusException;
 
 import dadic.common.AppConfig;
 import dadic.common.web.ExcelFormRules.Level;
@@ -45,6 +47,9 @@ public final class Xlsx {
     }
 
     public static ResponseEntity<byte[]> download(Table table) {
+        if (table.rows().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "조회 결과가 없어 다운로드할 수 없습니다.");
+        }
         return attachment("DA-DIC-MAN-" + table.sheetName() + "-"
                 + LocalDateTime.now(AppConfig.ZONE).format(STAMP) + ".xlsx", table, false);
     }

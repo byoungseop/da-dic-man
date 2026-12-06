@@ -588,6 +588,8 @@ class FlowIT {
         assertFalse(sheet(user, url + ".xlsx?name=cust").contains("대금|"));
         mvc.perform(get("/api/companies/ACME/words.xlsx").session(user)).andExpect(status().isForbidden());
         mvc.perform(get(url + ".xlsx")).andExpect(status().isUnauthorized());
+        assertTrue(mvc.perform(get(url + ".xlsx?name=zzzzqq").session(user)).andExpect(status().isBadRequest())
+                .andReturn().getResponse().getContentAsString().contains("조회 결과가 없어 다운로드할 수 없습니다."));
 
         assertEquals("작업구분|한글명|영문 약어|영문 정식명|정의|분류어 여부|도메인 분류|금칙어|\n"
                 + "신규|||||Y|DOMAIN_CLASF_CD|\",\" 로 구분|\n수정|||||N|||\n", sheet(user, "/api/forms/words.xlsx"));
