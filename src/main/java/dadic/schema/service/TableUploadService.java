@@ -77,11 +77,11 @@ public class TableUploadService {
             }
         }
         Result result = ExcelUploadResult.summarize(fileName, checked, true);
-        historyService.record(coId, ExcelHistoryService.TARGET_TABLE, fileName, errorTempSave,
+        Long uploadNo = historyService.record(coId, ExcelHistoryService.TARGET_TABLE, fileName, errorTempSave,
                 new Counts(result.total(), result.registered(), result.changed(), result.skipped(), result.tempSaved(),
                         result.errors()),
                 null, ExcelUploadResult.entries(checked), context.userNo);
-        return result;
+        return result.withUploadNo(uploadNo);
     }
 
     private void lockSystem(String coId, Long sysNo) {

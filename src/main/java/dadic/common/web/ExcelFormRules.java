@@ -179,7 +179,12 @@ public final class ExcelFormRules {
                 .filter(entry -> entry.getValue() == Level.REFERENCE).map(Map.Entry::getKey).toList();
     }
 
+    public static final String RESULT_COLUMN = "검증결과";
+
     static Level levelOf(String sheetName, String header) {
+        if (RESULT_COLUMN.equals(header)) {
+            return Level.REFERENCE;
+        }
         return LEVELS.getOrDefault(sheetName, Map.of()).getOrDefault(header, Level.NONE);
     }
 

@@ -1,4 +1,4 @@
-import { el, hide, messageOf, show, upload, wireDialogs } from './lib/ui.js';
+import { download, el, hide, messageOf, show, upload, wireDialogs } from './lib/ui.js';
 
 const field = (id) => document.getElementById(id);
 
@@ -12,6 +12,10 @@ export const excelUploadPopup = ({ base, title, nameHead, isApprover, onChanged,
   const summary = field('uploadSummary');
   const saveButton = field('uploadSave');
   let checked = null;
+  let uploadNo = null;
+  const segment = base.split('/').slice(-2)[0];
+  const errorUrl = `${base.replace(/\/[^/]+\/upload$/, '')}/excel-errors/${segment === 'code-values' ? 'codes' : segment}.xlsx`;
+  const errorButton = field('uploadErrorFile');
 
   wireDialogs(dialog);
 
@@ -28,6 +32,8 @@ export const excelUploadPopup = ({ base, title, nameHead, isApprover, onChanged,
 
   const reset = () => {
     checked = null;
+    uploadNo = null;
+    errorButton.hidden = true;
     saveButton.disabled = true;
     hide(summary);
     hide(message);
@@ -119,8 +125,12 @@ export const excelUploadPopup = ({ base, title, nameHead, isApprover, onChanged,
     checked = null;
     show(summary, `${verb} 완료. ${countsOf(data)}`);
     showRows(data.rows);
+    uploadNo = data.uploadNo;
+    errorButton.hidden = uploadNo === null || data.skipped + data.errors + data.tempSaved === 0;
     await onChanged();
   });
+
+  errorButton.addEventListener('click', () => download(`${errorUrl}?uploadNo=${uploadNo}`));
 
   return {
     open: () => {

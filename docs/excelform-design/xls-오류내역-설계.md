@@ -44,6 +44,7 @@
 | row_no | 엑셀행번호 | numeric(6) | 올린 파일에서 찾을 수 있게 |
 | work_sp_nm | 작업구분명 | varchar(50) | 올린 값 그대로(잘못된 값도 기록) |
 | rslt_cd | 등록결과코드 | varchar(20) | `XLS_RSLT_CD` |
+| rsn_sp_cd | 사유구분코드 | varchar(20) | `XLS_RSN_CD`. 검토내용 문구로 정한 대표 사유(WORK 작업구분 오류, REQUIRED 필수값·형식, DUPLICATE 중복·이미 있음, REFERENCE 참조 없음, STANDARD 표준 위반, TABLE_OTHER 다른 행 오류로 제외, NO_CHANGE 변경 없음). 이전 행은 비어 있다 |
 | rvw_cnts | 검토내용 | varchar(4000) | 오류·건너뜀 사유 |
 | row_json | 원본행 | jsonb | 업로드 양식의 열 이름과 값 |
 | reg_dttm, reg_user_no | 등록일시, 등록자번호 | | 기존 방식 그대로 |
@@ -51,7 +52,7 @@
 - **원본행을 JSON 한 칸으로 두는 이유:** 대상마다 양식 열이 다르고 양식이 바뀌어도 테이블을 바꾸지 않기 위해서다. 검색 결과의 열은 대상별 양식의 열 정의(`ExcelFormRules`)로 그린다.
 - 대상구분과 회사는 이력(2.1)에 있고 오류 내역은 조인으로 찾는다.
 - 인덱스: `ix_ad_xls_upld_co_id_reg_dttm`(회사, 등록일시), `ix_ad_xls_err_upld_no`.
-- 공통코드 `XLS_TRGT_SP_CD`, `XLS_RSLT_CD`는 02-initial-data.sql에 넣었다.
+- 공통코드 `XLS_TRGT_SP_CD`, `XLS_RSLT_CD`, `XLS_RSN_CD`는 02-initial-data.sql에 넣었다.
 
 ## 3. 기록 규칙
 

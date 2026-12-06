@@ -54,6 +54,15 @@ public final class Xlsx {
                 + LocalDateTime.now(AppConfig.ZONE).format(STAMP) + ".xlsx", table, false);
     }
 
+    /** 업로드 양식 모양에 검증결과 열을 붙인 오류 행 파일. 범례 시트를 함께 넣는다 */
+    public static ResponseEntity<byte[]> errors(Table table) {
+        if (table.rows().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "조회 결과가 없어 다운로드할 수 없습니다.");
+        }
+        return attachment("DA-DIC-MAN-" + table.sheetName() + "_ERROR_ROWS-"
+                + LocalDateTime.now(AppConfig.ZONE).format(STAMP) + ".xlsx", table, true);
+    }
+
     public static ResponseEntity<byte[]> form(Table table) {
         return attachment("DA-DIC-MAN-" + table.sheetName() + "_UPLOAD_FORM.xlsx", table, true);
     }

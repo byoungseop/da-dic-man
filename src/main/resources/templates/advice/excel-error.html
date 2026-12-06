@@ -12,6 +12,7 @@
       <input type="date" id="searchTo" aria-label="등록일 끝">
       <label>파일명<input id="searchFile" maxlength="100"></label>
       <label>등록결과<select id="searchResult"><option value="">전체</option></select></label>
+      <label>사유구분<select id="searchReason"><option value="">전체</option></select></label>
       <button class="primary" type="submit">조회</button>
     </form>
     <div class="hint" id="scopeNotice" hidden>내가 올린 파일의 오류만 보입니다.</div>
@@ -24,7 +25,10 @@
     <button type="button" data-tab="codes">유효값 <span></span></button>
   </div>
   <div class="card">
-    <div class="row"><span id="total" class="hint"></span></div>
+    <div class="row">
+      <span id="total" class="hint"></span>
+      <button type="button" id="downloadRows">오류 행 엑셀 다운로드</button>
+    </div>
     <div class="scroll">
       <table class="wrap">
         <thead id="errorHead"></thead>

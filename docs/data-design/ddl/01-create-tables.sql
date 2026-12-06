@@ -514,6 +514,7 @@ CREATE TABLE tb_ad_xls_err (
     row_no numeric(6) NOT NULL,
     work_sp_nm varchar(50),
     rslt_cd varchar(20) NOT NULL,
+    rsn_sp_cd varchar(20),
     rvw_cnts varchar(4000) NOT NULL,
     row_json jsonb NOT NULL,
     reg_dttm timestamp(6) NOT NULL,
@@ -1106,6 +1107,7 @@ COMMENT ON COLUMN tb_ad_xls_err.upld_no IS '업로드번호';
 COMMENT ON COLUMN tb_ad_xls_err.row_no IS '엑셀행번호';
 COMMENT ON COLUMN tb_ad_xls_err.work_sp_nm IS '작업구분명';
 COMMENT ON COLUMN tb_ad_xls_err.rslt_cd IS '등록결과코드';
+COMMENT ON COLUMN tb_ad_xls_err.rsn_sp_cd IS '사유구분코드';
 COMMENT ON COLUMN tb_ad_xls_err.rvw_cnts IS '검토내용';
 COMMENT ON COLUMN tb_ad_xls_err.row_json IS '원본행';
 COMMENT ON COLUMN tb_ad_xls_err.reg_dttm IS '등록일시';

@@ -83,10 +83,10 @@ public class TermUploadService {
             }
         }
         Result result = ExcelUploadResult.summarize(fileName, checked, true);
-        historyService.record(coId, ExcelHistoryService.TARGET_TERM, fileName, false,
+        Long uploadNo = historyService.record(coId, ExcelHistoryService.TARGET_TERM, fileName, false,
                 new Counts(result.total(), result.registered(), result.changed(), result.skipped(), 0, result.errors()),
                 null, ExcelUploadResult.entries(checked), context.userNo);
-        return result;
+        return result.withUploadNo(uploadNo);
     }
 
     private Result rejected(ViewContext context, String coId, String fileName, String reason) {

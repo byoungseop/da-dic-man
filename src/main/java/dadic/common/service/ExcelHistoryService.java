@@ -64,6 +64,7 @@ public class ExcelHistoryService {
             error.rowNo = entry.rowNo();
             error.workSpNm = entry.work() == null || entry.work().isEmpty() ? null : limit(entry.work(), 50);
             error.rsltCd = entry.result();
+            error.rsnSpCd = reasonOf(entry.message());
             error.rvwCnts = limit(entry.message(), 4000);
             error.rowJson = jsonMapper.writeValueAsString(entry.values());
             error.regDttm = now;
@@ -71,6 +72,38 @@ public class ExcelHistoryService {
             mapper.insertError(error);
         }
         return upload.upldNo;
+    }
+
+    /** 검토 문구에서 사유구분을 정한다. 문구는 규칙 서비스와 표준 서비스가 만들며, 위에서부터 먼저 맞는 것을 쓴다 */
+    public static String reasonOf(String message) {
+        if (ExcelSchemaRuleService.TABLE_ERROR.equals(message)) {
+            return ExcelErrorRow.REASON_TABLE_OTHER;
+        }
+        if (message.contains("바뀐 값이 없습니다")) {
+            return ExcelErrorRow.REASON_NO_CHANGE;
+        }
+        if (message.contains("작업구분") || message.contains("함께 쓸 수 없습니다")) {
+            return ExcelErrorRow.REASON_WORK;
+        }
+        if (containsAny(message, "필수", "수식", "Y 또는 N", "입력하세요", "까지 입력", "정수여야")) {
+            return ExcelErrorRow.REASON_REQUIRED;
+        }
+        if (containsAny(message, "이미 있", "같은", "비슷한", "만 다른")) {
+            return ExcelErrorRow.REASON_DUPLICATE;
+        }
+        if (containsAny(message, "없는 ", "없거나", "찾을 수 없", "이 없습니다", "가 없습니다", "이 아닙니다")) {
+            return ExcelErrorRow.REASON_REFERENCE;
+        }
+        return ExcelErrorRow.REASON_STANDARD;
+    }
+
+    private static boolean containsAny(String message, String... keys) {
+        for (String key : keys) {
+            if (message.contains(key)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String limit(String value, int max) {

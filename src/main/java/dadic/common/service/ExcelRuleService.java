@@ -141,7 +141,7 @@ public class ExcelRuleService {
         if (!missing.isEmpty()) {
             return "필요한 열이 없습니다: " + String.join(", ", missing);
         }
-        List<String> unknown = headers.stream().filter(header -> !allowed.contains(header)).toList();
+        List<String> unknown = headers.stream().filter(header -> !allowed.contains(header) && !ExcelFormRules.RESULT_COLUMN.equals(header)).toList();
         if (!unknown.isEmpty()) {
             return "알 수 없는 열이 있습니다: " + unknown.stream().map(header -> header.isEmpty() ? "(이름 없음)" : header)
                     .collect(Collectors.joining(", "));

@@ -13,10 +13,12 @@ public interface ExcelErrorMapper {
 
     int countErrors(@Param("coId") String coId, @Param("target") String target, @Param("userNo") Long userNo,
             @Param("from") LocalDateTime from, @Param("to") LocalDateTime to, @Param("fileName") String fileName,
-            @Param("result") String result);
+            @Param("result") String result, @Param("reason") String reason,
+            @Param("uploadNo") Long uploadNo);
 
     List<ExcelErrorSearchRow> findErrors(@Param("coId") String coId, @Param("target") String target,
             @Param("userNo") Long userNo, @Param("from") LocalDateTime from, @Param("to") LocalDateTime to,
-            @Param("fileName") String fileName, @Param("result") String result, @Param("limit") int limit,
+            @Param("fileName") String fileName, @Param("result") String result, @Param("reason") String reason,
+            @Param("uploadNo") Long uploadNo, @Param("limit") int limit,
             @Param("offset") long offset);
 }
