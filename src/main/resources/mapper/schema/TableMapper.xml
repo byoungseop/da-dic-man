@@ -158,6 +158,11 @@
          where st.tbl_no = #{tblNo}
     </select>
 
+    <select id="findByName" resultType="dadic.schema.row.TableRow">
+        <include refid="tableSelect"/>
+         where st.sys_no = #{sysNo} and st.del_yn = 'N' and st.tbl_nm = #{tblNm}
+    </select>
+
     <select id="lockTable" resultType="dadic.schema.row.TableRow">
         <include refid="tableSelect"/>
          where st.tbl_no = #{tblNo}

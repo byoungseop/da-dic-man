@@ -14,14 +14,14 @@ public final class ExcelUploadResult {
     }
 
     public record Result(String rejected, String fileName, int total, int registered, int changed, int skipped,
-            int errors, int noWork, boolean saved, List<Row> rows) {
+            int errors, int noWork, int tempSaved, boolean saved, List<Row> rows) {
     }
 
     private ExcelUploadResult() {
     }
 
     public static Result rejected(String fileName, String reason) {
-        return new Result(reason, fileName, 0, 0, 0, 0, 0, 0, false, List.of());
+        return new Result(reason, fileName, 0, 0, 0, 0, 0, 0, 0, false, List.of());
     }
 
     public static Result summarize(String fileName, List<? extends Checked<?>> checked, boolean saved) {
@@ -30,6 +30,7 @@ public final class ExcelUploadResult {
         int skipped = 0;
         int errors = 0;
         int noWork = 0;
+        int tempSaved = 0;
         List<Row> rows = new ArrayList<>();
         for (Checked<?> item : checked) {
             switch (item.status()) {
@@ -37,19 +38,23 @@ public final class ExcelUploadResult {
                 case ExcelRuleService.CHANGE -> changed++;
                 case ExcelRuleService.SKIP -> skipped++;
                 case ExcelRuleService.ERROR -> errors++;
+                case ExcelRuleService.TEMP -> tempSaved++;
                 default -> noWork++;
             }
             rows.add(new Row(item.rowNo(), item.work(), item.name(), item.status(), item.message()));
         }
-        return new Result(null, fileName, checked.size(), registered, changed, skipped, errors, noWork, saved, rows);
+        return new Result(null, fileName, checked.size(), registered, changed, skipped, errors, noWork, tempSaved, saved, rows);
     }
 
-    /** 건너뜀과 오류만 오류 내역에 남긴다 */
+    /** 건너뜀, 임시저장 사유, 오류만 오류 내역에 남긴다 */
     public static List<Entry> entries(List<? extends Checked<?>> checked) {
         List<Entry> entries = new ArrayList<>();
         for (Checked<?> item : checked) {
             if (ExcelRuleService.SKIP.equals(item.status())) {
                 entries.add(new Entry(item.rowNo(), item.work(), ExcelErrorRow.RESULT_SKIPPED, item.message(),
+                        item.values()));
+            } else if (ExcelRuleService.TEMP.equals(item.status()) && !item.message().isEmpty()) {
+                entries.add(new Entry(item.rowNo(), item.work(), ExcelErrorRow.RESULT_TEMP_SAVED, item.message(),
                         item.values()));
             } else if (ExcelRuleService.ERROR.equals(item.status())) {
                 entries.add(new Entry(item.rowNo(), item.work(), ExcelErrorRow.RESULT_EXCLUDED, item.message(),

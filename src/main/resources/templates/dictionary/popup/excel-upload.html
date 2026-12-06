@@ -5,6 +5,10 @@
   <dialog id="excelUploadDialog" class="page">
     <div>
       <h2 id="uploadTitle"></h2>
+      <div class="row" id="uploadSystemRow" hidden>
+        <label>대상 시스템<select id="uploadSystem"></select></label>
+        <label><input type="checkbox" id="uploadTempSave">오류 항목 임시저장</label>
+      </div>
       <div class="row">
         <label>파일<input type="file" id="uploadFile" accept=".xlsx"></label>
         <button id="uploadCheck">점검</button>
