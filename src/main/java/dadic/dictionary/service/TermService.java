@@ -283,6 +283,68 @@ public class TermService {
         return saveRequest(context, coId, true, term, change.wordNos(), form);
     }
 
+    // 호출한 쪽이 잡는 예외로 바깥 트랜잭션이 롤백 전용이 되지 않게 트랜잭션을 달지 않는다. 잠금 없이 읽기만 한다
+    public void validateCreate(String coId, TermForm form) {
+        List<WordRow> words = activeWords(coId, requireWords(form.wordNos()));
+        optional(form.definition(), 4000, "정의는 4000자 이하로 입력하세요.");
+        String name = termName(words);
+        checkedEnglishName(words);
+        if (termMapper.findByName(coId, name) != null) {
+            throw conflict(DUPLICATE);
+        }
+        if (requestMapper.countWaitingName(RequestRow.KIND_TERM, coId, name) > 0) {
+            throw conflict(WAITING);
+        }
+        requireActiveDomain(coId, form.domainNo());
+    }
+
+    // 바뀐 내용이 없으면 false. 단어 집합은 바꿀 수 없다
+    public boolean validateUpdate(String coId, Long trmNo, TermForm form) {
+        TermRow before = findTerm(coId, trmNo);
+        List<Long> oldWordNos = termMapper.findWords(trmNo).stream().map(w -> w.wordNo).toList();
+        if (!requireWords(form.wordNos()).equals(oldWordNos)) {
+            throw badRequest("단어 집합은 수정에서 바꿀 수 없습니다.");
+        }
+        String definition = optional(form.definition(), 4000, "정의는 4000자 이하로 입력하세요.");
+        boolean domainChanged = !form.domainNo().equals(before.domainNo);
+        boolean definitionChanged = !Objects.equals(definition, before.definCnts);
+        if (!domainChanged && !definitionChanged) {
+            return false;
+        }
+        if (domainChanged) {
+            requireActiveDomain(coId, form.domainNo());
+            if (termMapper.countColumnReferences(trmNo) > 0) {
+                throw badRequest("사용 중인 용어는 정의만 변경할 수 있습니다.");
+            }
+        }
+        if (requestMapper.countWaitingChange(RequestRow.KIND_TERM, trmNo) > 0) {
+            throw conflict(PENDING_CHANGE);
+        }
+        return true;
+    }
+
+    private List<WordRow> activeWords(String coId, List<Long> wordNos) {
+        List<WordRow> words = new ArrayList<>();
+        for (Long wordNo : wordNos) {
+            WordRow word = wordMapper.findById(wordNo);
+            if (word == null || !word.coId.equals(coId) || !WordRow.STAT_ACTIVE.equals(word.stdStatCd)) {
+                throw badRequest("사용할 수 없는 단어가 있습니다.");
+            }
+            words.add(word);
+        }
+        if (!"Y".equals(words.get(words.size() - 1).clswdYn)) {
+            throw badRequest("마지막 단어는 분류어여야 합니다.");
+        }
+        return words;
+    }
+
+    private void requireActiveDomain(String coId, Long domainNo) {
+        StdDomainRow domain = domainNo == null ? null : domainMapper.findById(domainNo);
+        if (domain == null || !domain.coId.equals(coId) || !"ACTIVE".equals(domain.stdStatCd)) {
+            throw badRequest("사용할 수 없는 도메인입니다.");
+        }
+    }
+
     private Long saveRequest(ViewContext context, String coId, boolean change, TermRow term, List<Long> wordNos,
             TermForm form) {
         StdDomainRow newDomain = null;
