@@ -209,6 +209,31 @@ public class DomainService {
         return saveRequest(context, coId, true, form.requestReason(), domain, List.of());
     }
 
+    // 호출한 쪽이 잡는 예외로 바깥 트랜잭션이 롤백 전용이 되지 않게 트랜잭션을 달지 않는다
+    public void validateCreate(String coId, DomainForm form) {
+        StdDomainRow domain = validated(coId, newName(form), form);
+        codeValues(domain, form.codeValues());
+        checkNewName(coId, domain.domainNm);
+    }
+
+    // 바뀐 내용이 없으면 false
+    public boolean validateUpdate(String coId, Long domainNo, DomainForm form) {
+        StdDomainRow before = domainMapper.findById(domainNo);
+        if (before == null || !before.coId.equals(coId) || "DISCARDED".equals(before.stdStatCd)) {
+            throw notFound(MISSING);
+        }
+        StdDomainRow domain = changedDomain(coId, before, new DomainForm(form.domainNm(), form.groupCd(),
+                form.classCd(), form.dataTypeCd(), form.length(), form.scale(), form.storeFormat(), form.exprFormat(),
+                form.unit(), form.allowedValue(), form.definition(), form.mgmtTypeCd(), null, before.version(), null));
+        if (differences(before, domain).isEmpty()) {
+            return false;
+        }
+        if (requestMapper.countWaitingChange(RequestRow.KIND_DOMAIN, domainNo) > 0) {
+            throw conflict(PENDING_CHANGE);
+        }
+        return true;
+    }
+
     private Long saveRequest(ViewContext context, String coId, boolean change, String reason, StdDomainRow domain,
             List<CodeValueRow> values) {
         RequestRow request = requestHeader(context, coId, RequestRow.KIND_DOMAIN, change, reason,

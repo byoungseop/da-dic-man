@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<th:block th:fragment="wordUploadDialog">
-  <dialog id="wordUploadDialog" class="page">
+<th:block th:fragment="excelUploadDialog">
+  <dialog id="excelUploadDialog" class="page">
     <div>
-      <h2>단어 엑셀 업로드</h2>
+      <h2 id="uploadTitle"></h2>
       <div class="row">
         <label>파일<input type="file" id="uploadFile" accept=".xlsx"></label>
         <button id="uploadCheck">점검</button>
@@ -12,7 +12,7 @@
       <div id="uploadSummary" class="msg" hidden></div>
       <div class="vscroll-popup" id="uploadGrid" hidden>
         <table>
-          <thead><tr><th>행</th><th>작업구분</th><th>한글명</th><th>결과</th><th>사유</th></tr></thead>
+          <thead><tr><th>행</th><th>작업구분</th><th id="uploadNameHead"></th><th>결과</th><th>사유</th></tr></thead>
           <tbody id="uploadRows"></tbody>
         </table>
       </div>
