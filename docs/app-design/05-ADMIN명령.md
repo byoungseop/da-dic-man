@@ -3,7 +3,7 @@
 - 작성일: 2026-12-01
 - 상태: 확정(2026-12-01)
 - 대상: 최초 ADMIN 생성과 비밀번호 초기화(R-M-16, LR-23)
-- 기준: [01-requirements.md](../01-requirements.md), [논리모델](../data-design/02-논리모델_v1.3.md), [02-공통구조.md](02-공통구조.md)
+- 기준: [01-requirements.md](../01-requirements.md), [논리모델](../data-design/02-논리모델_v2.0.md), [02-공통구조.md](02-공통구조.md)
 
 ## 1. 실행
 

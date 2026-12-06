@@ -1,0 +1,14 @@
+# DA-DIC 변경 이력 (2026-12-06)
+
+시안(`docs/mockups`)과 실개발(`src`)을 변경할 때마다 작업 일자별 파일(`CHANGELOG-{년월일}.md`)의 표 아래에 행을 추가한다. 최신 항목이 맨 아래다. 이 날부터 실개발 수정도 함께 남긴다(시안 수정은 이 날 없음).
+
+| 일시 | 작업대상 | 요청내용 | 작업내용 | 파일 |
+|---|---|---|---|---|
+| 2026-12-06 00:28 | [단어, 도메인, 용어, 테이블] 엑셀 작업 메뉴와 양식 다운로드 | 목록 화면에 엑셀 관련 기능을 메뉴 버튼 하나로 묶고 업로드 양식을 내려받게 한다. | "엑셀 작업" 메뉴 버튼(다운로드·양식 다운로드·업로드)을 만들고, 작업구분 열을 갖춘 양식 다운로드(`/api/forms/*.xlsx`)와 업로드 검증 규칙 문서를 더했다. | `common/web/Xlsx.java`, `static/js/lib/menu-button.js`, `static/js/{words,domains,terms,tables}.js`, `templates/{dictionary/word,dictionary/term,schema/table}.html`, `static/css/app.css` |
+| 2026-12-06 13:30 | [단어, 도메인, 용어, 테이블] 양식 샘플·색·범례 | 양식에 입력 예시 행, 필수 정도별 제목 색, 범례 시트를 넣는다. | 양식에 예시 행과 안내 문구를 넣고 제목 칸을 필수 정도에 따라 색으로 구분했으며 범례 시트를 더했다. 다운로드 파일 제목도 같은 색 규칙을 쓴다. 엑셀 오류 내역 설계와 DDL(05)을 작성했다. | `common/web/{ExcelFormRules,Xlsx}.java`, `static/js/lib/ui.js`, `static/js/{words,domains,terms,tables}.js` |
+| 2026-12-06 16:05 | [단어, 엑셀 오류 통합검색] 단어 엑셀 업로드 | 단어부터 하나씩 엑셀 업로드를 만든다. 점검 후 저장하고 오류를 다시 찾아볼 수 있게 한다. | 업로드 점검(저장 안 함)과 저장(정상 행만, 이력·오류 내역 기록), 업로드 팝업을 만들었다. 권고 대메뉴 아래에 "엑셀 오류 통합검색" 메뉴를 더했다(DDL 06). 범례에 규칙 구역을 넣었다. | `common/service/Excel*Service.java`, `common/web/XlsxReader.java`, `common/row/Excel*Row.java`, `static/js/{word-upload-popup,excel-error,words}.js`, `templates/dictionary/word.html`, `application.yml` |
+| 2026-12-06 16:17 | [도메인] 엑셀 업로드 | 도메인 업로드를 만든다. | 단어에서 만든 팝업과 결과 형식을 메뉴 공통으로 바꿔 도메인에 연결했다. | `static/js/{domains,words}.js`, `templates/dictionary/word.html` |
+| 2026-12-06 16:25 | [용어] 엑셀 업로드 | 용어 업로드를 만든다. | 단어 구성이 같으면 같은 용어로 보고, 다르면 사유에 기존 구성을 알린다. 용어 검증 메서드(`validateCreate/validateUpdate`)를 서비스에 두었다. | `dictionary/service/TermService.java`, `common/service/ExcelRuleService.java`, `static/js/terms.js`, `templates/dictionary/term.html` |
+| 2026-12-06 16:32 | [테이블] 스키마 엑셀 업로드 | 테이블(컬럼 포함) 업로드를 만든다. | 테이블 단위로 정상은 등록하고 오류는 제외, 선택하면 일부 오류를 임시저장한다. 업로드 팝업에 대상 시스템 선택과 임시저장 체크를 더했다. | `schema/service/TableUploadService.java`, `common/service/ExcelSchemaRuleService.java`, `schema/mapper/TableMapper.*`, `static/js/{excel-upload-popup,tables}.js`, `templates/schema/table.html` |
+| 2026-12-06 17:46 | [유효값] 유효값 화면과 엑셀 | 사전 > 유효값 화면(SC-27)과 엑셀을 만든다. 상위 도메인은 다른 도메인만, 권한은 유지. | 코드 유효값에 약어·영문 코드명, 정렬순서, 정의, 상위 코드 컬럼과 FK·점검 제약(DDL 07)을 더하고, 마스터·디테일 화면, 다운로드·양식·업로드, 오류 통합검색 탭을 만들었다. 다운로드는 조회 결과가 없으면 화면에서 경고하고 받지 않는다. | `dictionary/**/CodeValue*`, `static/js/code-values.js`, `templates/dictionary/code-value.html`, `common/web/{ExcelFormRules,Xlsx}.java`, `static/js/{words,domains,terms,tables,excel-error,excel-upload-popup}.js` |
+| 2026-12-06 18:10 | [단어, 도메인, 용어, 테이블, 유효값] 다운로드 0건 서버 거부 | 다운로드 0건 경고를 서버에도 적용한다. | `Xlsx.download`가 행이 없으면 400과 "조회 결과가 없어 다운로드할 수 없습니다."를 돌려준다. 양식 다운로드는 영향 없음. 통합 테스트에 확인을 더했다. | `common/web/Xlsx.java`, `src/test/java/dadic/FlowIT.java` |
