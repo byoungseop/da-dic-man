@@ -132,6 +132,24 @@ class FlowIT {
         return text.toString();
     }
 
+    private String colors(MockHttpSession session, String path) throws Exception {
+        byte[] bytes = mvc.perform(get(path).session(session)).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsByteArray();
+        StringBuilder text = new StringBuilder();
+        try (var book = new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(bytes))) {
+            for (var cell : book.getSheetAt(0).getRow(0)) {
+                var style = (org.apache.poi.xssf.usermodel.XSSFCellStyle) cell.getCellStyle();
+                text.append(cell.getStringCellValue()).append(':')
+                        .append(style.getFillPattern() == org.apache.poi.ss.usermodel.FillPatternType.NO_FILL ? "-"
+                                : ((org.apache.poi.xssf.usermodel.XSSFColor) style.getFillForegroundColorColor())
+                                        .getARGBHex().substring(2))
+                        .append('|');
+            }
+            text.append(book.getNumberOfSheets()).append(book.getNumberOfSheets() > 1 ? book.getSheetName(1) : "");
+        }
+        return text.toString();
+    }
+
     private int failCount(String id) {
         return jdbc.queryForObject("select login_fail_num from tb_us_user where lower(user_id) = ?", Integer.class, id);
     }
@@ -557,14 +575,26 @@ class FlowIT {
         mvc.perform(get("/api/companies/ACME/words.xlsx").session(user)).andExpect(status().isForbidden());
         mvc.perform(get(url + ".xlsx")).andExpect(status().isUnauthorized());
 
-        assertEquals("작업구분|한글명|영문 약어|영문 정식명|정의|분류어 여부|도메인 분류|금칙어|",
-                sheet(user, "/api/forms/words.xlsx").strip());
-        assertTrue(sheet(user, "/api/forms/domains.xlsx").startsWith("작업구분|도메인명|그룹|분류|정의|데이터 타입|관리유형|"));
-        assertEquals("작업구분|용어 한글 단어 집합|정의|도메인|", sheet(user, "/api/forms/terms.xlsx").strip());
-        assertTrue(sheet(user, "/api/forms/tables.xlsx").startsWith("작업구분|테이블명|영문 테이블명|"));
-        assertEquals("attachment; filename=\"DA-DIC-MAN-SCHEMA.xlsx\"",
+        assertEquals("작업구분|한글명|영문 약어|영문 정식명|정의|분류어 여부|도메인 분류|금칙어|\n"
+                + "신규|||||Y|DOMAIN_CLASF_CD|\",\" 로 구분|\n수정|||||N|||\n", sheet(user, "/api/forms/words.xlsx"));
+        String domainForm = sheet(user, "/api/forms/domains.xlsx");
+        assertTrue(domainForm.startsWith("작업구분|도메인명|그룹|분류|정의|데이터 타입|관리유형|"), domainForm);
+        assertTrue(domainForm.contains("\n신규||번호|DOMAIN_CLASF_CD||CHAR(1)|공통|"), domainForm);
+        assertTrue(domainForm.contains("\n수정||금액|||VARCHAR(50)|개별|"), domainForm);
+        assertEquals("작업구분|용어 한글 단어 집합|정의|도메인|\n신규|단어 별 띄어쓰기 필수|||\n수정||||\n", sheet(user, "/api/forms/terms.xlsx"));
+        String tableForm = sheet(user, "/api/forms/tables.xlsx");
+        assertTrue(tableForm.startsWith("작업구분|테이블명|영문 테이블명|"), tableForm);
+        assertTrue(tableForm.contains("\n신규테이블|||||||CHAR(1)|Y|Y|||\n"), tableForm);
+        assertTrue(tableForm.contains("\n컬럼수정|||||||TEXT|true|true|||\n"), tableForm);
+        assertEquals("attachment; filename=\"DA-DIC-MAN-SCHEMA_UPLOAD_FORM.xlsx\"",
                 mvc.perform(get("/api/forms/tables.xlsx").session(user)).andReturn().getResponse()
                         .getHeader("Content-Disposition"));
+        assertEquals("작업구분:FFCC80|한글명:FFCC80|영문 약어:C8E6C9|영문 정식명:-|정의:-|분류어 여부:-|도메인 분류:FFF59D|금칙어:-|2범례",
+                colors(user, "/api/forms/words.xlsx"));
+        assertEquals("작업구분:FFCC80|테이블명:FFCC80|영문 테이블명:C8E6C9|테이블 정의:-|컬럼 논리명:FFCC80|컬럼 물리명:A5D6A7|도메인:-"
+                + "|데이터타입:-|PK:-|NN:-|기본값:-|설명:-|2범례", colors(user, "/api/forms/tables.xlsx"));
+        assertEquals("한글명:FFCC80|영문 약어:C8E6C9|영문 정식명:-|정의:-|분류어 여부:-|도메인 분류:FFF59D|이음동의어:E0E0E0|금칙어:-|1",
+                colors(user, url + ".xlsx"));
         mvc.perform(get("/api/forms/codes.xlsx").session(user)).andExpect(status().isNotFound());
         mvc.perform(get("/api/forms/words.xlsx")).andExpect(status().isUnauthorized());
     }

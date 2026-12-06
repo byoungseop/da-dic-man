@@ -1,6 +1,6 @@
 import { menuButton } from './lib/menu-button.js';
 import { createPager } from './lib/pager.js';
-import { api, download, el, messageOf, wireDialogs } from './lib/ui.js';
+import { api, download, downloadForm, el, messageOf, wireDialogs } from './lib/ui.js';
 import { openUsage, usageButton } from './lib/usage.js';
 import { termPopup } from './term-popup.js';
 
@@ -58,7 +58,7 @@ menuButton(field('excelMenu'), {
   label: '엑셀 작업',
   items: [
     { name: '엑셀 다운로드', onSelect: () => download(`${base}.xlsx?${new URLSearchParams(condition)}`) },
-    { name: '양식 다운로드', onSelect: () => download('/api/forms/terms.xlsx') },
+    { name: '양식 다운로드', onSelect: () => downloadForm('terms') },
     { name: '엑셀 업로드', onSelect: () => window.alert('구현 예정') },
   ],
 });

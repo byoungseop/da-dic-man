@@ -5,21 +5,30 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.FillPatternType;
 import org.apache.poi.ss.usermodel.Font;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.streaming.SXSSFWorkbook;
+import org.apache.poi.xssf.usermodel.XSSFCellStyle;
+import org.apache.poi.xssf.usermodel.XSSFColor;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
 import dadic.common.AppConfig;
+import dadic.common.web.ExcelFormRules.Level;
 
 public final class Xlsx {
 
@@ -36,22 +45,22 @@ public final class Xlsx {
 
     public static ResponseEntity<byte[]> download(Table table) {
         return attachment("DA-DIC-MAN-" + table.sheetName() + "-"
-                + LocalDateTime.now(AppConfig.ZONE).format(STAMP) + ".xlsx", table);
+                + LocalDateTime.now(AppConfig.ZONE).format(STAMP) + ".xlsx", table, false);
     }
 
     public static ResponseEntity<byte[]> form(Table table) {
-        return attachment("DA-DIC-MAN-" + table.sheetName() + ".xlsx", table);
+        return attachment("DA-DIC-MAN-" + table.sheetName() + "_UPLOAD_FORM.xlsx", table, true);
     }
 
-    private static ResponseEntity<byte[]> attachment(String fileName, Table table) {
+    private static ResponseEntity<byte[]> attachment(String fileName, Table table, boolean withLegend) {
         return ResponseEntity.ok()
                 .contentType(TYPE)
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment().filename(fileName).build().toString())
-                .body(bytes(table));
+                .body(bytes(table, withLegend));
     }
 
-    private static byte[] bytes(Table table) {
+    private static byte[] bytes(Table table, boolean withLegend) {
         // 100행만 메모리에 두고 나머지는 임시 파일에 쓴다
         try (SXSSFWorkbook book = new SXSSFWorkbook(100); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Sheet sheet = book.createSheet(table.sheetName());
@@ -59,10 +68,17 @@ public final class Xlsx {
             text.setDataFormat(book.createDataFormat().getFormat("@"));
             Font bold = book.createFont();
             bold.setBold(true);
-            CellStyle head = book.createCellStyle();
-            head.cloneStyleFrom(text);
-            head.setFont(bold);
-            write(sheet.createRow(0), table.headers(), head);
+            Map<Level, CellStyle> heads = new EnumMap<>(Level.class);
+            for (Level level : Level.values()) {
+                heads.put(level, head(book, text, bold, level));
+            }
+            Row headRow = sheet.createRow(0);
+            for (int column = 0; column < table.headers().size(); column++) {
+                String header = table.headers().get(column);
+                Cell cell = headRow.createCell(column);
+                cell.setCellStyle(heads.get(ExcelFormRules.levelOf(table.sheetName(), header)));
+                cell.setCellValue(header);
+            }
             int index = 1;
             for (List<String> values : table.rows()) {
                 write(sheet.createRow(index++), values, text);
@@ -73,11 +89,50 @@ public final class Xlsx {
             }
             sheet.createFreezePane(0, 1);
             sheet.setAutoFilter(new CellRangeAddress(0, index - 1, 0, table.headers().size() - 1));
+            if (withLegend) {
+                legend(book, table, heads, text);
+            }
             book.write(out);
             return out.toByteArray();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    private static CellStyle head(SXSSFWorkbook book, CellStyle text, Font bold, Level level) {
+        CellStyle style = book.createCellStyle();
+        style.cloneStyleFrom(text);
+        style.setFont(bold);
+        if (level.rgb != null) {
+            ((XSSFCellStyle) style).setFillForegroundColor(new XSSFColor(HexFormat.of().parseHex(level.rgb), null));
+            style.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+        }
+        return style;
+    }
+
+    private static void legend(SXSSFWorkbook book, Table table, Map<Level, CellStyle> heads, CellStyle text) {
+        Sheet sheet = book.createSheet("범례");
+        Set<Level> used = EnumSet.noneOf(Level.class);
+        for (String header : table.headers()) {
+            used.add(ExcelFormRules.levelOf(table.sheetName(), header));
+        }
+        int index = 0;
+        write(sheet.createRow(index++), List.of("색", "뜻"), heads.get(Level.NONE));
+        for (Level level : Level.values()) {
+            if (used.contains(level)) {
+                Row row = sheet.createRow(index++);
+                write(row, List.of(level.label, level.meaning), text);
+                row.getCell(0).setCellStyle(heads.get(level));
+            }
+        }
+        index++;
+        boolean first = true;
+        for (String note : ExcelFormRules.notes(table.sheetName())) {
+            write(sheet.createRow(index++), List.of(first ? "안내" : "", note), text);
+            first = false;
+        }
+        sheet.setColumnWidth(0, 14 * 256);
+        sheet.setColumnWidth(1, 100 * 256);
     }
 
     // 문자 셀로만 넣어 "="로 시작하는 값이 수식으로 실행되지 않게 한다
