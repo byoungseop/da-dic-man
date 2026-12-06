@@ -18,6 +18,7 @@ import org.apache.poi.ss.usermodel.FillPatternType;
 import org.apache.poi.ss.usermodel.Font;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.VerticalAlignment;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 import org.apache.poi.xssf.usermodel.XSSFCellStyle;
@@ -125,13 +126,18 @@ public final class Xlsx {
                 row.getCell(0).setCellStyle(heads.get(level));
             }
         }
-        index++;
-        boolean first = true;
-        for (String note : ExcelFormRules.notes(table.sheetName())) {
-            write(sheet.createRow(index++), List.of(first ? "안내" : "", note), text);
-            first = false;
+        CellStyle wrapped = book.createCellStyle();
+        wrapped.cloneStyleFrom(text);
+        wrapped.setWrapText(true);
+        wrapped.setVerticalAlignment(VerticalAlignment.TOP);
+        for (ExcelFormRules.Section section : ExcelFormRules.sections(table.sheetName())) {
+            index++;
+            write(sheet.createRow(index++), List.of(section.title(), ""), heads.get(Level.NONE));
+            for (List<String> line : section.rows()) {
+                write(sheet.createRow(index++), line, wrapped);
+            }
         }
-        sheet.setColumnWidth(0, 14 * 256);
+        sheet.setColumnWidth(0, 24 * 256);
         sheet.setColumnWidth(1, 100 * 256);
     }
 

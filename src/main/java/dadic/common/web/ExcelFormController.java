@@ -32,19 +32,15 @@ public class ExcelFormController {
     @GetMapping("/api/forms/{target}.xlsx")
     public ResponseEntity<byte[]> download(@PathVariable String target) {
         Xlsx.Table table = switch (target) {
-            case "words" -> form("WORDS",
-                    List.of("한글명", "영문 약어", "영문 정식명", "정의", "분류어 여부", "도메인 분류", "금칙어"),
+            case "words" -> form("WORDS", ExcelFormRules.columns("WORDS"),
                     Map.of("작업구분", STANDARD_WORKS, "분류어 여부", List.of("Y", "N"), "도메인 분류", CLASS_CODE_GROUP,
                             "금칙어", List.of("\",\" 로 구분")));
-            case "domains" -> form("DOMAINS",
-                    List.of("도메인명", "그룹", "분류", "정의", "데이터 타입", "관리유형", "저장 형식", "표현 형식", "단위", "허용값"),
+            case "domains" -> form("DOMAINS", ExcelFormRules.columns("DOMAINS"),
                     Map.of("작업구분", STANDARD_WORKS, "그룹", codeNames("DOMAIN_GRP_CD"), "분류", CLASS_CODE_GROUP,
                             "데이터 타입", dataTypes(), "관리유형", codeNames("CD_MGNT_TYPE_CD")));
-            case "terms" -> form("TERMS", List.of("용어 한글 단어 집합", "정의", "도메인"),
+            case "terms" -> form("TERMS", ExcelFormRules.columns("TERMS"),
                     Map.of("작업구분", STANDARD_WORKS, "용어 한글 단어 집합", List.of("단어 별 띄어쓰기 필수")));
-            case "tables" -> form("SCHEMA",
-                    List.of("테이블명", "영문 테이블명", "테이블 정의", "컬럼 논리명", "컬럼 물리명", "도메인", "데이터타입", "PK", "NN",
-                            "기본값", "설명"),
+            case "tables" -> form("SCHEMA", ExcelFormRules.columns("SCHEMA"),
                     Map.of("작업구분", TABLE_WORKS, "데이터타입", dataTypes(), "PK", FLAGS, "NN", FLAGS));
             default -> throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         };

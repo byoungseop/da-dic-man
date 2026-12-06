@@ -150,6 +150,20 @@ class FlowIT {
         return text.toString();
     }
 
+    private String legendTitles(MockHttpSession session, String path) throws Exception {
+        byte[] bytes = mvc.perform(get(path).session(session)).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsByteArray();
+        StringBuilder text = new StringBuilder();
+        try (var book = new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(bytes))) {
+            for (var row : book.getSheet("범례")) {
+                if (row.getCell(1).getStringCellValue().isEmpty()) {
+                    text.append(row.getCell(0).getStringCellValue()).append('|');
+                }
+            }
+        }
+        return text.toString();
+    }
+
     private int failCount(String id) {
         return jdbc.queryForObject("select login_fail_num from tb_us_user where lower(user_id) = ?", Integer.class, id);
     }
@@ -595,6 +609,9 @@ class FlowIT {
                 + "|데이터타입:-|PK:-|NN:-|기본값:-|설명:-|2범례", colors(user, "/api/forms/tables.xlsx"));
         assertEquals("한글명:FFCC80|영문 약어:C8E6C9|영문 정식명:-|정의:-|분류어 여부:-|도메인 분류:FFF59D|이음동의어:E0E0E0|금칙어:-|1",
                 colors(user, url + ".xlsx"));
+        String legend = legendTitles(user, "/api/forms/words.xlsx");
+        assertTrue(legend.contains("공통 규칙: 작업구분|공통 규칙: 입력 형식|단어: 필드 규칙|단어: 일반 규칙|"), legend);
+        assertTrue(legendTitles(user, "/api/forms/tables.xlsx").contains("|테이블: 필드 규칙|테이블: 일반 규칙|"));
         mvc.perform(get("/api/forms/codes.xlsx").session(user)).andExpect(status().isNotFound());
         mvc.perform(get("/api/forms/words.xlsx")).andExpect(status().isUnauthorized());
     }
@@ -1234,6 +1251,112 @@ class FlowIT {
 
         jdbc.update("delete from tb_sc_temp_column where temp_column_no = 9002");
         jdbc.update("delete from tb_sc_temp_tbl where temp_tbl_no = 9002");
+    }
+
+    @Test
+    @Order(11)
+    void wordUploadFlow() throws Exception {
+        Assumptions.assumeTrue(adminCommandService.roleCount() == 3, "seed data is required");
+        MockHttpSession admin = loginAs(ADMIN_ID);
+        MockHttpSession user = loginAs("reader@company.com");
+        String url = "/api/companies/ITM/words/upload";
+        String[] head = { "작업구분", "한글명", "영문 약어", "영문 정식명", "정의", "분류어 여부", "도메인 분류", "금칙어" };
+        byte[] file = xlsx(head, new String[][] {
+                { "신규", "업로드A", "UPA", "", "", "", "", "" },
+                { "신규", "업로드B", "UPB", "", "", "", "", "업로드A" },
+                { "신규", "고객", "CUST", "", "", "", "", "" },
+                { "수정", "없는단어", "", "", "", "", "", "" },
+                { "", "작업없음", "", "", "", "", "", "" },
+                { "신규", "업로드A", "UPA", "", "", "", "", "" },
+                { "수정", "금액", "", "", "새 정의", "", "", "" },
+                { "수정", "대금", "ZZZ", "", "", "", "", "" },
+                { "삭제", "삭제행", "", "", "", "", "", "" },
+                { "신규", "업로드C", "UPC", "", "", "n", "", "" } });
+
+        String preview = upload(admin, url + "/check", "words.xlsx", file, null);
+        assertTrue(preview.contains("\"total\":10") && preview.contains("\"registered\":2") && preview.contains("\"changed\":1")
+                && preview.contains("\"skipped\":1") && preview.contains("\"errors\":5") && preview.contains("\"noWork\":1"), preview);
+        assertTrue(preview.contains("금칙어 '업로드A'은(는) 앞 행에서 등록하는 단어입니다."), preview);
+        assertTrue(preview.contains("영문 약어는 업로드로 바꿀 수 없습니다."), preview);
+        assertEquals(0, jdbc.queryForObject("select count(*) from tb_ad_xls_upld", Integer.class));
+        assertEquals(0, jdbc.queryForObject("select count(*) from tb_st_word where word_kornm = '업로드A'", Integer.class));
+
+        String saved = upload(admin, url, "words.xlsx", file, null);
+        assertTrue(saved.contains("\"saved\":true") && saved.contains("\"registered\":2"), saved);
+        assertEquals(2, jdbc.queryForObject("select count(*) from tb_st_word where word_kornm in ('업로드A','업로드C')", Integer.class));
+        assertEquals("새 정의", jdbc.queryForObject("select defin_cnts from tb_st_word where word_kornm = '금액'", String.class));
+        assertEquals("2,1,1,5", jdbc.queryForObject(
+                "select reg_cnt || ',' || chg_cnt || ',' || skip_cnt || ',' || excl_cnt from tb_ad_xls_upld", String.class));
+        assertEquals(6, jdbc.queryForObject("select count(*) from tb_ad_xls_err", Integer.class));
+        assertEquals(5, jdbc.queryForObject("select count(*) from tb_ad_xls_err where rslt_cd = 'EXCLUDED'", Integer.class));
+        assertEquals("업로드A", jdbc.queryForObject(
+                "select row_json ->> '한글명' from tb_ad_xls_err where row_no = 7", String.class));
+        String again = upload(admin, url, "words.xlsx", file, null);
+        assertTrue(again.contains("\"registered\":0") && again.contains("\"skipped\":4"), again);
+
+        assertTrue(upload(admin, url + "/check", "words.txt", file, null).contains("엑셀(.xlsx) 파일만"));
+        byte[] noColumn = xlsx(new String[] { "작업구분", "한글명" }, new String[][] { { "신규", "x" } });
+        assertTrue(upload(admin, url + "/check", "words.xlsx", noColumn, null).contains("필요한 열이 없습니다"));
+        assertTrue(upload(admin, url + "/check", "words.xlsx", xlsx(head, new String[][] {}), null).contains("한 행도 없습니다"));
+        assertEquals(5, jdbc.queryForObject("select count(*) from tb_ad_xls_upld", Integer.class));
+        assertEquals(1, jdbc.queryForObject("select count(*) from tb_ad_xls_upld where file_rej_cnts like '%xlsx%'", Integer.class));
+
+        byte[] requestFile = xlsx(head, new String[][] { { "신규", "업로드D", "UPD", "", "", "", "", "" } });
+        int requests = jdbc.queryForObject("select count(*) from tb_rq_rqt", Integer.class);
+        assertEquals(400, mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(url)
+                .file(new org.springframework.mock.web.MockMultipartFile("file", "words.xlsx", null, requestFile))
+                .with(csrf()).session(user)).andReturn().getResponse().getStatus());
+        assertTrue(upload(user, url, "words.xlsx", requestFile, "신규 업로드").contains("\"registered\":1"));
+        assertEquals(requests + 1, jdbc.queryForObject("select count(*) from tb_rq_rqt", Integer.class));
+        assertEquals(0, jdbc.queryForObject("select count(*) from tb_st_word where word_kornm = '업로드D'", Integer.class));
+        String errors = "/api/companies/ITM/excel-errors";
+        String adminErrors = body(admin, errors + "/words");
+        assertTrue(adminErrors.contains("\"total\":15") && adminErrors.contains("업로드A") && adminErrors.contains("\"columns\":[\"한글명\""),
+                adminErrors);
+        assertTrue(body(admin, errors + "/words?result=SKIPPED").contains("\"total\":5"));
+        assertTrue(body(admin, errors + "/words?fileName=nomatch").contains("\"total\":0"));
+        assertTrue(body(admin, errors + "/words?from=2999-01-01").contains("\"total\":0"));
+        assertTrue(body(admin, errors + "/words?to=2999-01-01").contains("\"total\":15"));
+        assertTrue(body(admin, errors + "/domains").contains("\"total\":0"));
+        assertTrue(body(user, errors + "/words").contains("\"total\":0"));
+        assertEquals(400, mvc.perform(get(errors + "/words?result=X").session(admin)).andReturn().getResponse().getStatus());
+        assertEquals(404, mvc.perform(get(errors + "/codes").session(admin)).andReturn().getResponse().getStatus());
+        assertEquals(403, mvc.perform(get("/api/companies/ACME/excel-errors/words").session(user)).andReturn().getResponse().getStatus());
+        mvc.perform(get("/excel-errors").session(user)).andExpect(status().isOk());
+        assertEquals(403, mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .multipart("/api/companies/ACME/words/upload/check")
+                .file(new org.springframework.mock.web.MockMultipartFile("file", "words.xlsx", null, requestFile))
+                .with(csrf()).session(user)).andReturn().getResponse().getStatus());
+    }
+
+    private String upload(MockHttpSession session, String path, String name, byte[] content, String reason)
+            throws Exception {
+        var builder = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(path)
+                .file(new org.springframework.mock.web.MockMultipartFile("file", name, null, content))
+                .with(csrf()).session(session);
+        if (reason != null) {
+            builder.param("reason", reason);
+        }
+        return mvc.perform(builder).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    }
+
+    private byte[] xlsx(String[] headers, String[][] rows) throws Exception {
+        try (var book = new org.apache.poi.xssf.usermodel.XSSFWorkbook();
+                var out = new java.io.ByteArrayOutputStream()) {
+            var sheet = book.createSheet("WORDS");
+            var head = sheet.createRow(0);
+            for (int column = 0; column < headers.length; column++) {
+                head.createCell(column).setCellValue(headers[column]);
+            }
+            for (int index = 0; index < rows.length; index++) {
+                var row = sheet.createRow(index + 1);
+                for (int column = 0; column < rows[index].length; column++) {
+                    row.createCell(column).setCellValue(rows[index][column]);
+                }
+            }
+            book.write(out);
+            return out.toByteArray();
+        }
     }
 
     private long no(String column, String table, String nameColumn, String name) {

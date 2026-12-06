@@ -10,6 +10,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.server.ResponseStatusException;
 
 import org.springframework.web.bind.annotation.RestController;
@@ -23,6 +24,11 @@ public class ApiExceptionHandler {
     public ResponseEntity<Map<String, String>> status(ResponseStatusException e) {
         String message = e.getReason() == null ? "요청을 처리할 수 없습니다." : e.getReason();
         return ResponseEntity.status(e.getStatusCode()).body(Map.of("message", message));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, String>> tooLarge(MaxUploadSizeExceededException e) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", "파일 크기는 10MB 이하여야 합니다."));
     }
 
     @ExceptionHandler({ HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class,

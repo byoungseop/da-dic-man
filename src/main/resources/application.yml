@@ -5,6 +5,10 @@ spring:
     import: optional:file:./config/application-local.yml
   datasource:
     url: jdbc:postgresql://localhost:5432/dadic
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
 
 server:
   port: 8080

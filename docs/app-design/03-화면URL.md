@@ -50,13 +50,14 @@
 | SC-40 | 테이블 목록 | `/tables` | schema/table | TABLE_MGNT | U |
 | SC-47 | 임시저장 관리 | `/drafts` | schema/draft | DRAFT_MGNT | A |
 | SC-50 | 권고 목록 | `/advices` | advice/advice | ADVICE_MGNT | U |
+| SC-52 | 엑셀 오류 통합검색 | `/excel-errors` | advice/excel-error | EXCEL_ERROR | U |
 | SC-60 | 내 신청 | `/my-requests` | request/my-request | MY_REQUEST | U |
 | SC-61 | 내 승인 | `/approvals` | request/approval | MY_APPROVAL | A |
 | SC-70 | 사용자 관리 | `/users` | user/user | USER_MGNT | A |
 | SC-72 | 회사 관리 | `/companies` | user/company | COMPANY_MGNT | A |
 
 - 팝업(SC-04, 22, 24, 26, 29, 30, 41~46, 48, 51, 62, 71, 75)은 URL을 두지 않고 부르는 화면의 템플릿 조각으로 둔다. 여러 화면이 쓰는 팝업은 한 조각을 함께 쓴다.
-- 메뉴 경로는 초기 데이터에 넣은 값과 같아 DB를 바꾸지 않는다.
+- 메뉴 경로는 초기 데이터에 넣은 값과 같다. SC-52는 나중에 더해 기존 DB에는 `06-alter-20261206.sql`을 실행한다.
 - 화면 스크립트는 `static/js/{템플릿 이름}.js`다.
 
 ## 3. 요청
@@ -148,6 +149,7 @@
 | GET | `/api/companies/{회사ID}/advices` | 작업 회사 목록 | U | LR-34 |
 | GET | `/api/advices` | 전체 회사 목록(포털 "더보기") | U | 유효 소속, LR-34 |
 | GET | `/api/companies/{회사ID}/advices/{번호}` | 상세(SC-51) | U | LR-34 |
+| GET | `/api/companies/{회사ID}/excel-errors/{대상}` | 엑셀 오류 검색(SC-52). 대상 words·domains·terms·tables. 조건 from, to, fileName, result | U | 본인 업로드만, APPROVER 이상은 작업 회사 전체 |
 | POST | `/api/companies/{회사ID}/advices` | 작성(여러 건 일괄) | A | 대상이 그 회사의 것(RC-11~14) |
 | PATCH | `/api/companies/{회사ID}/advices/{번호}` | 처리 시작, 완료 | U | 상태만. LR-34 |
 
