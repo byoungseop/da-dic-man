@@ -23,13 +23,17 @@ import dadic.common.mapper.CodeMapper;
 import dadic.common.web.ExcelFormRules;
 import dadic.common.web.XlsxReader;
 import dadic.common.row.CodeRow;
+import dadic.dictionary.mapper.CodeValueMapper;
 import dadic.dictionary.mapper.DomainMapper;
 import dadic.dictionary.mapper.TermMapper;
 import dadic.dictionary.mapper.WordMapper;
+import dadic.dictionary.row.CodeValueRow;
 import dadic.dictionary.row.ForbiddenRow;
 import dadic.dictionary.row.StdDomainRow;
 import dadic.dictionary.row.TermRow;
 import dadic.dictionary.row.WordRow;
+import dadic.dictionary.service.CodeValueService;
+import dadic.dictionary.service.CodeValueService.ValueForm;
 import dadic.dictionary.service.DomainService;
 import dadic.dictionary.service.DomainService.DomainForm;
 import dadic.dictionary.service.TermService;
@@ -75,9 +79,14 @@ public class ExcelRuleService {
     private final DomainService domainService;
     private final TermMapper termMapper;
     private final TermService termService;
+    private final CodeValueMapper codeValueMapper;
+    private final CodeValueService codeValueService;
 
     public ExcelRuleService(WordMapper wordMapper, CodeMapper codeMapper, WordService wordService,
-            DomainMapper domainMapper, DomainService domainService, TermMapper termMapper, TermService termService) {
+            DomainMapper domainMapper, DomainService domainService, TermMapper termMapper, TermService termService,
+            CodeValueMapper codeValueMapper, CodeValueService codeValueService) {
+        this.codeValueMapper = codeValueMapper;
+        this.codeValueService = codeValueService;
         this.termMapper = termMapper;
         this.termService = termService;
         this.wordMapper = wordMapper;
@@ -377,6 +386,102 @@ public class ExcelRuleService {
             return result(line, SKIP, "바뀐 값이 없습니다.", name, null, null);
         }
         return result(line, isNew ? NEW : CHANGE, "", name, form, isNew ? null : before.trmNo);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Checked<ValueForm>> checkCodes(String coId, List<XlsxReader.Line> lines) {
+        Map<String, StdDomainRow> domains = new HashMap<>();
+        for (StdDomainRow row : domainMapper.findExport(coId, null, null, null)) {
+            if (StdDomainRow.GROUP_CODE.equals(row.domainGrpCd) && "ACTIVE".equals(row.stdStatCd)) {
+                domains.put(row.domainNm, row);
+            }
+        }
+        Map<String, Integer> keyRows = new HashMap<>();
+        Map<String, String> pending = new HashMap<>();
+        List<Checked<ValueForm>> results = new ArrayList<>();
+        for (XlsxReader.Line line : lines) {
+            results.add(checkCode(coId, line, domains, keyRows, pending));
+        }
+        return results;
+    }
+
+    private Checked<ValueForm> checkCode(String coId, XlsxReader.Line line, Map<String, StdDomainRow> domains,
+            Map<String, Integer> keyRows, Map<String, String> pending) {
+        Map<String, String> values = line.values();
+        String work = values.get(WORK);
+        String domainName = NamePolicy.normalize(values.get("코드 도메인명"));
+        String cdVal = values.get("코드값");
+        String name = domainName + " / " + cdVal;
+        if (work.isEmpty()) {
+            return result(line, NONE, "작업구분이 없어 처리하지 않습니다.", name, null, null);
+        }
+        if (line.formula()) {
+            return result(line, ERROR, "수식이 들어 있는 셀은 사용할 수 없습니다.", name, null, null);
+        }
+        boolean isNew = WORK_NEW.equals(work);
+        if (!isNew && !WORK_CHANGE.equals(work)) {
+            return result(line, ERROR, "작업구분은 신규 또는 수정이어야 합니다.", name, null, null);
+        }
+        if (domainName.isEmpty() || cdVal.isEmpty()) {
+            return result(line, ERROR, "코드 도메인명과 코드값은 필수입니다.", name, null, null);
+        }
+        StdDomainRow domain = domains.get(domainName);
+        if (domain == null) {
+            return result(line, ERROR, "등록돼 있고 사용 가능한 코드 그룹 도메인이 아닙니다: " + domainName, name, null, null);
+        }
+        String key = domain.domainNo + "/" + cdVal;
+        Integer firstRow = keyRows.putIfAbsent(key, line.rowNo());
+        if (firstRow != null) {
+            return result(line, ERROR, firstRow + "행에 같은 코드값이 있습니다.", name, null, null);
+        }
+        CodeValueRow before = codeValueMapper.findValue(domain.domainNo, cdVal);
+        if (isNew && before != null) {
+            return result(line, SKIP, "이미 있는 코드값입니다.", name, null, null);
+        }
+        if (!isNew && before == null) {
+            return result(line, ERROR, "수정할 코드값이 없습니다.", name, null, null);
+        }
+        Integer sort = isNew ? null : before.sortSeqno;
+        if (!values.get("정렬 순서").isEmpty()) {
+            try {
+                sort = Integer.valueOf(values.get("정렬 순서"));
+            } catch (NumberFormatException e) {
+                return result(line, ERROR, "정렬 순서는 0 이상 99999 이하의 정수여야 합니다.", name, null, null);
+            }
+        }
+        Long higherNo = isNew ? null : before.higherDomainNo;
+        String higherVal = isNew ? null : before.higherCdVal;
+        String higherName = NamePolicy.normalize(values.get("상위 도메인명"));
+        if (!higherName.isEmpty()) {
+            StdDomainRow higher = domains.get(higherName);
+            if (higher == null) {
+                return result(line, ERROR, "상위 도메인을 찾을 수 없습니다: " + higherName, name, null, null);
+            }
+            higherNo = higher.domainNo;
+            higherVal = values.get("상위 코드값");
+        } else if (!values.get("상위 코드값").isEmpty()) {
+            return result(line, ERROR, "상위 코드값만 있고 상위 도메인명이 없습니다.", name, null, null);
+        }
+        ValueForm form = new ValueForm(cdVal, pick(values.get("코드명"), isNew, isNew ? null : before.cdNm),
+                pick(values.get("약어 코드명"), isNew, isNew ? null : before.abbrCdNm),
+                pick(values.get("영문 코드명"), isNew, isNew ? null : before.engCdNm), sort,
+                pick(values.get("사용여부").toUpperCase(Locale.ROOT), isNew, isNew ? null : before.useYn),
+                pick(values.get("정의"), isNew, isNew ? null : before.definCnts), higherNo, higherVal);
+        boolean changed = true;
+        try {
+            if (isNew) {
+                codeValueService.validateCreate(coId, domain.domainNo, form, pending);
+            } else {
+                changed = codeValueService.validateUpdate(coId, domain.domainNo, form, pending);
+            }
+        } catch (ResponseStatusException e) {
+            return result(line, ERROR, e.getReason(), name, null, null);
+        }
+        if (!changed) {
+            return result(line, SKIP, "바뀐 값이 없습니다.", name, null, null);
+        }
+        pending.put(key, form.higherDomainNo() == null ? null : form.higherDomainNo() + "/" + form.higherCdVal());
+        return result(line, isNew ? NEW : CHANGE, "", name, form, domain.domainNo);
     }
 
     private static String joinWords(List<WordRow> words) {

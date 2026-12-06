@@ -21,6 +21,7 @@ public class ExcelHistoryService {
     public static final String TARGET_DOMAIN = "DOMAIN";
     public static final String TARGET_TERM = "TERM";
     public static final String TARGET_TABLE = "TABLE";
+    public static final String TARGET_CODE = "CODE";
 
     public record Counts(int total, int registered, int changed, int skipped, int tempSaved, int excluded) {
     }

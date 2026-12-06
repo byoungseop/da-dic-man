@@ -33,6 +33,7 @@ const load = async () => {
     return;
   }
   field('total').textContent = `총 ${data.total}건`;
+  field('total').dataset.count = String(data.total);
   tableRows.replaceChildren(
     ...data.items.map((item) =>
       el('tr', {},
@@ -80,7 +81,7 @@ const uploadPopup = excelUploadPopup({ base: `${company}/tables/upload`, title: 
 menuButton(field('excelMenu'), {
   label: '엑셀 작업',
   items: [
-    { name: '엑셀 다운로드', onSelect: () => download(`${company}/tables.xlsx?${new URLSearchParams(condition)}`) },
+    { name: '엑셀 다운로드', onSelect: () => (field('total').dataset.count === '0' ? window.alert('조회 결과가 없어 다운로드할 수 없습니다.') : download(`${company}/tables.xlsx?${new URLSearchParams(condition)}`)) },
     { name: '양식 다운로드', onSelect: () => downloadForm('tables') },
     { name: '엑셀 업로드', onSelect: () => uploadPopup.open() },
   ],

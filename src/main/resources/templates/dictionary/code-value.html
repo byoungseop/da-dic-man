@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/shell :: shell('유효값', ~{::main})}">
+<head><title>유효값</title></head>
+<body>
+<main id="codeValuePage" th:data-co="${ctx.workCoId}" th:data-approver="${ctx.role == 'APPROVER' || ctx.role == 'ADMIN'}">
+  <h1>유효값<small>SC-27</small></h1>
+  <div class="card">
+    <form id="searchForm" class="row">
+      <input id="keyword" class="grow" maxlength="100" placeholder="도메인명, 코드값, 코드명, 약어·영문 코드명">
+      <button class="primary" type="submit">조회</button>
+    </form>
+  </div>
+  <div class="split" id="split">
+    <section class="card paged" id="domainPane">
+      <div class="row"><span id="total" class="hint"></span><span id="excelMenu" class="right"></span></div>
+      <div class="list">
+        <table>
+          <thead><tr><th>도메인명</th><th class="extra">관리유형</th><th class="extra">데이터 타입</th><th class="extra">유효값 등록</th></tr></thead>
+          <tbody id="domainRows"></tbody>
+        </table>
+      </div>
+      <div id="domainPager"></div>
+    </section>
+    <section class="card paged" id="valuePane" hidden>
+      <div class="row">
+        <h2 id="valueTitle"></h2><span id="valueInfo" class="hint"></span>
+        <button type="button" class="right" id="addValue">행 추가</button>
+        <button type="button" class="primary" id="saveValues">저장</button>
+        <button type="button" id="closeValues">닫기</button>
+      </div>
+      <div id="valueMessage" class="msg" hidden></div>
+      <div class="list">
+        <table class="columns" id="valueTable">
+          <thead><tr><th>코드값</th><th>코드명</th><th>약어 코드명</th><th>영문 코드명</th><th>정렬순서</th><th>사용여부</th><th>정의</th><th>상위 도메인명</th><th>상위 코드명</th></tr></thead>
+          <tbody id="valueRows"></tbody>
+        </table>
+      </div>
+      <div id="valuePager"></div>
+    </section>
+  </div>
+
+  <th:block th:replace="~{dictionary/popup/excel-upload :: excelUploadDialog}"></th:block>
+
+  <script type="module" th:src="@{/js/code-values.js}"></script>
+</main>
+</body>
+</html>

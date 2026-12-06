@@ -612,7 +612,7 @@ class FlowIT {
         String legend = legendTitles(user, "/api/forms/words.xlsx");
         assertTrue(legend.contains("공통 규칙: 작업구분|공통 규칙: 입력 형식|단어: 필드 규칙|단어: 일반 규칙|"), legend);
         assertTrue(legendTitles(user, "/api/forms/tables.xlsx").contains("|테이블: 필드 규칙|테이블: 일반 규칙|"));
-        mvc.perform(get("/api/forms/codes.xlsx").session(user)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/forms/unknown.xlsx").session(user)).andExpect(status().isNotFound());
         mvc.perform(get("/api/forms/words.xlsx")).andExpect(status().isUnauthorized());
     }
 
@@ -1320,7 +1320,7 @@ class FlowIT {
         assertTrue(body(admin, errors + "/domains").contains("\"total\":0"));
         assertTrue(body(user, errors + "/words").contains("\"total\":0"));
         assertEquals(400, mvc.perform(get(errors + "/words?result=X").session(admin)).andReturn().getResponse().getStatus());
-        assertEquals(404, mvc.perform(get(errors + "/codes").session(admin)).andReturn().getResponse().getStatus());
+        assertEquals(404, mvc.perform(get(errors + "/unknown").session(admin)).andReturn().getResponse().getStatus());
         assertEquals(403, mvc.perform(get("/api/companies/ACME/excel-errors/words").session(user)).andReturn().getResponse().getStatus());
         mvc.perform(get("/excel-errors").session(user)).andExpect(status().isOk());
         assertEquals(403, mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
@@ -1512,6 +1512,80 @@ class FlowIT {
         assertEquals(400, mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(url + "?sysNo=1")
                 .file(new org.springframework.mock.web.MockMultipartFile("file", "schema.xlsx", null, file))
                 .with(csrf()).session(admin)).andReturn().getResponse().getStatus());
+    }
+
+    @Test
+    @Order(15)
+    void codeValueFlow() throws Exception {
+        Assumptions.assumeTrue(adminCommandService.roleCount() == 3, "seed data is required");
+        MockHttpSession admin = loginAs(ADMIN_ID);
+        MockHttpSession user = loginAs("reader@company.com");
+        String[] domainHead = { "작업구분", "도메인명", "그룹", "분류", "정의", "데이터 타입", "관리유형", "저장 형식", "표현 형식", "단위", "허용값" };
+        String made = upload(admin, "/api/companies/ITM/domains/upload", "domains.xlsx", xlsx(domainHead, new String[][] {
+                { "신규", "유효값시험코드", "코드", "코드", "", "VARCHAR(2)", "", "", "", "", "" },
+                { "신규", "유효값상위코드", "코드", "코드", "", "VARCHAR(2)", "", "", "", "", "" } }), null);
+        assertTrue(made.contains("\"registered\":2"), made);
+        long a = no("domain_no", "tb_st_domain", "domain_nm", "유효값시험코드");
+        long b = no("domain_no", "tb_st_domain", "domain_nm", "유효값상위코드");
+        String api = "/api/companies/ITM/code-domains";
+
+        String listed = body(admin, api + "?keyword=유효값시험");
+        assertTrue(listed.contains("유효값시험코드") && listed.contains("\"registered\":false"), listed);
+
+        assertEquals(201, sendJson(post(api + "/" + a + "/values"), admin,
+                "{\"cdVal\":\"01\",\"cdNm\":\"하나\",\"useYn\":\"Y\",\"sortSeqno\":1}").getResponse().getStatus());
+        assertEquals(201, sendJson(post(api + "/" + a + "/values"), admin,
+                "{\"cdVal\":\"04\",\"cdNm\":\"넷\",\"abbrNm\":\"4\",\"useYn\":\"Y\"}").getResponse().getStatus());
+        assertEquals(409, sendJson(post(api + "/" + a + "/values"), admin, "{\"cdVal\":\"01\",\"cdNm\":\"중복\"}")
+                .getResponse().getStatus());
+        assertEquals(400, sendJson(post(api + "/" + a + "/values"), admin,
+                "{\"cdVal\":\"09\",\"cdNm\":\"자기상위\",\"higherDomainNo\":" + a + ",\"higherCdVal\":\"01\"}")
+                .getResponse().getStatus());
+        assertEquals(201, sendJson(post(api + "/" + b + "/values"), admin, "{\"cdVal\":\"x\",\"cdNm\":\"상위\"}")
+                .getResponse().getStatus());
+
+        assertEquals(200, sendJson(put(api + "/" + a + "/values/01"), admin,
+                "{\"cdNm\":\"하나 변경\",\"useYn\":\"N\",\"sortSeqno\":1,\"higherDomainNo\":" + b + ",\"higherCdVal\":\"x\"}")
+                .getResponse().getStatus());
+        assertEquals(400, sendJson(put(api + "/" + a + "/values/01"), admin,
+                "{\"cdNm\":\"하나 변경\",\"useYn\":\"N\",\"sortSeqno\":1,\"higherDomainNo\":" + b + ",\"higherCdVal\":\"x\"}")
+                .getResponse().getStatus());
+        assertEquals(400, sendJson(put(api + "/" + b + "/values/x"), admin,
+                "{\"cdNm\":\"상위\",\"higherDomainNo\":" + a + ",\"higherCdVal\":\"01\"}").getResponse().getStatus());
+        assertEquals(3, jdbc.queryForObject("select count(*) from tb_st_std_chg_hist where std_sbj_sp_cd = 'CODE_VALUE'"
+                + " and sbj_no = ? and cd_val = '01'", Integer.class, a));
+        String values = body(admin, api + "/" + a + "/values?keyword=하나");
+        assertTrue(values.contains("하나 변경") && values.contains("유효값상위코드") && values.contains("\"total\":1"), values);
+
+        String[] head = { "작업구분", "코드 도메인명", "코드값", "코드명", "약어 코드명", "영문 코드명", "정렬 순서", "사용여부", "정의", "상위 도메인명",
+                "상위 코드값" };
+        String url = "/api/companies/ITM/code-values/upload";
+        byte[] file = xlsx(head, new String[][] {
+                { "신규", "유효값시험코드", "02", "둘", "", "Two", "2", "", "", "", "" },
+                { "신규", "유효값시험코드", "01", "하나", "", "", "", "", "", "", "" },
+                { "수정", "유효값시험코드", "04", "넷 변경", "", "", "", "", "", "", "" },
+                { "신규", "없는도메인", "05", "다섯", "", "", "", "", "", "", "" },
+                { "신규", "유효값시험코드", "03", "셋", "", "", "", "", "", "유효값상위코드", "x" },
+                { "신규", "유효값시험코드", "06", "여섯", "", "", "abc", "", "", "", "" },
+                { "", "유효값시험코드", "07", "", "", "", "", "", "", "", "" } });
+        String preview = upload(admin, url + "/check", "codes.xlsx", file, null);
+        assertTrue(preview.contains("\"total\":7") && preview.contains("\"registered\":2") && preview.contains("\"changed\":1")
+                && preview.contains("\"skipped\":1") && preview.contains("\"errors\":2") && preview.contains("\"noWork\":1"), preview);
+        assertEquals(0, jdbc.queryForObject("select count(*) from tb_st_cd_valid_val where domain_no = ? and cd_val = '02'", Integer.class, a));
+        String saved = upload(admin, url, "codes.xlsx", file, null);
+        assertTrue(saved.contains("\"saved\":true") && saved.contains("\"registered\":2"), saved);
+        assertEquals(b, jdbc.queryForObject("select higher_domain_no from tb_st_cd_valid_val where domain_no = ? and cd_val = '03'", Long.class, a));
+        assertEquals("넷 변경", jdbc.queryForObject("select cd_nm from tb_st_cd_valid_val where domain_no = ? and cd_val = '04'", String.class, a));
+        assertEquals(1, jdbc.queryForObject("select count(*) from tb_ad_xls_upld where trgt_sp_cd = 'CODE'", Integer.class));
+        assertTrue(body(admin, "/api/companies/ITM/excel-errors/codes").contains("\"columns\":["));
+
+        byte[] second = xlsx(head, new String[][] {
+                { "신규", "유효값시험코드", "08", "여덟", "", "", "", "", "", "", "" } });
+        assertTrue(upload(user, url, "codes.xlsx", second, null).contains("\"registered\":1"));
+        assertEquals(200, mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/companies/ITM/code-values.xlsx")
+                .session(admin)).andReturn().getResponse().getStatus());
+        assertEquals(200, mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/forms/codes.xlsx")
+                .session(admin)).andReturn().getResponse().getStatus());
     }
 
     private String upload(MockHttpSession session, String path, String name, byte[] content, String reason)

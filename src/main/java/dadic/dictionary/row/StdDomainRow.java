@@ -27,6 +27,8 @@ public class StdDomainRow {
     public LocalDateTime regDttm;
     public LocalDateTime modDttm;
     public Integer usageCount;
+    public String cdMgntTypeNm;
+    public Integer valueCount;
 
     public String version() {
         return (modDttm != null ? modDttm : regDttm).toString();

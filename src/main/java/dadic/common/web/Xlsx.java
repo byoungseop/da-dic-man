@@ -130,11 +130,19 @@ public final class Xlsx {
         wrapped.cloneStyleFrom(text);
         wrapped.setWrapText(true);
         wrapped.setVerticalAlignment(VerticalAlignment.TOP);
+        CellStyle warning = book.createCellStyle();
+        warning.cloneStyleFrom(wrapped);
+        Font red = book.createFont();
+        red.setBold(true);
+        red.setColor(Font.COLOR_RED);
+        warning.setFont(red);
         for (ExcelFormRules.Section section : ExcelFormRules.sections(table.sheetName())) {
             index++;
             write(sheet.createRow(index++), List.of(section.title(), ""), heads.get(Level.NONE));
             for (List<String> line : section.rows()) {
-                write(sheet.createRow(index++), line, wrapped);
+                boolean alert = line.get(1).startsWith("!");
+                write(sheet.createRow(index++), alert ? List.of(line.get(0), line.get(1).substring(1)) : line,
+                        alert ? warning : wrapped);
             }
         }
         sheet.setColumnWidth(0, 24 * 256);

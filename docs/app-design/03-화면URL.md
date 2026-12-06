@@ -47,6 +47,7 @@
 | SC-21 | 단어 목록 | `/words` | dictionary/word | WORD | U |
 | SC-23 | 도메인 목록 | `/domains` | dictionary/domain | DOMAIN | U |
 | SC-25 | 용어 목록 | `/terms` | dictionary/term | TERM | U |
+| SC-27 | 유효값 | `/code-values` | dictionary/code-value | CODE_VALUE | U |
 | SC-40 | 테이블 목록 | `/tables` | schema/table | TABLE_MGNT | U |
 | SC-47 | 임시저장 관리 | `/drafts` | schema/draft | DRAFT_MGNT | A |
 | SC-50 | 권고 목록 | `/advices` | advice/advice | ADVICE_MGNT | U |
@@ -57,7 +58,7 @@
 | SC-72 | 회사 관리 | `/companies` | user/company | COMPANY_MGNT | A |
 
 - 팝업(SC-04, 22, 24, 26, 29, 30, 41~46, 48, 51, 62, 71, 75)은 URL을 두지 않고 부르는 화면의 템플릿 조각으로 둔다. 여러 화면이 쓰는 팝업은 한 조각을 함께 쓴다.
-- 메뉴 경로는 초기 데이터에 넣은 값과 같다. SC-52는 나중에 더해 기존 DB에는 `06-alter-20261206.sql`을 실행한다.
+- 메뉴 경로는 초기 데이터에 넣은 값과 같다. SC-52는 나중에 더해 기존 DB에는 `06-alter-20261206.sql`을, SC-27(유효값)은 `07-alter-20261206.sql`을 실행한다.
 - 화면 스크립트는 `static/js/{템플릿 이름}.js`다.
 
 ## 3. 요청
@@ -104,6 +105,11 @@
 | GET | `/api/companies/{회사ID}/words/synonyms?abbr=` | 영문약어가 같은 단어(SC-22 이음동의어) | U | 폐기 제외, 우선순위 순 |
 | POST | `/api/companies/{회사ID}/domains/{번호}/code-values` | 코드 유효값 추가 | U | 소속이면 누구나(R-S-10) |
 | PATCH | `/api/companies/{회사ID}/domains/{번호}/code-values/{코드값}` | 코드명, 사용여부 변경 | U | 두 항목만 |
+| GET | `/api/companies/{회사ID}/code-domains`, `/code-domains/options`, `/code-domains/{번호}/values`, `/code-domains/{번호}/values/all` | 유효값 화면(SC-27): 코드 도메인 목록(keyword로 도메인명·코드값·코드명·약어·영문 통합 조회), 상위 도메인 선택 목록, 유효값 목록(쪽 나눔), 상위 코드 선택용 전체 목록 | U | 소속이면 누구나 |
+| POST | `/api/companies/{회사ID}/code-domains/{번호}/values` | 유효값 추가(코드값 포함) | U | 작업 회사 소속, 바로 반영(R-S-10) |
+| PUT | `/api/companies/{회사ID}/code-domains/{번호}/values/{코드값}` | 유효값 변경(코드값 제외 전 항목) | U | 코드명·사용여부·상위 변경은 표준변경이력에 남김 |
+| GET | `/api/companies/{회사ID}/code-values.xlsx` | 유효값 엑셀 다운로드 | U | keyword |
+| POST | `/api/companies/{회사ID}/code-values/upload`, `/upload/check` | 유효값 엑셀 업로드 | U | 신청사유 없음, 바로 저장 |
 | GET | `/api/companies/{회사ID}/domains?usable=true&keyword=` | 도메인 검색(SC-48) | U | 사용 상태 |
 | GET | `/api/companies/{회사ID}/terms?usable=true&keyword=` | 용어 검색(SC-43) | U | 사용 불가 제외 |
 | POST | `/api/companies/{회사ID}/terms/compositions` | 단어분리로 용어명·영문명 구성 | U | 저장하지 않음 |

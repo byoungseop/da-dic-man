@@ -74,6 +74,10 @@ public class ExcelErrorService {
                 targetCd = ExcelHistoryService.TARGET_TABLE;
                 sheet = "SCHEMA";
             }
+            case "codes" -> {
+                targetCd = ExcelHistoryService.TARGET_CODE;
+                sheet = "CODES";
+            }
             default -> throw new ResponseStatusException(HttpStatus.NOT_FOUND, "없는 대상입니다.");
         }
         String resultCd = result == null || result.isBlank() ? null : result;

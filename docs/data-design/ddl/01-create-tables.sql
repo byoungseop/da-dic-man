@@ -212,6 +212,12 @@ CREATE TABLE tb_st_cd_valid_val (
     domain_no numeric(12) NOT NULL,
     cd_val varchar(20) NOT NULL,
     cd_nm varchar(100) NOT NULL,
+    abbr_cd_nm varchar(50),
+    eng_cd_nm varchar(100),
+    sort_seqno numeric(5),
+    defin_cnts varchar(4000),
+    higher_domain_no numeric(12),
+    higher_cd_val varchar(20),
     use_yn varchar(1) NOT NULL CHECK (use_yn IN ('Y','N')),
     reg_dttm timestamp(6) NOT NULL,
     reg_user_no numeric(12) NOT NULL,
@@ -569,6 +575,8 @@ ALTER TABLE tb_st_domain ADD CONSTRAINT fk_st_domain_co_id FOREIGN KEY (co_id) R
 ALTER TABLE tb_st_domain ADD CONSTRAINT fk_st_domain_reg_user_no FOREIGN KEY (reg_user_no) REFERENCES tb_us_user (user_no);
 ALTER TABLE tb_st_domain ADD CONSTRAINT fk_st_domain_mod_user_no FOREIGN KEY (mod_user_no) REFERENCES tb_us_user (user_no);
 ALTER TABLE tb_st_cd_valid_val ADD CONSTRAINT fk_st_cd_valid_val_domain_no FOREIGN KEY (domain_no) REFERENCES tb_st_domain (domain_no);
+ALTER TABLE tb_st_cd_valid_val ADD CONSTRAINT fk_st_cd_valid_val_higher FOREIGN KEY (higher_domain_no, higher_cd_val) REFERENCES tb_st_cd_valid_val (domain_no, cd_val);
+ALTER TABLE tb_st_cd_valid_val ADD CONSTRAINT ck_st_cd_valid_val_higher CHECK ((higher_domain_no IS NULL) = (higher_cd_val IS NULL) AND (higher_domain_no IS NULL OR higher_domain_no <> domain_no));
 ALTER TABLE tb_st_cd_valid_val ADD CONSTRAINT fk_st_cd_valid_val_reg_user_no FOREIGN KEY (reg_user_no) REFERENCES tb_us_user (user_no);
 ALTER TABLE tb_st_cd_valid_val ADD CONSTRAINT fk_st_cd_valid_val_mod_user_no FOREIGN KEY (mod_user_no) REFERENCES tb_us_user (user_no);
 ALTER TABLE tb_st_trm ADD CONSTRAINT fk_st_trm_co_id FOREIGN KEY (co_id) REFERENCES tb_us_co (co_id);
@@ -836,6 +844,12 @@ COMMENT ON TABLE tb_st_domain IS '도메인';
 COMMENT ON COLUMN tb_st_cd_valid_val.domain_no IS '도메인번호';
 COMMENT ON COLUMN tb_st_cd_valid_val.cd_val IS '코드값';
 COMMENT ON COLUMN tb_st_cd_valid_val.cd_nm IS '코드명';
+COMMENT ON COLUMN tb_st_cd_valid_val.abbr_cd_nm IS '약어코드명';
+COMMENT ON COLUMN tb_st_cd_valid_val.eng_cd_nm IS '영문코드명';
+COMMENT ON COLUMN tb_st_cd_valid_val.sort_seqno IS '정렬순서';
+COMMENT ON COLUMN tb_st_cd_valid_val.defin_cnts IS '정의내용';
+COMMENT ON COLUMN tb_st_cd_valid_val.higher_domain_no IS '상위도메인번호';
+COMMENT ON COLUMN tb_st_cd_valid_val.higher_cd_val IS '상위코드값';
 COMMENT ON COLUMN tb_st_cd_valid_val.use_yn IS '사용여부';
 COMMENT ON COLUMN tb_st_cd_valid_val.reg_dttm IS '등록일시';
 COMMENT ON COLUMN tb_st_cd_valid_val.reg_user_no IS '등록사용자번호';

@@ -32,6 +32,7 @@ const load = async () => {
     return;
   }
   field('total').textContent = `총 ${data.total}건`;
+  field('total').dataset.count = String(data.total);
   wordRows.replaceChildren(
     ...data.items.map((item) =>
       el('tr', {}, el('td', {}, el('a', { href: '#', text: item.wordNm, onclick: (event) => {
@@ -64,7 +65,7 @@ field('newWord').addEventListener('click', () => popup.open(null));
 menuButton(field('excelMenu'), {
   label: '엑셀 작업',
   items: [
-    { name: '엑셀 다운로드', onSelect: () => download(`${base}.xlsx?${new URLSearchParams(condition)}`) },
+    { name: '엑셀 다운로드', onSelect: () => (field('total').dataset.count === '0' ? window.alert('조회 결과가 없어 다운로드할 수 없습니다.') : download(`${base}.xlsx?${new URLSearchParams(condition)}`)) },
     { name: '양식 다운로드', onSelect: () => downloadForm('words') },
     { name: '엑셀 업로드', onSelect: () => uploadPopup.open() },
   ],

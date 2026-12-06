@@ -196,6 +196,7 @@ INSERT INTO tb_cm_menu (higher_menu_no, menu_nm, menu_path, pgm_cnstn_nm, sort_s
 INSERT INTO tb_cm_menu (higher_menu_no, menu_nm, menu_path, pgm_cnstn_nm, sort_seqno) VALUES ((SELECT menu_no FROM tb_cm_menu WHERE pgm_cnstn_nm = 'DICT'), '단어', '/words', 'WORD', 2) ON CONFLICT DO NOTHING;
 INSERT INTO tb_cm_menu (higher_menu_no, menu_nm, menu_path, pgm_cnstn_nm, sort_seqno) VALUES ((SELECT menu_no FROM tb_cm_menu WHERE pgm_cnstn_nm = 'DICT'), '도메인', '/domains', 'DOMAIN', 3) ON CONFLICT DO NOTHING;
 INSERT INTO tb_cm_menu (higher_menu_no, menu_nm, menu_path, pgm_cnstn_nm, sort_seqno) VALUES ((SELECT menu_no FROM tb_cm_menu WHERE pgm_cnstn_nm = 'DICT'), '용어', '/terms', 'TERM', 4) ON CONFLICT DO NOTHING;
+INSERT INTO tb_cm_menu (higher_menu_no, menu_nm, menu_path, pgm_cnstn_nm, sort_seqno) VALUES ((SELECT menu_no FROM tb_cm_menu WHERE pgm_cnstn_nm = 'DICT'), '유효값', '/code-values', 'CODE_VALUE', 5) ON CONFLICT DO NOTHING;
 INSERT INTO tb_cm_menu (higher_menu_no, menu_nm, menu_path, pgm_cnstn_nm, sort_seqno) VALUES (NULL, '테이블', NULL, 'TABLE', 3) ON CONFLICT DO NOTHING;
 INSERT INTO tb_cm_menu (higher_menu_no, menu_nm, menu_path, pgm_cnstn_nm, sort_seqno) VALUES ((SELECT menu_no FROM tb_cm_menu WHERE pgm_cnstn_nm = 'TABLE'), '테이블 관리', '/tables', 'TABLE_MGNT', 1) ON CONFLICT DO NOTHING;
 INSERT INTO tb_cm_menu (higher_menu_no, menu_nm, menu_path, pgm_cnstn_nm, sort_seqno) VALUES ((SELECT menu_no FROM tb_cm_menu WHERE pgm_cnstn_nm = 'TABLE'), '임시저장 관리', '/drafts', 'DRAFT_MGNT', 2) ON CONFLICT DO NOTHING;
@@ -235,6 +236,9 @@ SELECT m.menu_no, v.role_cd FROM (VALUES
     ('TERM', 'USER'),
     ('TERM', 'APPROVER'),
     ('TERM', 'ADMIN'),
+    ('CODE_VALUE', 'USER'),
+    ('CODE_VALUE', 'APPROVER'),
+    ('CODE_VALUE', 'ADMIN'),
     ('TABLE', 'USER'),
     ('TABLE', 'APPROVER'),
     ('TABLE', 'ADMIN'),
@@ -334,6 +338,7 @@ INSERT INTO tb_cm_comm_cd (cd_grp_id, cd_val, cd_nm, higher_cd_grp_id, higher_cd
     ('XLS_TRGT_SP_CD', 'DOMAIN', '도메인', NULL, NULL, 2, 'Y'),
     ('XLS_TRGT_SP_CD', 'TERM', '용어', NULL, NULL, 3, 'Y'),
     ('XLS_TRGT_SP_CD', 'TABLE', '테이블', NULL, NULL, 4, 'Y'),
+    ('XLS_TRGT_SP_CD', 'CODE', '유효값', NULL, NULL, 5, 'Y'),
     ('XLS_RSLT_CD', 'TEMP_SAVED', '임시저장', NULL, NULL, 1, 'Y'),
     ('XLS_RSLT_CD', 'EXCLUDED', '제외', NULL, NULL, 2, 'Y'),
     ('XLS_RSLT_CD', 'SKIPPED', '건너뜀', NULL, NULL, 3, 'Y')

@@ -75,7 +75,7 @@ public class DomainService {
     private static final Set<String> FREE_ITEMS = Set.of("저장형식", "표현형식", "단위", "허용값", "정의");
     public static final Set<String> LENGTH_TYPES = Set.of("CHAR", "VARCHAR", "NUMERIC");
     // 코드값은 변경 주소의 경로에 들어가므로 요청 방화벽이 막는 문자를 받지 않는다
-    private static final Pattern CODE_VALUE = Pattern.compile("^(?!\\.{1,2}$)[^/\\\\;%\\p{Cntrl}]{1,20}$");
+    public static final Pattern CODE_VALUE = Pattern.compile("^(?!\\.{1,2}$)[^/\\\\;%\\p{Cntrl}]{1,20}$");
     private static final String DUPLICATE = "이미 있는 도메인입니다.";
     private static final String MISSING = "없는 도메인입니다.";
     private static final String WAITING = "대기 중인 신청에 같은 도메인이 있습니다.";
