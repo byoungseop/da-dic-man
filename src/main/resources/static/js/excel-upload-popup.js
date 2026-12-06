@@ -4,9 +4,8 @@ const field = (id) => document.getElementById(id);
 
 const STATUS_NAMES = { NEW: '등록', CHANGE: '수정', SKIP: '건너뜀', ERROR: '오류', NONE: '제외' };
 
-export const wordUploadPopup = ({ company, isApprover, onChanged }) => {
-  const base = `${company}/words/upload`;
-  const dialog = field('wordUploadDialog');
+export const excelUploadPopup = ({ base, title, nameHead, isApprover, onChanged }) => {
+  const dialog = field('excelUploadDialog');
   const message = field('uploadMessage');
   const summary = field('uploadSummary');
   const saveButton = field('uploadSave');
@@ -109,6 +108,8 @@ export const wordUploadPopup = ({ company, isApprover, onChanged }) => {
 
   return {
     open: () => {
+      field('uploadTitle').textContent = title;
+      field('uploadNameHead').textContent = nameHead;
       field('uploadFile').value = '';
       field('uploadReason').value = '';
       field('uploadReasonRow').hidden = isApprover;

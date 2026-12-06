@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
@@ -20,8 +22,13 @@ import dadic.common.NamePolicy;
 import dadic.common.mapper.CodeMapper;
 import dadic.common.web.ExcelFormRules;
 import dadic.common.web.XlsxReader;
+import dadic.common.row.CodeRow;
+import dadic.dictionary.mapper.DomainMapper;
 import dadic.dictionary.mapper.WordMapper;
+import dadic.dictionary.row.StdDomainRow;
 import dadic.dictionary.row.WordRow;
+import dadic.dictionary.service.DomainService;
+import dadic.dictionary.service.DomainService.DomainForm;
 import dadic.dictionary.service.WordService;
 import dadic.dictionary.service.WordService.WordForm;
 
@@ -45,18 +52,29 @@ public class ExcelRuleService {
     public record FileResult(String rejectReason, XlsxReader.Content content) {
     }
 
-    public record WordChecked(int rowNo, String work, String status, String message, String name,
-            Map<String, String> values, WordForm form, Long wordNo) {
+    public record Checked<F>(int rowNo, String work, String status, String message, String name,
+            Map<String, String> values, F form, Long targetNo) {
     }
+
+    public record DataType(String code, Integer length, Integer scale) {
+    }
+
+    private static final Pattern DATA_TYPE = Pattern
+            .compile("^([A-Z][A-Z0-9_]*)\\s*(?:\\(\\s*(\\d{1,5})\\s*(?:,\\s*(\\d{1,5})\\s*)?\\))?$");
 
     private final WordMapper wordMapper;
     private final CodeMapper codeMapper;
     private final WordService wordService;
+    private final DomainMapper domainMapper;
+    private final DomainService domainService;
 
-    public ExcelRuleService(WordMapper wordMapper, CodeMapper codeMapper, WordService wordService) {
+    public ExcelRuleService(WordMapper wordMapper, CodeMapper codeMapper, WordService wordService,
+            DomainMapper domainMapper, DomainService domainService) {
         this.wordMapper = wordMapper;
         this.codeMapper = codeMapper;
         this.wordService = wordService;
+        this.domainMapper = domainMapper;
+        this.domainService = domainService;
     }
 
     /** 파일 단위 규칙(형식, 크기, 행 수, 열 이름)을 확인해 읽는다. 어기면 사유만 돌려준다 */
@@ -113,7 +131,7 @@ public class ExcelRuleService {
     }
 
     @Transactional(readOnly = true)
-    public List<WordChecked> checkWords(String coId, List<XlsxReader.Line> lines) {
+    public List<Checked<WordForm>> checkWords(String coId, List<XlsxReader.Line> lines) {
         Map<String, String> classCodes = codeMapper.findByGroup("DOMAIN_CLASF_CD").stream()
                 .collect(Collectors.toMap(code -> code.cdNm, code -> code.cdVal, (first, second) -> first));
         List<String> names = lines.stream().map(line -> NamePolicy.normalize(line.values().get("한글명"))).distinct()
@@ -127,15 +145,15 @@ public class ExcelRuleService {
         Map<String, Integer> nameRows = new HashMap<>();
         Map<String, String> okNames = new HashMap<>();
         Map<String, String> forbiddenClaims = new HashMap<>();
-        List<WordChecked> results = new ArrayList<>();
+        List<Checked<WordForm>> results = new ArrayList<>();
         for (XlsxReader.Line line : lines) {
-            WordChecked checked = checkWord(coId, line, classCodes, existing, nameRows, okNames, forbiddenClaims);
+            Checked<WordForm> checked = checkWord(coId, line, classCodes, existing, nameRows, okNames, forbiddenClaims);
             results.add(checked);
         }
         return results;
     }
 
-    private WordChecked checkWord(String coId, XlsxReader.Line line, Map<String, String> classCodes,
+    private Checked<WordForm> checkWord(String coId, XlsxReader.Line line, Map<String, String> classCodes,
             Map<String, WordRow> existing, Map<String, Integer> nameRows, Map<String, String> okNames,
             Map<String, String> forbiddenClaims) {
         Map<String, String> values = line.values();
@@ -215,6 +233,141 @@ public class ExcelRuleService {
         return result(line, isNew ? NEW : CHANGE, "", name, form, isNew ? null : before.wordNo);
     }
 
+    @Transactional(readOnly = true)
+    public List<Checked<DomainForm>> checkDomains(String coId, List<XlsxReader.Line> lines) {
+        Map<String, String> groups = namesToCodes("DOMAIN_GRP_CD");
+        Map<String, String> managements = namesToCodes("CD_MGNT_TYPE_CD");
+        List<CodeRow> classes = codeMapper.findByGroup("DOMAIN_CLASF_CD");
+        Set<String> types = codeMapper.findByGroup("DATA_TYPE_CD").stream().map(code -> code.cdVal)
+                .collect(Collectors.toSet());
+        Map<String, StdDomainRow> existing = new HashMap<>();
+        Map<String, String> similar = new HashMap<>();
+        for (StdDomainRow row : domainMapper.findExport(coId, null, null, null)) {
+            existing.put(row.domainNm, row);
+            similar.putIfAbsent(similarKey(row.domainNm), row.domainNm);
+        }
+        Map<String, Integer> nameRows = new HashMap<>();
+        Map<String, String> fileSimilar = new HashMap<>();
+        List<Checked<DomainForm>> results = new ArrayList<>();
+        for (XlsxReader.Line line : lines) {
+            results.add(checkDomain(coId, line, groups, managements, classes, types, existing, similar, nameRows,
+                    fileSimilar));
+        }
+        return results;
+    }
+
+    private Map<String, String> namesToCodes(String groupId) {
+        return codeMapper.findByGroup(groupId).stream()
+                .collect(Collectors.toMap(code -> code.cdNm, code -> code.cdVal, (first, second) -> first));
+    }
+
+    // 이름의 ',' '.' '_' '-'만 다른 도메인은 같은 도메인으로 본다
+    private static String similarKey(String name) {
+        return name.replaceAll("[,._-]", "");
+    }
+
+    private Checked<DomainForm> checkDomain(String coId, XlsxReader.Line line, Map<String, String> groups,
+            Map<String, String> managements, List<CodeRow> classes, Set<String> types,
+            Map<String, StdDomainRow> existing, Map<String, String> similar, Map<String, Integer> nameRows,
+            Map<String, String> fileSimilar) {
+        Map<String, String> values = line.values();
+        String work = values.get(WORK);
+        String name = NamePolicy.normalize(values.get("도메인명"));
+        if (work.isEmpty()) {
+            return result(line, NONE, "작업구분이 없어 처리하지 않습니다.", name, null, null);
+        }
+        if (line.formula()) {
+            return result(line, ERROR, "수식이 들어 있는 셀은 사용할 수 없습니다.", name, null, null);
+        }
+        boolean isNew = WORK_NEW.equals(work);
+        if (!isNew && !WORK_CHANGE.equals(work)) {
+            return result(line, ERROR, "작업구분은 신규 또는 수정이어야 합니다.", name, null, null);
+        }
+        if (name.isEmpty()) {
+            return result(line, ERROR, "도메인명은 필수입니다.", name, null, null);
+        }
+        Integer firstRow = nameRows.putIfAbsent(name, line.rowNo());
+        if (firstRow != null) {
+            return result(line, ERROR, firstRow + "행에 같은 도메인명이 있습니다.", name, null, null);
+        }
+        String key = similarKey(name);
+        String fileOther = fileSimilar.putIfAbsent(key, name);
+        if (fileOther != null) {
+            return result(line, ERROR, "앞 행의 '" + fileOther + "'와 , . _ - 만 다른 이름입니다.", name, null, null);
+        }
+        StdDomainRow before = existing.get(name);
+        String likeName = similar.get(key);
+        if (isNew && before != null) {
+            return result(line, SKIP, "이미 있는 도메인입니다.", name, null, null);
+        }
+        if (isNew && likeName != null) {
+            return result(line, ERROR, "비슷한 도메인이 이미 있습니다: " + likeName + " (, . _ - 만 다름)", name, null, null);
+        }
+        if (!isNew && before == null) {
+            return result(line, ERROR, "수정할 도메인이 없습니다." + (likeName == null ? "" : " 비슷한 이름: " + likeName), name,
+                    null, null);
+        }
+
+        String groupName = values.get("그룹");
+        String groupCd = isNew ? null : before.domainGrpCd;
+        if (!groupName.isEmpty()) {
+            groupCd = groups.get(groupName);
+            if (groupCd == null) {
+                return result(line, ERROR, "없는 그룹입니다: " + groupName, name, null, null);
+            }
+        }
+        String className = values.get("분류");
+        String classCd = isNew ? null : before.domainClasfCd;
+        if (!className.isEmpty() && groupCd != null) {
+            String group = groupCd;
+            classCd = classes.stream().filter(code -> code.cdNm.equals(className) && group.equals(code.higherCdVal))
+                    .map(code -> code.cdVal).findFirst().orElse(null);
+            if (classCd == null) {
+                return result(line, ERROR, "그룹에 없는 분류입니다: " + className, name, null, null);
+            }
+        }
+        String typeCd = isNew ? null : before.dataTypeCd;
+        Integer length = isNew ? null : before.domainLenth;
+        Integer scale = isNew ? null : before.domainScale;
+        if (!values.get("데이터 타입").isEmpty()) {
+            try {
+                DataType type = parseDataType(values.get("데이터 타입"), types);
+                typeCd = type.code();
+                length = type.length();
+                scale = type.scale();
+            } catch (IllegalArgumentException e) {
+                return result(line, ERROR, e.getMessage(), name, null, null);
+            }
+        }
+        String managementCd = isNew ? null : before.cdMgntTypeCd;
+        if (!values.get("관리유형").isEmpty()) {
+            managementCd = managements.get(values.get("관리유형"));
+            if (managementCd == null) {
+                return result(line, ERROR, "없는 관리유형입니다: " + values.get("관리유형"), name, null, null);
+            }
+        }
+        DomainForm form = new DomainForm(name, groupCd, classCd, typeCd, length, scale,
+                pick(values.get("저장 형식"), isNew, isNew ? null : before.storeFmtCnts),
+                pick(values.get("표현 형식"), isNew, isNew ? null : before.exprFmtCnts),
+                pick(values.get("단위"), isNew, isNew ? null : before.unitNm),
+                pick(values.get("허용값"), isNew, isNew ? null : before.alowValCnts),
+                pick(values.get("정의"), isNew, isNew ? null : before.definCnts), managementCd, null, null, null);
+        boolean changed = true;
+        try {
+            if (isNew) {
+                domainService.validateCreate(coId, form);
+            } else {
+                changed = domainService.validateUpdate(coId, before.domainNo, form);
+            }
+        } catch (ResponseStatusException e) {
+            return result(line, ERROR, e.getReason(), name, null, null);
+        }
+        if (!changed) {
+            return result(line, SKIP, "바뀐 값이 없습니다.", name, null, null);
+        }
+        return result(line, isNew ? NEW : CHANGE, "", name, form, isNew ? null : before.domainNo);
+    }
+
     private static String pick(String cell, boolean isNew, String stored) {
         return isNew || !cell.isEmpty() ? cell : stored;
     }
@@ -248,9 +401,22 @@ public class ExcelRuleService {
         return null;
     }
 
-    private static WordChecked result(XlsxReader.Line line, String status, String message, String name, WordForm form,
-            Long wordNo) {
-        return new WordChecked(line.rowNo(), line.values().get(WORK), status, message, name,
-                new LinkedHashMap<>(line.values()), form, wordNo);
+    private static <F> Checked<F> result(XlsxReader.Line line, String status, String message, String name, F form,
+            Long targetNo) {
+        return new Checked<>(line.rowNo(), line.values().get(WORK), status, message, name,
+                new LinkedHashMap<>(line.values()), form, targetNo);
+    }
+
+    /** "타입", "타입(길이)", "타입(길이,소수)" 형식을 읽는다. 길이·소수의 허용 여부는 저장 규칙이 확인한다 */
+    public static DataType parseDataType(String text, Set<String> typeCodes) {
+        Matcher matcher = DATA_TYPE.matcher(text.strip().toUpperCase(Locale.ROOT));
+        if (!matcher.matches()) {
+            throw new IllegalArgumentException("데이터 타입 형식이 올바르지 않습니다. 예: VARCHAR(50), NUMERIC(9,2)");
+        }
+        if (!typeCodes.contains(matcher.group(1))) {
+            throw new IllegalArgumentException("없는 데이터 타입입니다: " + matcher.group(1));
+        }
+        return new DataType(matcher.group(1), matcher.group(2) == null ? null : Integer.valueOf(matcher.group(2)),
+                matcher.group(3) == null ? null : Integer.valueOf(matcher.group(3)));
     }
 }

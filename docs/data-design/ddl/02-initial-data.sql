@@ -201,7 +201,7 @@ INSERT INTO tb_cm_menu (higher_menu_no, menu_nm, menu_path, pgm_cnstn_nm, sort_s
 INSERT INTO tb_cm_menu (higher_menu_no, menu_nm, menu_path, pgm_cnstn_nm, sort_seqno) VALUES ((SELECT menu_no FROM tb_cm_menu WHERE pgm_cnstn_nm = 'TABLE'), '임시저장 관리', '/drafts', 'DRAFT_MGNT', 2) ON CONFLICT DO NOTHING;
 INSERT INTO tb_cm_menu (higher_menu_no, menu_nm, menu_path, pgm_cnstn_nm, sort_seqno) VALUES (NULL, '권고', NULL, 'ADVICE', 4) ON CONFLICT DO NOTHING;
 INSERT INTO tb_cm_menu (higher_menu_no, menu_nm, menu_path, pgm_cnstn_nm, sort_seqno) VALUES ((SELECT menu_no FROM tb_cm_menu WHERE pgm_cnstn_nm = 'ADVICE'), '권고 관리', '/advices', 'ADVICE_MGNT', 1) ON CONFLICT DO NOTHING;
-INSERT INTO tb_cm_menu (higher_menu_no, menu_nm, menu_path, pgm_cnstn_nm, sort_seqno) VALUES ((SELECT menu_no FROM tb_cm_menu WHERE pgm_cnstn_nm = 'ADVICE'), '엑셀 오류 통합검색', '/excel-errors', 'EXCEL_ERROR', 2) ON CONFLICT DO NOTHING;
+INSERT INTO tb_cm_menu (higher_menu_no, menu_nm, menu_path, pgm_cnstn_nm, sort_seqno) VALUES ((SELECT menu_no FROM tb_cm_menu WHERE pgm_cnstn_nm = 'ADVICE'), '엑셀 오류 검색', '/excel-errors', 'EXCEL_ERROR', 2) ON CONFLICT DO NOTHING;
 INSERT INTO tb_cm_menu (higher_menu_no, menu_nm, menu_path, pgm_cnstn_nm, sort_seqno) VALUES (NULL, '결재', NULL, 'APPROVAL', 5) ON CONFLICT DO NOTHING;
 INSERT INTO tb_cm_menu (higher_menu_no, menu_nm, menu_path, pgm_cnstn_nm, sort_seqno) VALUES ((SELECT menu_no FROM tb_cm_menu WHERE pgm_cnstn_nm = 'APPROVAL'), '내 신청', '/my-requests', 'MY_REQUEST', 1) ON CONFLICT DO NOTHING;
 INSERT INTO tb_cm_menu (higher_menu_no, menu_nm, menu_path, pgm_cnstn_nm, sort_seqno) VALUES ((SELECT menu_no FROM tb_cm_menu WHERE pgm_cnstn_nm = 'APPROVAL'), '내 승인', '/approvals', 'MY_APPROVAL', 2) ON CONFLICT DO NOTHING;

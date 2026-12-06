@@ -12,7 +12,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import dadic.common.security.ViewContext;
 import dadic.dictionary.service.WordUploadService;
-import dadic.dictionary.service.WordUploadService.Result;
+import dadic.common.service.ExcelUploadResult.Result;
 import jakarta.servlet.http.HttpServletRequest;
 
 @RestController

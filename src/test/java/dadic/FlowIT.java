@@ -1329,6 +1329,65 @@ class FlowIT {
                 .with(csrf()).session(user)).andReturn().getResponse().getStatus());
     }
 
+    @Test
+    @Order(12)
+    void domainUploadFlow() throws Exception {
+        Assumptions.assumeTrue(adminCommandService.roleCount() == 3, "seed data is required");
+        MockHttpSession admin = loginAs(ADMIN_ID);
+        MockHttpSession user = loginAs("reader@company.com");
+        String url = "/api/companies/ITM/domains/upload";
+        String[] head = { "작업구분", "도메인명", "그룹", "분류", "정의", "데이터 타입", "관리유형", "저장 형식", "표현 형식", "단위", "허용값" };
+        byte[] file = xlsx(head, new String[][] {
+                { "신규", "업로드번호_VC20", "번호", "번호", "", "VARCHAR(20)", "", "", "", "", "" },
+                { "신규", "업로드금액_N9.2", "금액", "금액", "", "numeric (9, 2)", "", "", "", "", "" },
+                { "신규", "업로드번호_VC20", "번호", "번호", "", "VARCHAR(20)", "", "", "", "", "" },
+                { "신규", "업로드번호-VC20", "번호", "번호", "", "VARCHAR(20)", "", "", "", "", "" },
+                { "신규", "업로드날짜", "없는그룹", "번호", "", "DATE", "", "", "", "", "" },
+                { "신규", "업로드명", "명칭", "번호", "", "VARCHAR(10)", "", "", "", "", "" },
+                { "신규", "업로드길이없음", "번호", "번호", "", "VARCHAR", "", "", "", "", "" },
+                { "신규", "업로드타입오류", "번호", "번호", "", "VARCHAR2(10)", "", "", "", "", "" },
+                { "", "작업없음", "", "", "", "", "", "", "", "", "" } });
+
+        String preview = upload(admin, url + "/check", "domains.xlsx", file, null);
+        assertTrue(preview.contains("\"total\":9") && preview.contains("\"registered\":2") && preview.contains("\"errors\":6")
+                && preview.contains("\"noWork\":1"), preview);
+        assertTrue(preview.contains("없는 그룹입니다") && preview.contains("그룹에 없는 분류입니다") && preview.contains("없는 데이터 타입입니다")
+                && preview.contains(", . _ - 만 다른 이름입니다"), preview);
+        assertEquals(0, jdbc.queryForObject("select count(*) from tb_st_domain where domain_nm like '업로드%'", Integer.class));
+
+        String saved = upload(admin, url, "domains.xlsx", file, null);
+        assertTrue(saved.contains("\"saved\":true") && saved.contains("\"registered\":2"), saved);
+        assertEquals("9,2", jdbc.queryForObject("select domain_lenth || ',' || domain_scale from tb_st_domain"
+                + " where domain_nm = '업로드금액_N9.2'", String.class));
+        assertEquals(1, jdbc.queryForObject("select count(*) from tb_ad_xls_upld where trgt_sp_cd = 'DOMAIN'", Integer.class));
+
+        byte[] second = xlsx(head, new String[][] {
+                { "수정", "업로드번호_VC20", "", "", "새 정의", "", "", "", "", "", "" },
+                { "신규", "업로드금액_N9.2", "금액", "금액", "", "NUMERIC(9,2)", "", "", "", "", "" },
+                { "수정", "없는도메인", "", "", "", "", "", "", "", "", "" },
+                { "신규", "업로드금액_N9,2", "금액", "금액", "", "NUMERIC(9,2)", "", "", "", "", "" } });
+        String again = upload(admin, url, "domains.xlsx", second, null);
+        assertTrue(again.contains("\"changed\":1") && again.contains("\"skipped\":1") && again.contains("\"errors\":2"), again);
+        assertEquals("새 정의", jdbc.queryForObject("select defin_cnts from tb_st_domain where domain_nm = '업로드번호_VC20'",
+                String.class));
+        String unchanged = upload(admin, url, "domains.xlsx", xlsx(head, new String[][] {
+                { "수정", "업로드번호_VC20", "", "", "새 정의", "varchar(20)", "", "", "", "", "" } }), null);
+        assertTrue(unchanged.contains("\"skipped\":1") && unchanged.contains("바뀐 값이 없습니다."), unchanged);
+
+        assertTrue(body(admin, "/api/companies/ITM/excel-errors/domains").contains("\"columns\":[\"도메인명\""));
+        assertTrue(body(admin, "/api/companies/ITM/excel-errors/domains?result=SKIPPED").contains("이미 있는 도메인입니다."));
+
+        byte[] requestFile = xlsx(head, new String[][] {
+                { "신규", "업로드사용자", "번호", "번호", "", "VARCHAR(20)", "", "", "", "", "" } });
+        int requests = jdbc.queryForObject("select count(*) from tb_rq_rqt", Integer.class);
+        assertEquals(400, mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(url)
+                .file(new org.springframework.mock.web.MockMultipartFile("file", "domains.xlsx", null, requestFile))
+                .with(csrf()).session(user)).andReturn().getResponse().getStatus());
+        assertTrue(upload(user, url, "domains.xlsx", requestFile, "신규 업로드").contains("\"registered\":1"));
+        assertEquals(requests + 1, jdbc.queryForObject("select count(*) from tb_rq_rqt", Integer.class));
+        assertEquals(0, jdbc.queryForObject("select count(*) from tb_st_domain where domain_nm = '업로드사용자'", Integer.class));
+    }
+
     private String upload(MockHttpSession session, String path, String name, byte[] content, String reason)
             throws Exception {
         var builder = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(path)

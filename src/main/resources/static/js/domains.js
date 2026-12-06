@@ -3,6 +3,7 @@ import { createPager } from './lib/pager.js';
 import { api, download, downloadForm, el, messageOf, wireDialogs } from './lib/ui.js';
 import { openUsage, usageButton } from './lib/usage.js';
 import { domainPopup } from './domain-popup.js';
+import { excelUploadPopup } from './excel-upload-popup.js';
 
 const field = (id) => document.getElementById(id);
 const page = field('domainPage');
@@ -54,12 +55,13 @@ options(field('searchGroup'), codes.groups, '전체');
 options(field('searchClass'), codes.classes, '전체');
 
 field('newDomain').addEventListener('click', () => popup.open(null));
+const uploadPopup = excelUploadPopup({ base: `${base}/upload`, title: '도메인 엑셀 업로드', nameHead: '도메인명', isApprover, onChanged: load });
 menuButton(field('excelMenu'), {
   label: '엑셀 작업',
   items: [
     { name: '엑셀 다운로드', onSelect: () => download(`${base}.xlsx?${new URLSearchParams(condition)}`) },
     { name: '양식 다운로드', onSelect: () => downloadForm('domains') },
-    { name: '엑셀 업로드', onSelect: () => window.alert('구현 예정') },
+    { name: '엑셀 업로드', onSelect: () => uploadPopup.open() },
   ],
 });
 field('searchGroup').addEventListener('change', () => {

@@ -3,7 +3,7 @@ import { createPager } from './lib/pager.js';
 import { api, download, downloadForm, el, messageOf, wireDialogs } from './lib/ui.js';
 import { openUsage, statusName, usageButton } from './lib/usage.js';
 import { wordPopup } from './word-popup.js';
-import { wordUploadPopup } from './word-upload-popup.js';
+import { excelUploadPopup } from './excel-upload-popup.js';
 
 const field = (id) => document.getElementById(id);
 const page = field('wordPage');
@@ -59,7 +59,7 @@ field('searchForm').addEventListener('submit', (event) => {
   load();
 });
 const popup = await wordPopup({ company, isApprover, onChanged: load });
-const uploadPopup = wordUploadPopup({ company, isApprover, onChanged: load });
+const uploadPopup = excelUploadPopup({ base: `${base}/upload`, title: '단어 엑셀 업로드', nameHead: '한글명', isApprover, onChanged: load });
 field('newWord').addEventListener('click', () => popup.open(null));
 menuButton(field('excelMenu'), {
   label: '엑셀 작업',
