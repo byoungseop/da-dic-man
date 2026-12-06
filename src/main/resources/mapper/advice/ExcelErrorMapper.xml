@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="dadic.advice.mapper.ExcelErrorMapper">
+
+    <sql id="errorWhere">
+        where u.co_id = #{coId}
+          and u.trgt_sp_cd = #{target}
+        <if test="userNo != null">
+          and u.reg_user_no = #{userNo}
+        </if>
+        <if test="from != null">
+          and u.reg_dttm &gt;= #{from}
+        </if>
+        <if test="to != null">
+          and u.reg_dttm &lt; #{to}
+        </if>
+        <if test="fileName != null">
+          and u.file_nm ilike '%' || #{fileName} || '%' escape '\'
+        </if>
+        <if test="result != null">
+          and e.rslt_cd = #{result}
+        </if>
+    </sql>
+
+    <select id="countErrors" resultType="int">
+        select count(*)
+          from tb_ad_xls_err e
+          join tb_ad_xls_upld u on u.upld_no = e.upld_no
+        <include refid="errorWhere"/>
+    </select>
+
+    <select id="findErrors" resultType="dadic.advice.row.ExcelErrorSearchRow">
+        select u.reg_dttm, u.file_nm, e.row_no, e.work_sp_nm, e.rslt_cd, e.rvw_cnts, e.row_json::text as row_json
+          from tb_ad_xls_err e
+          join tb_ad_xls_upld u on u.upld_no = e.upld_no
+        <include refid="errorWhere"/>
+         order by u.reg_dttm desc, u.upld_no desc, e.row_no, e.err_no
+         limit #{limit} offset #{offset}
+    </select>
+</mapper>

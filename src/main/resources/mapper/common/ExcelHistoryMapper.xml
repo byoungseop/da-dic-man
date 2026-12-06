@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="dadic.common.mapper.ExcelHistoryMapper">
+
+    <insert id="insertUpload" useGeneratedKeys="true" keyProperty="upload.upldNo" keyColumn="upld_no">
+        insert into tb_ad_xls_upld (co_id, trgt_sp_cd, file_nm, err_tmpsv_yn, tot_cnt, reg_cnt, chg_cnt, skip_cnt,
+                                    tmpsv_cnt, excl_cnt, file_rej_cnts, reg_dttm, reg_user_no)
+        values (#{upload.coId}, #{upload.trgtSpCd}, #{upload.fileNm}, #{upload.errTmpsvYn}, #{upload.totCnt},
+                #{upload.regCnt}, #{upload.chgCnt}, #{upload.skipCnt}, #{upload.tmpsvCnt}, #{upload.exclCnt},
+                #{upload.fileRejCnts}, #{upload.regDttm}, #{upload.regUserNo})
+    </insert>
+
+    <insert id="insertError" useGeneratedKeys="true" keyProperty="error.errNo" keyColumn="err_no">
+        insert into tb_ad_xls_err (upld_no, row_no, work_sp_nm, rslt_cd, rvw_cnts, row_json, reg_dttm, reg_user_no)
+        values (#{error.upldNo}, #{error.rowNo}, #{error.workSpNm}, #{error.rsltCd}, #{error.rvwCnts},
+                cast(#{error.rowJson} as jsonb), #{error.regDttm}, #{error.regUserNo})
+    </insert>
+</mapper>

@@ -22,6 +22,18 @@ export const api = async (method, url, body) => {
   return { ok: response.ok, status: response.status, data };
 };
 
+export const upload = async (url, formData) => {
+  const { token, header } = csrf();
+  const headers = { Accept: 'application/json' };
+  if (token && header) {
+    headers[header.content] = token.content;
+  }
+  const response = await fetch(url, { method: 'POST', headers, body: formData });
+  const type = response.headers.get('Content-Type') || '';
+  const data = type.includes('application/json') ? await response.json() : null;
+  return { ok: response.ok, status: response.status, data };
+};
+
 export const messageOf = (result, fallback) => (result.data && result.data.message) || fallback;
 
 export const download = async (url) => {

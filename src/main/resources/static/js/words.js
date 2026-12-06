@@ -3,6 +3,7 @@ import { createPager } from './lib/pager.js';
 import { api, download, downloadForm, el, messageOf, wireDialogs } from './lib/ui.js';
 import { openUsage, statusName, usageButton } from './lib/usage.js';
 import { wordPopup } from './word-popup.js';
+import { wordUploadPopup } from './word-upload-popup.js';
 
 const field = (id) => document.getElementById(id);
 const page = field('wordPage');
@@ -58,13 +59,14 @@ field('searchForm').addEventListener('submit', (event) => {
   load();
 });
 const popup = await wordPopup({ company, isApprover, onChanged: load });
+const uploadPopup = wordUploadPopup({ company, isApprover, onChanged: load });
 field('newWord').addEventListener('click', () => popup.open(null));
 menuButton(field('excelMenu'), {
   label: '엑셀 작업',
   items: [
     { name: '엑셀 다운로드', onSelect: () => download(`${base}.xlsx?${new URLSearchParams(condition)}`) },
     { name: '양식 다운로드', onSelect: () => downloadForm('words') },
-    { name: '엑셀 업로드', onSelect: () => window.alert('구현 예정') },
+    { name: '엑셀 업로드', onSelect: () => uploadPopup.open() },
   ],
 });
 await load();

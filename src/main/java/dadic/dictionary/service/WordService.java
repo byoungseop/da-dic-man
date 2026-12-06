@@ -274,6 +274,30 @@ public class WordService {
         return saveRequest(context, coId, true, form.requestReason(), change.word(), change.forbidden());
     }
 
+    // 호출한 쪽이 잡는 예외로 바깥 트랜잭션이 롤백 전용이 되지 않게 트랜잭션을 달지 않는다
+    public void validateCreate(String coId, WordForm form) {
+        WordRow word = newWord(coId, form);
+        checkNewName(coId, word.wordKornm, forbiddenWords(form.forbiddenWords()));
+    }
+
+    // 바뀐 내용이 없으면 false
+    public boolean validateUpdate(String coId, Long wordNo, WordForm form) {
+        WordRow before = wordMapper.findById(wordNo);
+        if (before == null || !before.coId.equals(coId) || WordRow.STAT_DISCARDED.equals(before.stdStatCd)) {
+            throw notFound(MISSING);
+        }
+        Change change = compare(coId, before, new WordForm(form.wordNm(), form.engAbbrNm(), form.engFullNm(),
+                form.classWordYn(), form.domainClasfCd(), form.definition(), form.forbiddenWords(), null,
+                before.version(), null));
+        if (!change.fieldChanged() && !change.forbiddenChanged()) {
+            return false;
+        }
+        if (requestMapper.countWaitingChange(RequestRow.KIND_WORD, wordNo) > 0) {
+            throw conflict(PENDING_CHANGE);
+        }
+        return true;
+    }
+
     private Long saveRequest(ViewContext context, String coId, boolean change, String reason, WordRow word,
             List<String> forbidden) {
         RequestRow request = requestHeader(context, coId, RequestRow.KIND_WORD, change, reason, LocalDateTime.now(clock));
