@@ -9,6 +9,7 @@ public class ExcelErrorSearchRow {
     public Integer rowNo;
     public String workSpNm;
     public String rsltCd;
+    public String rsnSpCd;
     public String rvwCnts;
     public String rowJson;
 }

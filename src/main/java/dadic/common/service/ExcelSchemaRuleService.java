@@ -37,7 +37,7 @@ public class ExcelSchemaRuleService {
     private static final String WORK_ADD = "컬럼추가";
     private static final String WORK_EDIT = "컬럼수정";
 
-    private static final String TABLE_ERROR = "같은 테이블에 오류가 있어 제외합니다.";
+    static final String TABLE_ERROR = "같은 테이블의 다른 행 오류로 제외합니다.";
 
     private static final class Fail extends RuntimeException {
         Fail(String message) {

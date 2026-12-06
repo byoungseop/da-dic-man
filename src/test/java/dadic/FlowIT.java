@@ -1475,7 +1475,7 @@ class FlowIT {
         String preview = upload(admin, url + "/check?sysNo=9101", "schema.xlsx", file, null);
         assertTrue(preview.contains("\"total\":6") && preview.contains("\"registered\":2") && preview.contains("\"errors\":3")
                 && preview.contains("\"tempSaved\":0") && preview.contains("\"noWork\":1"), preview);
-        assertTrue(preview.contains("컬럼 물리명이 비어 있습니다") && preview.contains("없는 데이터 타입입니다") && preview.contains("같은 테이블에 오류가 있어 제외합니다"),
+        assertTrue(preview.contains("컬럼 물리명이 비어 있습니다") && preview.contains("없는 데이터 타입입니다") && preview.contains("같은 테이블의 다른 행 오류로 제외합니다"),
                 preview);
         assertEquals(0, jdbc.queryForObject("select count(*) from tb_sc_tbl where sys_no = 9101", Integer.class));
 
@@ -1490,6 +1490,33 @@ class FlowIT {
         assertEquals(1, jdbc.queryForObject("select count(*) from tb_sc_temp_tbl where sys_no = 9101 and tbl_nm = '업로드테이블B'", Integer.class));
         assertEquals(0, jdbc.queryForObject("select count(*) from tb_sc_tbl where tbl_nm in ('업로드테이블B', '업로드테이블C')", Integer.class));
         assertEquals(1, jdbc.queryForObject("select count(*) from tb_ad_xls_upld where trgt_sp_cd = 'TABLE' and err_tmpsv_yn = 'Y'", Integer.class));
+        assertEquals(1, jdbc.queryForObject("select count(*) from tb_ad_xls_err where rslt_cd = 'EXCLUDED' and rsn_sp_cd = 'REFERENCE' and rvw_cnts like '%없는 데이터 타입입니다%' and row_json::text like '%나쁜타입%'", Integer.class));
+        assertEquals(1, jdbc.queryForObject("select count(*) from tb_ad_xls_err where rslt_cd = 'EXCLUDED' and rsn_sp_cd = 'TABLE_OTHER' and rvw_cnts = '같은 테이블의 다른 행 오류로 제외합니다.' and row_json::text like '%정상컬럼%'", Integer.class));
+
+        Long firstUpload = jdbc.queryForObject("select max(upld_no) from tb_ad_xls_upld where trgt_sp_cd = 'TABLE'", Long.class);
+        String errorFile = sheet(admin, "/api/companies/ITM/excel-errors/tables.xlsx?uploadNo=" + firstUpload);
+        assertTrue(errorFile.startsWith("작업구분|테이블명|영문 테이블명|"), errorFile);
+        assertTrue(errorFile.contains("|검증결과|\n") && errorFile.contains("나쁜타입") && errorFile.contains("정상컬럼")
+                && errorFile.contains("제외(다른 행 오류로 제외) - 같은 테이블의 다른 행 오류로 제외합니다.")
+                && errorFile.contains("임시저장(") && errorFile.contains("제외(") && errorFile.contains("없는 데이터 타입입니다"), errorFile);
+        assertTrue(sheet(admin, "/api/companies/ITM/excel-errors/tables.xlsx?uploadNo=" + firstUpload + "&reason=TABLE_OTHER")
+                .contains("정상컬럼"));
+        mvc.perform(get("/api/companies/ITM/excel-errors/tables.xlsx?uploadNo=" + firstUpload + "&reason=NOPE").session(admin))
+                .andExpect(status().isBadRequest());
+        String[][] reasons = {{"작업구분은 신규 또는 수정이어야 합니다.", "WORK"}, {"한글명은 필수입니다.", "REQUIRED"},
+                {"수식이 들어 있는 셀은 사용할 수 없습니다.", "REQUIRED"}, {"이미 있는 단어입니다.", "DUPLICATE"},
+                {"3행에 같은 한글명이 있습니다.", "DUPLICATE"}, {"없는 도메인 분류입니다: A", "REFERENCE"},
+                {"수정할 단어가 없습니다.", "REFERENCE"}, {"바뀐 값이 없습니다.", "NO_CHANGE"},
+                {"영문 약어는 업로드로 바꿀 수 없습니다. 화면에서 변경하세요.", "STANDARD"}};
+        for (String[] pair : reasons) {
+            assertEquals(pair[1], dadic.common.service.ExcelHistoryService.reasonOf(pair[0]), pair[0]);
+        }
+        byte[] errorBytes = mvc.perform(get("/api/companies/ITM/excel-errors/tables.xlsx?uploadNo=" + firstUpload).session(admin))
+                .andReturn().getResponse().getContentAsByteArray();
+        String again = upload(admin, url + "/check?sysNo=9101", "errors.xlsx", errorBytes, null);
+        assertTrue(again.contains("\"total\":3") && !again.contains("필요한 열이 없습니다"), again);
+        mvc.perform(get("/api/companies/ITM/excel-errors/tables.xlsx?uploadNo=" + firstUpload)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/companies/ITM/excel-errors/unknown.xlsx").session(admin)).andExpect(status().isNotFound());
 
         byte[] second = xlsx(head, new String[][] {
                 { "컬럼추가", "업로드테이블A", "", "", "추가컬럼", "UPT_ADD", "", "VARCHAR(3)", "", "", "", "" },
@@ -1499,6 +1526,10 @@ class FlowIT {
         assertTrue(added.contains("\"registered\":1") && added.contains("\"changed\":1") && added.contains("\"skipped\":1"), added);
         assertEquals(3, jdbc.queryForObject("select count(*) from tb_sc_column c join tb_sc_tbl t on t.tbl_no = c.tbl_no"
                 + " where t.sys_no = 9101 and t.tbl_nm = '업로드테이블A' and c.del_yn = 'N'", Integer.class));
+        Long secondUpload = jdbc.queryForObject("select max(upld_no) from tb_ad_xls_upld where trgt_sp_cd = 'TABLE'", Long.class);
+        String skippedFile = sheet(admin, "/api/companies/ITM/excel-errors/tables.xlsx?uploadNo=" + secondUpload);
+        assertTrue(skippedFile.contains("건너뜀(중복·이미 있음) - ") && skippedFile.contains("필요 없으면 이 행을 지우세요"), skippedFile);
+        mvc.perform(get("/api/companies/ITM/excel-errors/tables.xlsx?uploadNo=999999999").session(admin)).andExpect(status().isBadRequest());
         assertEquals("새 설명", jdbc.queryForObject("select column_desc from tb_sc_column where column_nm = '업로드용어고객업로드용어번호'"
                 + " and tbl_no in (select tbl_no from tb_sc_tbl where sys_no = 9101)", String.class));
 

@@ -11,8 +11,8 @@
     </insert>
 
     <insert id="insertError" useGeneratedKeys="true" keyProperty="error.errNo" keyColumn="err_no">
-        insert into tb_ad_xls_err (upld_no, row_no, work_sp_nm, rslt_cd, rvw_cnts, row_json, reg_dttm, reg_user_no)
-        values (#{error.upldNo}, #{error.rowNo}, #{error.workSpNm}, #{error.rsltCd}, #{error.rvwCnts},
+        insert into tb_ad_xls_err (upld_no, row_no, work_sp_nm, rslt_cd, rsn_sp_cd, rvw_cnts, row_json, reg_dttm, reg_user_no)
+        values (#{error.upldNo}, #{error.rowNo}, #{error.workSpNm}, #{error.rsltCd}, #{error.rsnSpCd}, #{error.rvwCnts},
                 cast(#{error.rowJson} as jsonb), #{error.regDttm}, #{error.regUserNo})
     </insert>
 </mapper>

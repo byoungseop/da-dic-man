@@ -14,14 +14,19 @@ public final class ExcelUploadResult {
     }
 
     public record Result(String rejected, String fileName, int total, int registered, int changed, int skipped,
-            int errors, int noWork, int tempSaved, boolean saved, List<Row> rows) {
+            int errors, int noWork, int tempSaved, boolean saved, List<Row> rows, Long uploadNo) {
+
+        public Result withUploadNo(Long no) {
+            return new Result(rejected, fileName, total, registered, changed, skipped, errors, noWork, tempSaved, saved,
+                    rows, no);
+        }
     }
 
     private ExcelUploadResult() {
     }
 
     public static Result rejected(String fileName, String reason) {
-        return new Result(reason, fileName, 0, 0, 0, 0, 0, 0, 0, false, List.of());
+        return new Result(reason, fileName, 0, 0, 0, 0, 0, 0, 0, false, List.of(), null);
     }
 
     public static Result summarize(String fileName, List<? extends Checked<?>> checked, boolean saved) {
@@ -43,7 +48,7 @@ public final class ExcelUploadResult {
             }
             rows.add(new Row(item.rowNo(), item.work(), item.name(), item.status(), item.message()));
         }
-        return new Result(null, fileName, checked.size(), registered, changed, skipped, errors, noWork, tempSaved, saved, rows);
+        return new Result(null, fileName, checked.size(), registered, changed, skipped, errors, noWork, tempSaved, saved, rows, null);
     }
 
     /** 건너뜀, 임시저장 사유, 오류만 오류 내역에 남긴다 */

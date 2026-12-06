@@ -20,6 +20,12 @@
         <if test="result != null">
           and e.rslt_cd = #{result}
         </if>
+        <if test="reason != null">
+          and e.rsn_sp_cd = #{reason}
+        </if>
+        <if test="uploadNo != null">
+          and u.upld_no = #{uploadNo}
+        </if>
     </sql>
 
     <select id="countErrors" resultType="int">
@@ -30,7 +36,7 @@
     </select>
 
     <select id="findErrors" resultType="dadic.advice.row.ExcelErrorSearchRow">
-        select u.reg_dttm, u.file_nm, e.row_no, e.work_sp_nm, e.rslt_cd, e.rvw_cnts, e.row_json::text as row_json
+        select u.reg_dttm, u.file_nm, e.row_no, e.work_sp_nm, e.rslt_cd, e.rsn_sp_cd, e.rvw_cnts, e.row_json::text as row_json
           from tb_ad_xls_err e
           join tb_ad_xls_upld u on u.upld_no = e.upld_no
         <include refid="errorWhere"/>
