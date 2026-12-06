@@ -2,6 +2,7 @@ import { menuButton } from './lib/menu-button.js';
 import { createPager } from './lib/pager.js';
 import { api, download, downloadForm, el, messageOf, wireDialogs } from './lib/ui.js';
 import { openUsage, usageButton } from './lib/usage.js';
+import { excelUploadPopup } from './excel-upload-popup.js';
 import { termPopup } from './term-popup.js';
 
 const field = (id) => document.getElementById(id);
@@ -52,6 +53,7 @@ const load = async () => {
 
 wireDialogs();
 const popup = await termPopup({ company, isApprover, onChanged: load });
+const uploadPopup = excelUploadPopup({ base: `${base}/upload`, title: '용어 엑셀 업로드', nameHead: '용어명', isApprover, onChanged: load });
 
 field('newTerm').addEventListener('click', () => popup.open(null));
 menuButton(field('excelMenu'), {
@@ -59,7 +61,7 @@ menuButton(field('excelMenu'), {
   items: [
     { name: '엑셀 다운로드', onSelect: () => download(`${base}.xlsx?${new URLSearchParams(condition)}`) },
     { name: '양식 다운로드', onSelect: () => downloadForm('terms') },
-    { name: '엑셀 업로드', onSelect: () => window.alert('구현 예정') },
+    { name: '엑셀 업로드', onSelect: () => uploadPopup.open() },
   ],
 });
 field('searchForm').addEventListener('submit', (event) => {

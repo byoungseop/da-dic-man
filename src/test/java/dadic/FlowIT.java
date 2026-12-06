@@ -1388,6 +1388,70 @@ class FlowIT {
         assertEquals(0, jdbc.queryForObject("select count(*) from tb_st_domain where domain_nm = '업로드사용자'", Integer.class));
     }
 
+    @Test
+    @Order(13)
+    void termUploadFlow() throws Exception {
+        Assumptions.assumeTrue(adminCommandService.roleCount() == 3, "seed data is required");
+        MockHttpSession admin = loginAs(ADMIN_ID);
+        MockHttpSession user = loginAs("reader@company.com");
+        String[] wordHead = { "작업구분", "한글명", "영문 약어", "영문 정식명", "정의", "분류어 여부", "도메인 분류", "금칙어" };
+        upload(admin, "/api/companies/ITM/words/upload", "words.xlsx", xlsx(wordHead, new String[][] {
+                { "신규", "업로드용어고객", "UTC", "", "", "N", "", "" },
+                { "신규", "업로드용어번호", "UTN", "", "", "Y", "번호", "" } }), null);
+        String[] domainHead = { "작업구분", "도메인명", "그룹", "분류", "정의", "데이터 타입", "관리유형", "저장 형식", "표현 형식", "단위", "허용값" };
+        upload(admin, "/api/companies/ITM/domains/upload", "domains.xlsx", xlsx(domainHead, new String[][] {
+                { "신규", "업로드용어도메인", "번호", "번호", "", "VARCHAR(20)", "", "", "", "", "" } }), null);
+
+        String url = "/api/companies/ITM/terms/upload";
+        String[] head = { "작업구분", "용어 한글 단어 집합", "도메인", "정의" };
+        byte[] file = xlsx(head, new String[][] {
+                { "신규", "업로드용어고객 업로드용어번호", "업로드용어도메인", "첫 정의" },
+                { "신규", "업로드용어고객  업로드용어번호", "업로드용어도메인", "" },
+                { "신규", "없는단어 업로드용어번호", "업로드용어도메인", "" },
+                { "신규", "업로드용어번호", "", "" },
+                { "신규", "업로드용어고객", "업로드용어도메인", "" },
+                { "신규", "업로드용어번호 업로드용어번호", "없는도메인", "" },
+                { "", "업로드용어번호", "", "" } });
+
+        String preview = upload(admin, url + "/check", "terms.xlsx", file, null);
+        assertTrue(preview.contains("\"total\":7") && preview.contains("\"registered\":1") && preview.contains("\"errors\":5")
+                && preview.contains("\"noWork\":1"), preview);
+        assertTrue(preview.contains("등록되지 않은 단어입니다") && preview.contains("마지막 단어는 분류어여야 합니다")
+                && preview.contains("사용할 수 있는 도메인이 없습니다") && preview.contains("행에 같은 용어명이 있습니다"), preview);
+        assertEquals(0, jdbc.queryForObject("select count(*) from tb_st_trm where trm_nm = '업로드용어고객업로드용어번호'", Integer.class));
+
+        String saved = upload(admin, url, "terms.xlsx", file, null);
+        assertTrue(saved.contains("\"saved\":true") && saved.contains("\"registered\":1"), saved);
+        assertEquals("UTC_UTN", jdbc.queryForObject("select trm_eng_nm from tb_st_trm where trm_nm = '업로드용어고객업로드용어번호'",
+                String.class));
+        assertEquals(1, jdbc.queryForObject("select count(*) from tb_ad_xls_upld where trgt_sp_cd = 'TERM'", Integer.class));
+
+        byte[] second = xlsx(head, new String[][] {
+                { "신규", "업로드용어고객 업로드용어번호", "업로드용어도메인", "" },
+                { "수정", "업로드용어번호", "", "" } });
+        String again = upload(admin, url, "terms.xlsx", second, null);
+        assertTrue(again.contains("\"skipped\":1") && again.contains("\"errors\":1"), again);
+        String changed = upload(admin, url, "terms.xlsx", xlsx(head, new String[][] {
+                { "수정", "업로드용어고객 업로드용어번호", "", "바뀐 정의" } }), null);
+        assertTrue(changed.contains("\"changed\":1"), changed);
+        assertEquals("바뀐 정의", jdbc.queryForObject("select defin_cnts from tb_st_trm where trm_nm = '업로드용어고객업로드용어번호'",
+                String.class));
+        String unchanged = upload(admin, url, "terms.xlsx", xlsx(head, new String[][] {
+                { "수정", "업로드용어고객 업로드용어번호", "업로드용어도메인", "바뀐 정의" } }), null);
+        assertTrue(unchanged.contains("바뀐 값이 없습니다."), unchanged);
+
+        assertTrue(body(admin, "/api/companies/ITM/excel-errors/terms").contains("\"columns\":[\"용어 한글 단어 집합\""));
+
+        byte[] requestFile = xlsx(head, new String[][] {
+                { "신규", "업로드용어번호 업로드용어번호", "업로드용어도메인", "" } });
+        int requests = jdbc.queryForObject("select count(*) from tb_rq_rqt", Integer.class);
+        assertEquals(400, mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(url)
+                .file(new org.springframework.mock.web.MockMultipartFile("file", "terms.xlsx", null, requestFile))
+                .with(csrf()).session(user)).andReturn().getResponse().getStatus());
+        assertTrue(upload(user, url, "terms.xlsx", requestFile, "신규 업로드").contains("\"registered\":1"));
+        assertEquals(requests + 1, jdbc.queryForObject("select count(*) from tb_rq_rqt", Integer.class));
+    }
+
     private String upload(MockHttpSession session, String path, String name, byte[] content, String reason)
             throws Exception {
         var builder = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(path)

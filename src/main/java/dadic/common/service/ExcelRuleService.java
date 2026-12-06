@@ -24,11 +24,16 @@ import dadic.common.web.ExcelFormRules;
 import dadic.common.web.XlsxReader;
 import dadic.common.row.CodeRow;
 import dadic.dictionary.mapper.DomainMapper;
+import dadic.dictionary.mapper.TermMapper;
 import dadic.dictionary.mapper.WordMapper;
+import dadic.dictionary.row.ForbiddenRow;
 import dadic.dictionary.row.StdDomainRow;
+import dadic.dictionary.row.TermRow;
 import dadic.dictionary.row.WordRow;
 import dadic.dictionary.service.DomainService;
 import dadic.dictionary.service.DomainService.DomainForm;
+import dadic.dictionary.service.TermService;
+import dadic.dictionary.service.TermService.TermForm;
 import dadic.dictionary.service.WordService;
 import dadic.dictionary.service.WordService.WordForm;
 
@@ -67,9 +72,13 @@ public class ExcelRuleService {
     private final WordService wordService;
     private final DomainMapper domainMapper;
     private final DomainService domainService;
+    private final TermMapper termMapper;
+    private final TermService termService;
 
     public ExcelRuleService(WordMapper wordMapper, CodeMapper codeMapper, WordService wordService,
-            DomainMapper domainMapper, DomainService domainService) {
+            DomainMapper domainMapper, DomainService domainService, TermMapper termMapper, TermService termService) {
+        this.termMapper = termMapper;
+        this.termService = termService;
         this.wordMapper = wordMapper;
         this.codeMapper = codeMapper;
         this.wordService = wordService;
@@ -254,6 +263,123 @@ public class ExcelRuleService {
                     fileSimilar));
         }
         return results;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Checked<TermForm>> checkTerms(String coId, List<XlsxReader.Line> lines) {
+        Map<String, StdDomainRow> domains = new HashMap<>();
+        Map<String, String> similar = new HashMap<>();
+        for (StdDomainRow row : domainMapper.findExport(coId, null, null, null)) {
+            domains.put(row.domainNm, row);
+            similar.putIfAbsent(similarKey(row.domainNm), row.domainNm);
+        }
+        Map<String, Integer> nameRows = new HashMap<>();
+        List<Checked<TermForm>> results = new ArrayList<>();
+        for (XlsxReader.Line line : lines) {
+            results.add(checkTerm(coId, line, domains, similar, nameRows));
+        }
+        return results;
+    }
+
+    private Checked<TermForm> checkTerm(String coId, XlsxReader.Line line, Map<String, StdDomainRow> domains,
+            Map<String, String> similar, Map<String, Integer> nameRows) {
+        Map<String, String> values = line.values();
+        String work = values.get(WORK);
+        String input = values.get("용어 한글 단어 집합");
+        if (work.isEmpty()) {
+            return result(line, NONE, "작업구분이 없어 처리하지 않습니다.", input, null, null);
+        }
+        if (line.formula()) {
+            return result(line, ERROR, "수식이 들어 있는 셀은 사용할 수 없습니다.", input, null, null);
+        }
+        boolean isNew = WORK_NEW.equals(work);
+        if (!isNew && !WORK_CHANGE.equals(work)) {
+            return result(line, ERROR, "작업구분은 신규 또는 수정이어야 합니다.", input, null, null);
+        }
+        if (input.isEmpty()) {
+            return result(line, ERROR, "용어 한글 단어 집합은 필수입니다.", input, null, null);
+        }
+        if (input.length() > 500) {
+            return result(line, ERROR, "단어 입력은 500자 이하로 입력하세요.", input, null, null);
+        }
+        List<String> names = new ArrayList<>();
+        for (String part : input.split("\\s+")) {
+            if (!part.isEmpty()) {
+                names.add(NamePolicy.normalize(part));
+            }
+        }
+        if (names.size() > 50) {
+            return result(line, ERROR, "단어는 50개까지 입력할 수 있습니다.", input, null, null);
+        }
+        String name = String.join("", names);
+        Map<String, WordRow> found = new HashMap<>();
+        for (WordRow row : wordMapper.findByNames(coId, names)) {
+            found.put(row.wordKornm, row);
+        }
+        List<Long> wordNos = new ArrayList<>();
+        for (String word : names) {
+            WordRow row = found.get(word);
+            if (row == null) {
+                List<ForbiddenRow> owners = wordMapper.findForbiddenOwners(coId, List.of(word));
+                String hint = owners.isEmpty() ? "등록되지 않은 단어입니다: " + word
+                        : "금칙어입니다: " + word + " (대표 단어: " + owners.get(0).wordKornm + ")";
+                return result(line, ERROR, hint, name, null, null);
+            }
+            wordNos.add(row.wordNo);
+        }
+        Integer firstRow = nameRows.putIfAbsent(name, line.rowNo());
+        if (firstRow != null) {
+            return result(line, ERROR, firstRow + "행에 같은 용어명이 있습니다.", name, null, null);
+        }
+        TermRow before = termMapper.findByName(coId, name);
+        List<WordRow> oldWords = before == null ? List.of() : termMapper.findWords(before.trmNo);
+        boolean sameWords = before != null && wordNos.equals(oldWords.stream().map(word -> word.wordNo).toList());
+        if (isNew && before != null) {
+            return sameWords ? result(line, SKIP, "이미 있는 용어입니다.", name, null, null)
+                    : result(line, ERROR, "이미 있는 용어(" + joinWords(oldWords) + ")와 이름이 같고 구성이 다릅니다.", name, null, null);
+        }
+        if (!isNew && before == null) {
+            return result(line, ERROR, "수정할 용어가 없습니다.", name, null, null);
+        }
+        if (!isNew && !sameWords) {
+            return result(line, ERROR, "단어 집합은 수정에서 바꿀 수 없습니다. 기존 구성: " + joinWords(oldWords), name, null,
+                    null);
+        }
+
+        Long domainNo = isNew ? null : before.domainNo;
+        String domainName = values.get("도메인");
+        if (!domainName.isEmpty()) {
+            StdDomainRow domain = domains.get(domainName);
+            if (domain == null || !"ACTIVE".equals(domain.stdStatCd)) {
+                String like = similar.get(similarKey(domainName));
+                return result(line, ERROR, "사용할 수 있는 도메인이 없습니다: " + domainName
+                        + (like == null || like.equals(domainName) ? "" : " (비슷한 이름: " + like + ")"), name, null, null);
+            }
+            domainNo = domain.domainNo;
+        }
+        if (domainNo == null) {
+            return result(line, ERROR, "도메인은 필수입니다.", name, null, null);
+        }
+        TermForm form = new TermForm(wordNos, domainNo, null,
+                pick(values.get("정의"), isNew, isNew ? null : before.definCnts), null, null);
+        boolean changed = true;
+        try {
+            if (isNew) {
+                termService.validateCreate(coId, form);
+            } else {
+                changed = termService.validateUpdate(coId, before.trmNo, form);
+            }
+        } catch (ResponseStatusException e) {
+            return result(line, ERROR, e.getReason(), name, null, null);
+        }
+        if (!changed) {
+            return result(line, SKIP, "바뀐 값이 없습니다.", name, null, null);
+        }
+        return result(line, isNew ? NEW : CHANGE, "", name, form, isNew ? null : before.trmNo);
+    }
+
+    private static String joinWords(List<WordRow> words) {
+        return String.join(" + ", words.stream().map(word -> word.wordKornm).toList());
     }
 
     private Map<String, String> namesToCodes(String groupId) {
