@@ -7,6 +7,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import dadic.advice.service.ExcelErrorService;
 import dadic.advice.service.ExcelErrorService.ErrorPage;
 import dadic.common.security.ViewContext;
+import dadic.common.service.ExcelDownloadService;
 import dadic.common.web.Xlsx;
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -23,20 +25,25 @@ import jakarta.servlet.http.HttpServletRequest;
 public class ExcelErrorApiController {
 
     private final ExcelErrorService errorService;
+    private final ExcelDownloadService downloadService;
 
-    public ExcelErrorApiController(ExcelErrorService errorService) {
+    public ExcelErrorApiController(ExcelErrorService errorService,
+            ExcelDownloadService downloadService) {
+        this.downloadService = downloadService;
         this.errorService = errorService;
     }
 
-    @GetMapping("/{target}.xlsx")
+    @PostMapping("/{target}.xlsx")
     public ResponseEntity<byte[]> download(@PathVariable String coId, @PathVariable String target,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(required = false) String fileName, @RequestParam(required = false) String result,
             @RequestParam(required = false) String reason, @RequestParam(required = false) Long uploadNo,
-            HttpServletRequest request) {
-        return Xlsx.errors(errorService.export(ViewContext.from(request), coId, target, from, to, fileName, result,
-                reason, uploadNo));
+            @RequestParam(required = false) String purpose, HttpServletRequest request) {
+        ViewContext context = ViewContext.from(request);
+        return downloadService.download(context, coId, errorService.targetCode(target), purpose,
+                () -> errorService.export(context, coId, target, from, to, fileName, result, reason, uploadNo),
+                Xlsx::errors);
     }
 
     @GetMapping("/{target}")

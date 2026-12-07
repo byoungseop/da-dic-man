@@ -117,8 +117,12 @@ class FlowIT {
                 .getContentAsString();
     }
 
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder xlsx(String path) {
+        return path.startsWith("/api/forms/") ? get(path) : post(path).with(csrf()).param("purpose", "통합 테스트");
+    }
+
     private String sheet(MockHttpSession session, String path) throws Exception {
-        byte[] bytes = mvc.perform(get(path).session(session)).andExpect(status().isOk()).andReturn().getResponse()
+        byte[] bytes = mvc.perform(xlsx(path).session(session)).andExpect(status().isOk()).andReturn().getResponse()
                 .getContentAsByteArray();
         StringBuilder text = new StringBuilder();
         try (var book = new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(bytes))) {
@@ -133,7 +137,7 @@ class FlowIT {
     }
 
     private String colors(MockHttpSession session, String path) throws Exception {
-        byte[] bytes = mvc.perform(get(path).session(session)).andExpect(status().isOk()).andReturn().getResponse()
+        byte[] bytes = mvc.perform(xlsx(path).session(session)).andExpect(status().isOk()).andReturn().getResponse()
                 .getContentAsByteArray();
         StringBuilder text = new StringBuilder();
         try (var book = new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(bytes))) {
@@ -151,7 +155,7 @@ class FlowIT {
     }
 
     private String legendTitles(MockHttpSession session, String path) throws Exception {
-        byte[] bytes = mvc.perform(get(path).session(session)).andExpect(status().isOk()).andReturn().getResponse()
+        byte[] bytes = mvc.perform(xlsx(path).session(session)).andExpect(status().isOk()).andReturn().getResponse()
                 .getContentAsByteArray();
         StringBuilder text = new StringBuilder();
         try (var book = new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(bytes))) {
@@ -579,16 +583,24 @@ class FlowIT {
         assertEquals(400, sendJson(post(url), user, word("수량", "QTY", "")).getResponse().getStatus());
         mvc.perform(get("/api/companies/ACME/words").session(user)).andExpect(status().isForbidden());
 
-        String disposition = mvc.perform(get(url + ".xlsx").session(user)).andReturn().getResponse()
+        String disposition = mvc.perform(xlsx(url + ".xlsx").session(user)).andReturn().getResponse()
                 .getHeader("Content-Disposition");
         assertTrue(disposition.matches("attachment; filename=\"DA-DIC-MAN-WORDS-[0-9]{12}[.]xlsx\""), disposition);
         String file = sheet(user, url + ".xlsx");
+        assertEquals("WORD|통합 테스트|true", jdbc.queryForObject("select trgt_sp_cd || '|' || prps_cnts || '|' || (tot_cnt > 0 and file_nm like 'DA-DIC-MAN-WORDS-%')::text from tb_ad_xls_dnld order by dnld_no desc limit 1", String.class));
+        int downloads = jdbc.queryForObject("select count(*) from tb_ad_xls_dnld", Integer.class);
+        mvc.perform(post(url + ".xlsx").with(csrf()).session(user)).andExpect(status().isBadRequest());
+        mvc.perform(post(url + ".xlsx").with(csrf()).session(user).param("purpose", "  ")).andExpect(status().isBadRequest());
+        mvc.perform(post(url + ".xlsx").with(csrf()).session(user).param("purpose", "가".repeat(501))).andExpect(status().isBadRequest());
+        mvc.perform(xlsx(url + ".xlsx?name=zzzzqq").session(user)).andExpect(status().isBadRequest());
+        mvc.perform(get(url + ".xlsx").session(user)).andExpect(status().is4xxClientError());
+        assertEquals(downloads, jdbc.queryForObject("select count(*) from tb_ad_xls_dnld", Integer.class));
         assertTrue(file.startsWith("한글명|영문 약어|영문 정식명|정의|분류어 여부|도메인 분류|이음동의어|금칙어|\n"), file);
         assertTrue(file.contains("고객|CUST|") && file.contains("|손님|\n"), file);
         assertFalse(sheet(user, url + ".xlsx?name=cust").contains("대금|"));
-        mvc.perform(get("/api/companies/ACME/words.xlsx").session(user)).andExpect(status().isForbidden());
-        mvc.perform(get(url + ".xlsx")).andExpect(status().isUnauthorized());
-        assertTrue(mvc.perform(get(url + ".xlsx?name=zzzzqq").session(user)).andExpect(status().isBadRequest())
+        mvc.perform(xlsx("/api/companies/ACME/words.xlsx").session(user)).andExpect(status().isForbidden());
+        mvc.perform(xlsx(url + ".xlsx")).andExpect(status().isUnauthorized());
+        assertTrue(mvc.perform(xlsx(url + ".xlsx?name=zzzzqq").session(user)).andExpect(status().isBadRequest())
                 .andReturn().getResponse().getContentAsString().contains("조회 결과가 없어 다운로드할 수 없습니다."));
 
         assertEquals("작업구분|한글명|영문 약어|영문 정식명|정의|분류어 여부|도메인 분류|금칙어|\n"
@@ -1501,7 +1513,7 @@ class FlowIT {
                 && errorFile.contains("임시저장(") && errorFile.contains("제외(") && errorFile.contains("없는 데이터 타입입니다"), errorFile);
         assertTrue(sheet(admin, "/api/companies/ITM/excel-errors/tables.xlsx?uploadNo=" + firstUpload + "&reason=TABLE_OTHER")
                 .contains("정상컬럼"));
-        mvc.perform(get("/api/companies/ITM/excel-errors/tables.xlsx?uploadNo=" + firstUpload + "&reason=NOPE").session(admin))
+        mvc.perform(xlsx("/api/companies/ITM/excel-errors/tables.xlsx?uploadNo=" + firstUpload + "&reason=NOPE").session(admin))
                 .andExpect(status().isBadRequest());
         String[][] reasons = {{"작업구분은 신규 또는 수정이어야 합니다.", "WORK"}, {"한글명은 필수입니다.", "REQUIRED"},
                 {"수식이 들어 있는 셀은 사용할 수 없습니다.", "REQUIRED"}, {"이미 있는 단어입니다.", "DUPLICATE"},
@@ -1511,12 +1523,12 @@ class FlowIT {
         for (String[] pair : reasons) {
             assertEquals(pair[1], dadic.common.service.ExcelHistoryService.reasonOf(pair[0]), pair[0]);
         }
-        byte[] errorBytes = mvc.perform(get("/api/companies/ITM/excel-errors/tables.xlsx?uploadNo=" + firstUpload).session(admin))
+        byte[] errorBytes = mvc.perform(xlsx("/api/companies/ITM/excel-errors/tables.xlsx?uploadNo=" + firstUpload).session(admin))
                 .andReturn().getResponse().getContentAsByteArray();
         String again = upload(admin, url + "/check?sysNo=9101", "errors.xlsx", errorBytes, null);
         assertTrue(again.contains("\"total\":3") && !again.contains("필요한 열이 없습니다"), again);
-        mvc.perform(get("/api/companies/ITM/excel-errors/tables.xlsx?uploadNo=" + firstUpload)).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/companies/ITM/excel-errors/unknown.xlsx").session(admin)).andExpect(status().isNotFound());
+        mvc.perform(xlsx("/api/companies/ITM/excel-errors/tables.xlsx?uploadNo=" + firstUpload)).andExpect(status().isUnauthorized());
+        mvc.perform(xlsx("/api/companies/ITM/excel-errors/unknown.xlsx").session(admin)).andExpect(status().isNotFound());
 
         byte[] second = xlsx(head, new String[][] {
                 { "컬럼추가", "업로드테이블A", "", "", "추가컬럼", "UPT_ADD", "", "VARCHAR(3)", "", "", "", "" },
@@ -1529,7 +1541,7 @@ class FlowIT {
         Long secondUpload = jdbc.queryForObject("select max(upld_no) from tb_ad_xls_upld where trgt_sp_cd = 'TABLE'", Long.class);
         String skippedFile = sheet(admin, "/api/companies/ITM/excel-errors/tables.xlsx?uploadNo=" + secondUpload);
         assertTrue(skippedFile.contains("건너뜀(중복·이미 있음) - ") && skippedFile.contains("필요 없으면 이 행을 지우세요"), skippedFile);
-        mvc.perform(get("/api/companies/ITM/excel-errors/tables.xlsx?uploadNo=999999999").session(admin)).andExpect(status().isBadRequest());
+        mvc.perform(xlsx("/api/companies/ITM/excel-errors/tables.xlsx?uploadNo=999999999").session(admin)).andExpect(status().isBadRequest());
         assertEquals("새 설명", jdbc.queryForObject("select column_desc from tb_sc_column where column_nm = '업로드용어고객업로드용어번호'"
                 + " and tbl_no in (select tbl_no from tb_sc_tbl where sys_no = 9101)", String.class));
 
@@ -1615,7 +1627,7 @@ class FlowIT {
         byte[] second = xlsx(head, new String[][] {
                 { "신규", "유효값시험코드", "08", "여덟", "", "", "", "", "", "", "" } });
         assertTrue(upload(user, url, "codes.xlsx", second, null).contains("\"registered\":1"));
-        assertEquals(200, mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/companies/ITM/code-values.xlsx")
+        assertEquals(200, mvc.perform(xlsx("/api/companies/ITM/code-values.xlsx")
                 .session(admin)).andReturn().getResponse().getStatus());
         assertEquals(200, mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/forms/codes.xlsx")
                 .session(admin)).andReturn().getResponse().getStatus());

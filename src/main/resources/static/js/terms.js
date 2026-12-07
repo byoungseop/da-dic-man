@@ -1,6 +1,7 @@
+import { excelDownloadPopup } from './excel-download-popup.js';
 import { menuButton } from './lib/menu-button.js';
 import { createPager } from './lib/pager.js';
-import { api, download, downloadForm, el, messageOf, wireDialogs } from './lib/ui.js';
+import { api, downloadForm, el, messageOf, wireDialogs } from './lib/ui.js';
 import { openUsage, usageButton } from './lib/usage.js';
 import { excelUploadPopup } from './excel-upload-popup.js';
 import { termPopup } from './term-popup.js';
@@ -60,7 +61,7 @@ field('newTerm').addEventListener('click', () => popup.open(null));
 menuButton(field('excelMenu'), {
   label: '엑셀 작업',
   items: [
-    { name: '엑셀 다운로드', onSelect: () => (field('total').dataset.count === '0' ? window.alert('조회 결과가 없어 다운로드할 수 없습니다.') : download(`${base}.xlsx?${new URLSearchParams(condition)}`)) },
+    { name: '엑셀 다운로드', onSelect: () => (field('total').dataset.count === '0' ? window.alert('조회 결과가 없어 다운로드할 수 없습니다.') : excelDownloadPopup({ label: '용어', count: field('total').dataset.count, url: `${base}.xlsx?${new URLSearchParams(condition)}` })) },
     { name: '양식 다운로드', onSelect: () => downloadForm('terms') },
     { name: '엑셀 업로드', onSelect: () => uploadPopup.open() },
   ],
