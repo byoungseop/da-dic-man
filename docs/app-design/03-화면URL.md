@@ -133,6 +133,9 @@
 | POST | `/api/companies/{회사ID}/tables` | 신규 등록(임시저장에서 등록 포함) | U | 임시저장이 있으면 작업 사용자만 |
 | PUT | `/api/companies/{회사ID}/tables/{번호}` | 수정 등록(병합) | U | 작업 사용자, 버전번호(LR-13) |
 | DELETE | `/api/companies/{회사ID}/tables/{번호}?version=` | 삭제 | U | 다른 사용자 수정 중이면 거부(LR-17) |
+| GET | `/api/companies/{회사ID}/tables/{번호}/keys`, `/key-columns` | FK/인덱스 팝업, 참조 컬럼 목록 | U | 수정 중인 테이블의 팝업은 409 |
+| POST, PUT, DELETE | `/api/companies/{회사ID}/tables/{번호}/indexes[/{번호}]` | 인덱스 저장·삭제 | U | 작업 회사, 등록한 테이블만 |
+| POST, PUT, DELETE | `/api/companies/{회사ID}/tables/{번호}/foreign-keys[/{번호}]` | 외래키 저장·삭제 | U | 작업 회사, 등록한 테이블만 |
 | POST | `/api/companies/{회사ID}/column-validations` | 편집 화면 표준 점검(채움 값 반환) | U | 저장하지 않음 |
 | POST | `/api/companies/{회사ID}/standard-marks` | 목록·상세 표준 점검(표시 갱신) | U | LR-33 |
 | GET | `/api/companies/{회사ID}/drafts` | 임시저장 관리 목록(SC-47) | A |  |
