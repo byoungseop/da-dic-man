@@ -108,13 +108,13 @@
 | GET | `/api/companies/{회사ID}/code-domains`, `/code-domains/options`, `/code-domains/{번호}/values`, `/code-domains/{번호}/values/all` | 유효값 화면(SC-27): 코드 도메인 목록(keyword로 도메인명·코드값·코드명·약어·영문 통합 조회), 상위 도메인 선택 목록, 유효값 목록(쪽 나눔), 상위 코드 선택용 전체 목록 | U | 소속이면 누구나 |
 | POST | `/api/companies/{회사ID}/code-domains/{번호}/values` | 유효값 추가(코드값 포함) | U | 작업 회사 소속, 바로 반영(R-S-10) |
 | PUT | `/api/companies/{회사ID}/code-domains/{번호}/values/{코드값}` | 유효값 변경(코드값 제외 전 항목) | U | 코드명·사용여부·상위 변경은 표준변경이력에 남김 |
-| POST | `/api/companies/{회사ID}/code-values.xlsx` | 유효값 엑셀 다운로드 | U | keyword. 본문 purpose(목적, 필수 500자), 다운로드 이력 저장 |
+| POST | `/api/companies/{회사ID}/code-values.xlsx` | 유효값 엑셀 다운로드 | U | keyword. 본문 purpose(목적, 필수. 500자를 넘으면 490자로 잘라 저장), 다운로드 이력 저장 |
 | POST | `/api/companies/{회사ID}/code-values/upload`, `/upload/check` | 유효값 엑셀 업로드 | U | 신청사유 없음, 바로 저장 |
 | GET | `/api/companies/{회사ID}/domains?usable=true&keyword=` | 도메인 검색(SC-48) | U | 사용 상태 |
 | GET | `/api/companies/{회사ID}/terms?usable=true&keyword=` | 용어 검색(SC-43) | U | 사용 불가 제외 |
 | POST | `/api/companies/{회사ID}/terms/compositions` | 단어분리로 용어명·영문명 구성 | U | 저장하지 않음 |
 | GET | `/api/companies/{회사ID}/terms/{번호}/validation` | 용어 표준 점검 | U | 저장하지 않음 |
-| POST | `/api/companies/{회사ID}/{종류}.xlsx` | 목록 다운로드 | U | 본문 purpose(목적, 필수 500자), 다운로드 이력 저장 |
+| POST | `/api/companies/{회사ID}/{종류}.xlsx` | 목록 다운로드 | U | 본문 purpose(목적, 필수. 500자를 넘으면 490자로 잘라 저장), 다운로드 이력 저장 |
 | GET | `/api/companies/{회사ID}/{단수}-uploads/template` | 업로드 양식 | U |  |
 | POST | `/api/companies/{회사ID}/{단수}-uploads/validations` | 파일 또는 수정한 행 점검(SC-30) | U | 저장하지 않음, R-M-20 |
 | POST | `/api/companies/{회사ID}/{단수}-uploads` | 저장 또는 신청 | U | 다시 점검 |
@@ -145,7 +145,9 @@
 | DELETE | `/api/companies/{회사ID}/drafts/{임시번호}` | 수정 취소(수정본), 삭제(신규) | U | 작업 사용자·A. 구분은 서버가 하고 이력을 남김(LR-31) |
 | GET | `/api/companies/{회사ID}/drafts/{임시번호}/worker-candidates` | 새 작업 사용자 후보 | A | RC-15 |
 | PUT | `/api/companies/{회사ID}/drafts/{임시번호}/worker` | 작업 사용자 변경 | A | 사유 필수(R-T-18) |
-| POST | `/api/companies/{회사ID}/tables.xlsx` | 목록 다운로드 | U | 본문 purpose(목적, 필수 500자), 다운로드 이력 저장 |
+| POST | `/api/companies/{회사ID}/tables.xlsx` | 목록 다운로드 | U | 본문 purpose(목적, 필수. 500자를 넘으면 490자로 잘라 저장), 다운로드 이력 저장 |
+| GET | `/api/companies/{회사ID}/ddl-summary` | DDL 생성 팝업의 정보·건수 | U | 목록 조회 조건, sysNo 필수 |
+| POST | `/api/companies/{회사ID}/ddl.sql` | DDL 파일 다운로드 | U | 조회 조건 + tables·indexes·foreignKeys(하나 이상), 본문 purpose(500자를 넘으면 490자로 잘라 저장), 이력 저장 |
 | GET | `/api/companies/{회사ID}/table-uploads/template` | 업로드 양식 | U |  |
 | POST | `/api/companies/{회사ID}/table-uploads/validations` | 점검(SC-45) | U | 저장하지 않음 |
 | POST | `/api/companies/{회사ID}/table-uploads` | 등록 또는 임시저장 | U | 신규 테이블만(R-T-17) |
