@@ -19,13 +19,26 @@ const emptyRow = (columns, text) => el('tr', {}, el('td', { colspan: String(colu
 
 const statusBadge = (status) => el('span', { class: STATUS[status].badge, text: STATUS[status].name });
 
+const keyCell = (item) => {
+  if (item.status === 'NEW_DRAFT') {
+    return el('td');
+  }
+  if (item.status === 'EDITING') {
+    return el('td', { class: 'hint', text: '수정 중' });
+  }
+  return el('td', {}, el('a', { href: '#', text: `FK ${item.foreignKeyCount} · 인덱스 ${item.indexCount}`, onclick: (event) => {
+    event.preventDefault();
+    popup.openKeys(item.tableNo);
+  } }));
+};
+
 const pager = createPager(field('pager'), () => load());
 
 const load = async () => {
   const params = new URLSearchParams({ ...condition, ...pager.params() });
   const result = await api('GET', `${company}/tables?${params}`);
   if (!result.ok) {
-    tableRows.replaceChildren(emptyRow(7, messageOf(result, '불러오지 못했습니다.')));
+    tableRows.replaceChildren(emptyRow(8, messageOf(result, '불러오지 못했습니다.')));
     return;
   }
   const data = result.data;
@@ -47,11 +60,12 @@ const load = async () => {
         el('td', { text: String(item.columnCount) }),
         el('td', { text: String(item.nonStandardCount) }),
         el('td', { text: item.workerNm || '' }),
-        el('td', { text: item.modifiedAt || '' })),
+        el('td', { text: item.modifiedAt || '' }),
+        keyCell(item)),
     ),
   );
   if (data.items.length === 0) {
-    tableRows.replaceChildren(emptyRow(7, '조회 결과가 없습니다.'));
+    tableRows.replaceChildren(emptyRow(8, '조회 결과가 없습니다.'));
   }
   field('tableScroll').scrollTop = 0;
 };

@@ -587,14 +587,14 @@ class FlowIT {
                 .getHeader("Content-Disposition");
         assertTrue(disposition.matches("attachment; filename=\"DA-DIC-MAN-WORDS-[0-9]{12}[.]xlsx\""), disposition);
         String file = sheet(user, url + ".xlsx");
-        assertEquals("WORD|통합 테스트|true", jdbc.queryForObject("select trgt_sp_cd || '|' || prps_cnts || '|' || (tot_cnt > 0 and file_nm like 'DA-DIC-MAN-WORDS-%')::text from tb_ad_xls_dnld order by dnld_no desc limit 1", String.class));
-        int downloads = jdbc.queryForObject("select count(*) from tb_ad_xls_dnld", Integer.class);
+        assertEquals("WORD|통합 테스트|true", jdbc.queryForObject("select trgt_sp_cd || '|' || prps_cnts || '|' || (tot_cnt > 0 and file_nm like 'DA-DIC-MAN-WORDS-%')::text from tb_ad_file_dnld order by dnld_no desc limit 1", String.class));
+        int downloads = jdbc.queryForObject("select count(*) from tb_ad_file_dnld", Integer.class);
         mvc.perform(post(url + ".xlsx").with(csrf()).session(user)).andExpect(status().isBadRequest());
         mvc.perform(post(url + ".xlsx").with(csrf()).session(user).param("purpose", "  ")).andExpect(status().isBadRequest());
         mvc.perform(post(url + ".xlsx").with(csrf()).session(user).param("purpose", "가".repeat(501))).andExpect(status().isBadRequest());
         mvc.perform(xlsx(url + ".xlsx?name=zzzzqq").session(user)).andExpect(status().isBadRequest());
         mvc.perform(get(url + ".xlsx").session(user)).andExpect(status().is4xxClientError());
-        assertEquals(downloads, jdbc.queryForObject("select count(*) from tb_ad_xls_dnld", Integer.class));
+        assertEquals(downloads, jdbc.queryForObject("select count(*) from tb_ad_file_dnld", Integer.class));
         assertTrue(file.startsWith("한글명|영문 약어|영문 정식명|정의|분류어 여부|도메인 분류|이음동의어|금칙어|\n"), file);
         assertTrue(file.contains("고객|CUST|") && file.contains("|손님|\n"), file);
         assertFalse(sheet(user, url + ".xlsx?name=cust").contains("대금|"));
@@ -898,6 +898,124 @@ class FlowIT {
         mvc.perform(get(url).session(reader)).andExpect(status().isNotFound());
         mvc.perform(get("/api/companies/NONE/tables").session(reader)).andExpect(status().isForbidden());
         mvc.perform(get("/tables").session(reader)).andExpect(status().isOk());
+    }
+
+    @Test
+    @Order(16)
+    void tableKeyFlow() throws Exception {
+        Assumptions.assumeTrue(adminCommandService.roleCount() == 3, "seed data is required");
+        MockHttpSession reader = loginAs("reader@company.com");
+        String tables = "/api/companies/ITM/tables";
+        String parentId = column(null, "부모번호", "PARENT_NO", null, null, "VARCHAR(20)", "Y", "N");
+        String parentNm = column(null, "부모이름", "PARENT_NM", null, null, "VARCHAR(100)", "N", "N");
+        String childId = column(null, "자식번호", "CHILD_NO", null, null, "VARCHAR(20)", "Y", "N");
+        String childRef = column(null, "부모번호", "PARENT_NO", null, null, "VARCHAR(20)", "N", "N");
+        String childMemo = column(null, "자식메모", "CHILD_MEMO", null, null, "VARCHAR(100)", "N", "N");
+        assertEquals(201, sendJson(post(tables), reader, table(null, "키부모", "TB_KPARENT", null, null, parentId, parentNm))
+                .getResponse().getStatus());
+        assertEquals(201, sendJson(post(tables), reader,
+                table(null, "키자식", "TB_KCHILD", null, null, childId, childRef, childMemo)).getResponse().getStatus());
+        long parent = jdbc.queryForObject("select tbl_no from tb_sc_tbl where tbl_nm = '키부모'", Long.class);
+        long child = jdbc.queryForObject("select tbl_no from tb_sc_tbl where tbl_nm = '키자식'", Long.class);
+        long pNo = columnNo(parent, "부모번호");
+        long pName = columnNo(parent, "부모이름");
+        long cNo = columnNo(child, "자식번호");
+        long cRef = columnNo(child, "부모번호");
+        long cMemo = columnNo(child, "자식메모");
+        String url = tables + "/" + child;
+
+        String index = "{\"name\":\"ix_kchild_01\",\"uniqueYn\":\"N\",\"memo\":\"IDX_TS\",\"columns\":[{\"columnNo\":" + cMemo
+                + ",\"sort\":\"DESC\"},{\"columnNo\":" + cRef + ",\"sort\":\"ASC\"}]}";
+        assertEquals(201, sendJson(post(url + "/indexes"), reader, index).getResponse().getStatus());
+        assertEquals(409, sendJson(post(url + "/indexes"), reader, index).getResponse().getStatus());
+        assertEquals(400, sendJson(post(url + "/indexes"), reader, "{\"name\":\"IX_NONE\",\"columns\":[]}")
+                .getResponse().getStatus());
+        assertEquals(400, sendJson(post(url + "/indexes"), reader, "{\"name\":\"IX_OTHER\",\"columns\":[{\"columnNo\":"
+                + pNo + ",\"sort\":\"ASC\"}]}").getResponse().getStatus());
+        long idxNo = jdbc.queryForObject("select idx_no from tb_sc_idx where tbl_no = ?", Long.class, child);
+        assertEquals(204, sendJson(put(url + "/indexes/" + idxNo), reader, index).getResponse().getStatus());
+        assertEquals(2, count("tb_sc_idx_column where idx_no = " + idxNo));
+
+        String head = "{\"name\":\"FK_KCHILD_01\",\"refTableNo\":" + parent + ",\"deleteRule\":";
+        String pair = ",\"columns\":[{\"columnNo\":" + cRef + ",\"refColumnNo\":";
+        assertEquals(400, sendJson(post(url + "/foreign-keys"), reader, head + "\"NO_ACTION\"" + pair + pName + "}]}")
+                .getResponse().getStatus());
+        assertEquals(400, sendJson(post(url + "/foreign-keys"), reader, head + "\"SET_NULL\",\"columns\":[{\"columnNo\":"
+                + cNo + ",\"refColumnNo\":" + pNo + "}]}").getResponse().getStatus());
+        assertEquals(201, sendJson(post(url + "/foreign-keys"), reader, head + "\"SET_NULL\"" + pair + pNo + "}]}")
+                .getResponse().getStatus());
+        String parentUrl = tables + "/" + parent;
+        assertEquals(400, sendJson(post(parentUrl + "/foreign-keys"), reader, head + "\"NO_ACTION\",\"columns\":[{\"columnNo\":"
+                + pNo + ",\"refColumnNo\":" + pNo + "}]}").getResponse().getStatus());
+        String keyColumns = body(reader, parentUrl + "/key-columns");
+        assertTrue(keyColumns.contains("PARENT_NO") && !keyColumns.contains("PARENT_NM"), keyColumns);
+        String second = "{\"name\":\"FK_KCHILD_02\",\"refTableNo\":" + parent + ",\"deleteRule\":\"NO_ACTION\",\"columns\":[{\"columnNo\":"
+                + cMemo + ",\"refColumnNo\":" + pName + "}]}";
+        String both = "{\"name\":\"UX_KPARENT_02\",\"uniqueYn\":\"Y\",\"columns\":[{\"columnNo\":" + pName
+                + ",\"sort\":\"ASC\"},{\"columnNo\":" + pNo + ",\"sort\":\"ASC\"}]}";
+        assertEquals(201, sendJson(post(parentUrl + "/indexes"), reader, both).getResponse().getStatus());
+        assertEquals(400, sendJson(post(url + "/foreign-keys"), reader, second).getResponse().getStatus());
+        String single = "{\"name\":\"UX_KPARENT_01\",\"uniqueYn\":\"Y\",\"columns\":[{\"columnNo\":" + pName
+                + ",\"sort\":\"ASC\"}]}";
+        assertEquals(201, sendJson(post(parentUrl + "/indexes"), reader, single).getResponse().getStatus());
+        assertEquals(201, sendJson(post(url + "/foreign-keys"), reader, second).getResponse().getStatus());
+        long uniqueNo = jdbc.queryForObject("select idx_no from tb_sc_idx where idx_eng_nm = 'UX_KPARENT_01'", Long.class);
+        assertEquals(409, sendJson(delete(parentUrl + "/indexes/" + uniqueNo), reader, "{}").getResponse().getStatus());
+        assertEquals(409, sendJson(put(parentUrl + "/indexes/" + uniqueNo), reader,
+                single.replace("\"uniqueYn\":\"Y\"", "\"uniqueYn\":\"N\"")).getResponse().getStatus());
+        String noPk = column(pNo, "부모번호", "PARENT_NO", null, null, "VARCHAR(20)", "N", "Y");
+        String sameName = column(pName, "부모이름", "PARENT_NM", null, null, "VARCHAR(100)", "N", "N");
+        assertEquals(409, sendJson(put(parentUrl), reader, table(parent, null, null, 1L, null, noPk, sameName))
+                .getResponse().getStatus());
+        String[] head2 = { "작업구분", "테이블명", "영문 테이블명", "테이블 정의", "컬럼 논리명", "컬럼 물리명", "도메인", "데이터타입", "PK", "NN",
+                "기본값", "설명" };
+        String blockedUpload = upload(reader, tables + "/upload/check?sysNo=9001", "schema.xlsx", xlsx(head2, new String[][] {
+                { "컬럼수정", "키부모", "", "", "부모번호", "", "", "", "N", "", "", "" },
+                { "컬럼수정", "키자식", "", "", "부모번호", "", "", "VARCHAR(30)", "", "", "", "" } }), null);
+        assertTrue(blockedUpload.contains("\"errors\":2") && blockedUpload.contains("PK·유일 인덱스가 없어지므로")
+                && blockedUpload.contains("타입·길이를 바꿀 수 없습니다"), blockedUpload);
+        long bothNo = jdbc.queryForObject("select idx_no from tb_sc_idx where idx_eng_nm = 'UX_KPARENT_02'", Long.class);
+        assertEquals(204, sendJson(delete(parentUrl + "/indexes/" + bothNo), reader, "{}").getResponse().getStatus());
+        long secondNo = jdbc.queryForObject("select fk_no from tb_sc_fk where fk_eng_nm = 'FK_KCHILD_02'", Long.class);
+        assertEquals(204, sendJson(delete(url + "/foreign-keys/" + secondNo), reader, "{}").getResponse().getStatus());
+        assertEquals(204, sendJson(delete(parentUrl + "/indexes/" + uniqueNo), reader, "{}").getResponse().getStatus());
+
+        String view = body(reader, url + "/keys");
+        assertTrue(view.contains("IX_KCHILD_01") && view.contains("FK_KCHILD_01") && view.contains("\"sort\":\"DESC\""), view);
+        assertTrue(body(reader, tables + "?name=TB_KCHILD").contains("\"indexCount\":1,\"foreignKeyCount\":1"));
+
+        String keptId = column(cNo, "자식번호", "CHILD_NO", null, null, "VARCHAR(20)", "Y", "N");
+        String keptRef = column(cRef, "부모번호", "PARENT_NO", null, null, "VARCHAR(20)", "N", "N");
+        String keptMemo = column(cMemo, "자식메모", "CHILD_MEMO", null, null, "VARCHAR(100)", "N", "N");
+        String longRef = column(cRef, "부모번호", "PARENT_NO", null, null, "VARCHAR(30)", "N", "N");
+        String requiredRef = column(cRef, "부모번호", "PARENT_NO", null, null, "VARCHAR(20)", "N", "Y");
+        String droppedMemo = keptMemo.replace("\"deleteYn\":\"N\"", "\"deleteYn\":\"Y\"");
+        for (String[] changed : new String[][] { { keptId, longRef, keptMemo }, { keptId, requiredRef, keptMemo },
+                { keptId, keptRef, droppedMemo } }) {
+            assertEquals(409, sendJson(put(url), reader, table(child, null, null, 1L, null, changed)).getResponse()
+                    .getStatus());
+        }
+        String widerParent = column(pNo, "부모번호", "PARENT_NO", null, null, "VARCHAR(30)", "Y", "N");
+        String keptName = column(pName, "부모이름", "PARENT_NM", null, null, "VARCHAR(100)", "N", "N");
+        assertEquals(409, sendJson(put(tables + "/" + parent), reader,
+                table(parent, null, null, 1L, null, widerParent, keptName)).getResponse().getStatus());
+        assertEquals(409, sendJson(delete(tables + "/" + parent + "?version=1"), reader, "{}").getResponse().getStatus());
+        String widerMemo = column(cMemo, "자식메모", "CHILD_MEMO", null, null, "VARCHAR(200)", "N", "N");
+        assertEquals(200, sendJson(put(url), reader, table(child, null, null, 1L, null, keptId, keptRef, widerMemo))
+                .getResponse().getStatus());
+
+        assertEquals(201, sendJson(post("/api/companies/ITM/drafts"), reader,
+                table(child, null, null, 2L, null, keptId, keptRef, widerMemo)).getResponse().getStatus());
+        mvc.perform(get(url + "/keys").session(reader)).andExpect(status().isConflict());
+        assertEquals(409, sendJson(delete(url + "/indexes/" + idxNo), reader, "{}").getResponse().getStatus());
+        long draftNo = jdbc.queryForObject("select temp_tbl_no from tb_sc_temp_tbl where tbl_no = ?", Long.class, child);
+        assertEquals(204, sendJson(delete("/api/companies/ITM/drafts/" + draftNo), reader, "{}").getResponse().getStatus());
+
+        assertEquals(204, sendJson(delete(url + "/indexes/" + idxNo), reader, "{}").getResponse().getStatus());
+        assertEquals(204, sendJson(delete(url + "?version=2"), reader, "{}").getResponse().getStatus());
+        assertEquals(0, count("tb_sc_fk where tbl_no = " + child + " and del_yn = 'N'"));
+        assertEquals(204, sendJson(delete(tables + "/" + parent + "?version=1"), reader, "{}").getResponse().getStatus());
+        mvc.perform(get("/api/companies/NONE/tables/" + parent + "/keys").session(reader)).andExpect(status().isForbidden());
     }
 
     @Test

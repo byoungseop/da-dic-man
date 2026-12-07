@@ -77,7 +77,9 @@
     <select id="findList" resultType="dadic.schema.row.TableRow">
         select v.tbl_no, v.temp_tbl_no, v.sys_no, s.sys_nm, v.tbl_nm, v.tbl_eng_nm, v.status, v.wrk_user_no,
                (select u.user_nm from tb_us_user u where u.user_no = v.wrk_user_no) as wrk_user_nm,
-               v.mod_dttm, n.column_count, n.non_standard_count
+               v.mod_dttm, n.column_count, n.non_standard_count,
+               (select count(*) from tb_sc_idx i where i.tbl_no = v.tbl_no and i.del_yn = 'N') as index_count,
+               (select count(*) from tb_sc_fk f where f.tbl_no = v.tbl_no and f.del_yn = 'N') as foreign_key_count
         <include refid="listFrom"/>
          order by s.sys_nm, v.tbl_nm, v.tbl_no
          limit #{limit} offset #{offset}

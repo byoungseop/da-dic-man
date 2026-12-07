@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="dadic.schema.mapper.TableKeyMapper">
+
+    <select id="findRefTables" resultType="dadic.schema.row.TableRow">
+        select tbl_no, tbl_nm, tbl_eng_nm from tb_sc_tbl where sys_no = #{sysNo} and del_yn = 'N' order by tbl_eng_nm
+    </select>
+
+    <select id="findIndexes" resultType="dadic.schema.row.KeyRow">
+        select idx_no as key_no, tbl_no, idx_eng_nm as key_eng_nm, uniq_yn, idx_desc as key_desc, opt_memo_cnts
+          from tb_sc_idx
+         where tbl_no = #{tblNo} and del_yn = 'N'
+         order by idx_eng_nm
+    </select>
+
+    <select id="findIndexColumns" resultType="dadic.schema.row.KeyColumnRow">
+        select c.idx_no as key_no, c.column_no, c.sort_drct_cd
+          from tb_sc_idx i
+          join tb_sc_idx_column c on c.idx_no = i.idx_no
+         where i.tbl_no = #{tblNo} and i.del_yn = 'N'
+         order by c.idx_no, c.idx_column_seqno
+    </select>
+
+    <select id="findForeignKeys" resultType="dadic.schema.row.KeyRow">
+        select fk_no as key_no, tbl_no, ref_tbl_no, fk_eng_nm as key_eng_nm, del_rule_cd, fk_desc as key_desc
+          from tb_sc_fk
+         where tbl_no = #{tblNo} and del_yn = 'N'
+         order by fk_eng_nm
+    </select>
+
+    <select id="findForeignKeyColumns" resultType="dadic.schema.row.KeyColumnRow">
+        select c.fk_no as key_no, c.column_no, c.ref_column_no
+          from tb_sc_fk f
+          join tb_sc_fk_column c on c.fk_no = f.fk_no
+         where f.tbl_no = #{tblNo} and f.del_yn = 'N'
+         order by c.fk_no, c.fk_column_seqno
+    </select>
+
+    <select id="findUsages" resultType="dadic.schema.row.KeyUsageRow">
+        select c.column_no, 'INDEX' as kind, i.idx_eng_nm as key_eng_nm, t.tbl_eng_nm, null as del_rule_cd
+          from tb_sc_idx i
+          join tb_sc_idx_column c on c.idx_no = i.idx_no
+          join tb_sc_tbl t on t.tbl_no = i.tbl_no
+         where i.tbl_no = #{tblNo} and i.del_yn = 'N'
+         union all
+        select c.column_no, 'FK', f.fk_eng_nm, t.tbl_eng_nm, f.del_rule_cd
+          from tb_sc_fk f
+          join tb_sc_fk_column c on c.fk_no = f.fk_no
+          join tb_sc_tbl t on t.tbl_no = f.tbl_no
+         where f.tbl_no = #{tblNo} and f.del_yn = 'N'
+         union all
+        select c.ref_column_no, 'REF', f.fk_eng_nm, t.tbl_eng_nm, f.del_rule_cd
+          from tb_sc_fk f
+          join tb_sc_fk_column c on c.fk_no = f.fk_no
+          join tb_sc_tbl t on t.tbl_no = f.tbl_no
+         where f.ref_tbl_no = #{tblNo} and f.del_yn = 'N' and t.del_yn = 'N'
+         order by kind, key_eng_nm
+    </select>
+
+    <select id="findReferrers" resultType="dadic.schema.row.KeyUsageRow">
+        select f.fk_eng_nm as key_eng_nm, t.tbl_eng_nm
+          from tb_sc_fk f
+          join tb_sc_tbl t on t.tbl_no = f.tbl_no
+         where f.ref_tbl_no = #{tblNo} and f.tbl_no &lt;&gt; #{tblNo} and f.del_yn = 'N' and t.del_yn = 'N'
+         order by t.tbl_eng_nm, f.fk_eng_nm
+    </select>
+
+    <select id="findIncomingColumns" resultType="dadic.schema.row.KeyUsageRow">
+        select c.ref_column_no as column_no, f.fk_eng_nm as key_eng_nm, t.tbl_eng_nm
+          from tb_sc_fk f
+          join tb_sc_fk_column c on c.fk_no = f.fk_no
+          join tb_sc_tbl t on t.tbl_no = f.tbl_no
+         where f.ref_tbl_no = #{tblNo} and f.del_yn = 'N' and t.del_yn = 'N'
+         order by t.tbl_eng_nm, f.fk_eng_nm
+    </select>
+
+    <select id="countIndexName" resultType="int">
+        select count(*)
+          from tb_sc_idx i
+          join tb_sc_tbl t on t.tbl_no = i.tbl_no
+         where t.sys_no = #{sysNo} and t.del_yn = 'N' and i.del_yn = 'N' and upper(i.idx_eng_nm) = #{name}
+        <if test="excludeNo != null">
+           and i.idx_no &lt;&gt; #{excludeNo}
+        </if>
+    </select>
+
+    <select id="countForeignKeyName" resultType="int">
+        select count(*) from tb_sc_fk where tbl_no = #{tblNo} and del_yn = 'N' and upper(fk_eng_nm) = #{name}
+        <if test="excludeNo != null">
+           and fk_no &lt;&gt; #{excludeNo}
+        </if>
+    </select>
+
+    <insert id="insertIndex" useGeneratedKeys="true" keyProperty="key.keyNo" keyColumn="idx_no">
+        insert into tb_sc_idx (tbl_no, idx_eng_nm, uniq_yn, idx_desc, opt_memo_cnts, del_yn, reg_dttm, reg_user_no, mod_dttm, mod_user_no)
+        values (#{key.tblNo}, #{key.keyEngNm}, #{key.uniqYn}, #{key.keyDesc,jdbcType=VARCHAR},
+                #{key.optMemoCnts,jdbcType=VARCHAR}, 'N', #{now}, #{userNo}, #{now}, #{userNo})
+    </insert>
+
+    <update id="updateIndex">
+        update tb_sc_idx
+           set idx_eng_nm = #{key.keyEngNm}, uniq_yn = #{key.uniqYn}, idx_desc = #{key.keyDesc,jdbcType=VARCHAR},
+               opt_memo_cnts = #{key.optMemoCnts,jdbcType=VARCHAR}, mod_dttm = #{now}, mod_user_no = #{userNo}
+         where idx_no = #{key.keyNo}
+    </update>
+
+    <update id="deleteIndex">
+        update tb_sc_idx set del_yn = 'Y', mod_dttm = #{now}, mod_user_no = #{userNo} where idx_no = #{keyNo}
+    </update>
+
+    <delete id="deleteIndexColumns">
+        delete from tb_sc_idx_column where idx_no = #{keyNo}
+    </delete>
+
+    <insert id="insertIndexColumn">
+        insert into tb_sc_idx_column (idx_no, idx_column_seqno, column_no, sort_drct_cd, reg_dttm, reg_user_no, mod_dttm, mod_user_no)
+        values (#{column.keyNo}, #{seqno}, #{column.columnNo}, #{column.sortDrctCd}, #{now}, #{userNo}, #{now}, #{userNo})
+    </insert>
+
+    <insert id="insertForeignKey" useGeneratedKeys="true" keyProperty="key.keyNo" keyColumn="fk_no">
+        insert into tb_sc_fk (tbl_no, ref_tbl_no, fk_eng_nm, del_rule_cd, fk_desc, del_yn, reg_dttm, reg_user_no, mod_dttm, mod_user_no)
+        values (#{key.tblNo}, #{key.refTblNo}, #{key.keyEngNm}, #{key.delRuleCd},
+                #{key.keyDesc,jdbcType=VARCHAR}, 'N', #{now}, #{userNo}, #{now}, #{userNo})
+    </insert>
+
+    <update id="updateForeignKey">
+        update tb_sc_fk
+           set ref_tbl_no = #{key.refTblNo}, fk_eng_nm = #{key.keyEngNm}, del_rule_cd = #{key.delRuleCd},
+               fk_desc = #{key.keyDesc,jdbcType=VARCHAR}, mod_dttm = #{now},
+               mod_user_no = #{userNo}
+         where fk_no = #{key.keyNo}
+    </update>
+
+    <update id="deleteForeignKey">
+        update tb_sc_fk set del_yn = 'Y', mod_dttm = #{now}, mod_user_no = #{userNo} where fk_no = #{keyNo}
+    </update>
+
+    <delete id="deleteForeignKeyColumns">
+        delete from tb_sc_fk_column where fk_no = #{keyNo}
+    </delete>
+
+    <insert id="insertForeignKeyColumn">
+        insert into tb_sc_fk_column (fk_no, fk_column_seqno, column_no, ref_column_no, reg_dttm, reg_user_no, mod_dttm, mod_user_no)
+        values (#{column.keyNo}, #{seqno}, #{column.columnNo}, #{column.refColumnNo}, #{now}, #{userNo}, #{now}, #{userNo})
+    </insert>
+
+    <update id="deleteTableIndexes">
+        update tb_sc_idx set del_yn = 'Y', mod_dttm = #{now}, mod_user_no = #{userNo} where tbl_no = #{tblNo} and del_yn = 'N'
+    </update>
+
+    <update id="deleteTableForeignKeys">
+        update tb_sc_fk set del_yn = 'Y', mod_dttm = #{now}, mod_user_no = #{userNo} where tbl_no = #{tblNo} and del_yn = 'N'
+    </update>
+</mapper>

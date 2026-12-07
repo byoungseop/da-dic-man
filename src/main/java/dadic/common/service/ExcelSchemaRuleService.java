@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,9 +23,12 @@ import dadic.dictionary.mapper.TermMapper;
 import dadic.dictionary.row.StdDomainRow;
 import dadic.dictionary.row.TermRow;
 import dadic.dictionary.service.DomainService;
+import dadic.schema.mapper.TableKeyMapper;
 import dadic.schema.mapper.TableMapper;
 import dadic.schema.row.ColumnDefRow;
+import dadic.schema.row.KeyUsageRow;
 import dadic.schema.row.TableRow;
+import dadic.schema.service.TableKeyService;
 import dadic.schema.service.TableService.ColumnForm;
 import dadic.schema.service.TableService.TableForm;
 
@@ -125,9 +129,13 @@ public class ExcelSchemaRuleService {
     private final TermMapper termMapper;
     private final DomainMapper domainMapper;
     private final CodeMapper codeMapper;
+    private final TableKeyMapper keyMapper;
+    private final TableKeyService keyService;
 
     public ExcelSchemaRuleService(TableMapper tableMapper, TermMapper termMapper, DomainMapper domainMapper,
-            CodeMapper codeMapper) {
+            CodeMapper codeMapper, TableKeyMapper keyMapper, TableKeyService keyService) {
+        this.keyService = keyService;
+        this.keyMapper = keyMapper;
         this.tableMapper = tableMapper;
         this.termMapper = termMapper;
         this.domainMapper = domainMapper;
@@ -239,17 +247,56 @@ public class ExcelSchemaRuleService {
             }
         }
         List<Col> original = columns.stream().map(Col::copy).toList();
+        List<KeyUsageRow> usages = isNew || table == null ? List.of() : keyMapper.findUsages(table.tblNo);
         for (Item row : rows) {
             if (!row.pending()) {
                 continue;
             }
             try {
                 applyRow(coId, row, isNew, columns, original, types, terms);
+                checkKeys(row, columns, original, usages);
+                if (!isNew && table != null) {
+                    checkPrimaryKey(row, table.tblNo, columns, original);
+                }
             } catch (Fail e) {
                 row.fail(e.getMessage());
             }
         }
         return decide(sysNo, errorTempSave, all, table, tableName, engName, definition, columns);
+    }
+
+    private static void checkKeys(Item row, List<Col> columns, List<Col> original, List<KeyUsageRow> usages) {
+        Col before = find(original, row.column);
+        Col after = find(columns, row.column);
+        if (before == null || after == null) {
+            return;
+        }
+        boolean typeChanged = !Objects.equals(before.type, after.type) || !Objects.equals(before.length, after.length)
+                || !Objects.equals(before.scale, after.scale);
+        String reason = TableKeyService.blockReason(usages, before.columnNo, before.name, false, typeChanged,
+                !"Y".equals(before.nn) && "Y".equals(after.nn));
+        if (reason != null) {
+            throw new Fail(reason);
+        }
+    }
+
+    private void checkPrimaryKey(Item row, Long tblNo, List<Col> columns, List<Col> original) {
+        Col before = find(original, row.column);
+        Col after = find(columns, row.column);
+        boolean wasPk = before != null && "Y".equals(before.pk);
+        if (after == null || wasPk == "Y".equals(after.pk)) {
+            return;
+        }
+        String reason = keyService.primaryKeyReason(tblNo, primaryKey(original), primaryKey(columns));
+        if (reason != null) {
+            throw new Fail(reason);
+        }
+    }
+
+    private static Set<Long> primaryKey(List<Col> columns) {
+        return IntStream.range(0, columns.size()).filter(i -> "Y".equals(columns.get(i).pk))
+                .mapToObj(i -> columns.get(i).columnNo == null ? Long.valueOf(-i - 1) : columns.get(i).columnNo)
+                .collect(Collectors.toSet());
     }
 
     private void checkNewTable(Long sysNo, String tableName, String engName, String definition,

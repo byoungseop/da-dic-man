@@ -38,7 +38,8 @@ import dadic.user.mapper.UserMapper;
 public class TableQueryService {
 
     public record TableItem(Long tableNo, Long draftNo, String systemNm, String tableNm, String tableEngNm, String status,
-            int columnCount, int nonStandardCount, String workerNm, String modifiedAt) {
+            int columnCount, int nonStandardCount, String workerNm, String modifiedAt, int indexCount,
+            int foreignKeyCount) {
     }
 
     public record EditingItem(Long tableNo, Long draftNo, String systemNm, String tableNm, String status, String workerNm,
@@ -153,7 +154,7 @@ public class TableQueryService {
                 .stream()
                 .map(row -> new TableItem(row.tblNo, row.tblNo == null ? row.tempTblNo : null, row.sysNm, row.tblNm,
                         row.tblEngNm, row.status, row.columnCount, row.nonStandardCount, row.wrkUserNm,
-                        date(row.modDttm)))
+                        date(row.modDttm), row.indexCount, row.foreignKeyCount))
                 .toList();
         int total = tableMapper.countList(coId, context.userNo, all, sysNo, key, statusKey, nonStandard);
         return new TablePage(items, total, pageNo, pageSize);
