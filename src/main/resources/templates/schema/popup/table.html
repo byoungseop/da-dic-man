@@ -27,6 +27,7 @@
       <button class="danger to-left" id="deleteTable">삭제</button>
       <button class="danger to-left" id="cancelDraft">수정 취소</button>
       <button id="openHistory">변경 이력</button>
+      <button id="openKeys">FK/인덱스</button>
       <button id="closeDetail">닫기</button>
       <button class="primary" id="editTable">수정</button>
     </footer>
@@ -78,6 +79,7 @@
   </dialog>
 
   <th:block th:replace="~{dictionary/popup/term-search :: termSearchDialog}"></th:block>
+  <th:block th:replace="~{schema/popup/table-key :: tableKeyDialog}"></th:block>
 
   <dialog id="domainSearchDialog">
     <div>

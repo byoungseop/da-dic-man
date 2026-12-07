@@ -24,4 +24,6 @@ public class TableRow {
     public String status;
     public Integer columnCount;
     public Integer nonStandardCount;
+    public Integer indexCount;
+    public Integer foreignKeyCount;
 }

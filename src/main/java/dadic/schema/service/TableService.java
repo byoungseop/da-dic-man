@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -34,8 +35,10 @@ import dadic.dictionary.mapper.TermMapper;
 import dadic.dictionary.row.StdDomainRow;
 import dadic.dictionary.row.TermRow;
 import dadic.dictionary.service.DomainService;
+import dadic.schema.mapper.TableKeyMapper;
 import dadic.schema.mapper.TableMapper;
 import dadic.schema.row.ColumnDefRow;
+import dadic.schema.row.KeyUsageRow;
 import dadic.schema.row.TableRow;
 import dadic.user.mapper.SystemMapper;
 import dadic.user.row.SystemRow;
@@ -69,10 +72,14 @@ public class TableService {
     private final TermMapper termMapper;
     private final DomainMapper domainMapper;
     private final CodeMapper codeMapper;
+    private final TableKeyMapper keyMapper;
+    private final TableKeyService keyService;
     private final Clock clock;
 
     public TableService(TableMapper tableMapper, SystemMapper systemMapper, TermMapper termMapper, DomainMapper domainMapper,
-            CodeMapper codeMapper, Clock clock) {
+            CodeMapper codeMapper, TableKeyMapper keyMapper, TableKeyService keyService, Clock clock) {
+        this.keyService = keyService;
+        this.keyMapper = keyMapper;
         this.tableMapper = tableMapper;
         this.systemMapper = systemMapper;
         this.termMapper = termMapper;
@@ -113,6 +120,11 @@ public class TableService {
         if ("Y".equals(table.delYn) || !Objects.equals(table.verNo, version)) {
             throw conflict(OUTDATED);
         }
+        List<KeyUsageRow> referrers = keyMapper.findReferrers(tblNo);
+        if (!referrers.isEmpty()) {
+            KeyUsageRow referrer = referrers.get(0);
+            throw conflict(referrer.tblEngNm + "의 " + referrer.keyEngNm + "에서 참조 중이어서 삭제할 수 없습니다.");
+        }
         LocalDateTime now = LocalDateTime.now(clock);
         TableRow temp = tableMapper.findTempByTable(tblNo);
         if (temp != null) {
@@ -122,6 +134,8 @@ public class TableService {
             discard(context, temp, "TBL_DELETE", now);
         }
         tableMapper.deleteTable(tblNo, context.userNo, now);
+        keyMapper.deleteTableIndexes(tblNo, context.userNo, now);
+        keyMapper.deleteTableForeignKeys(tblNo, context.userNo, now);
         tableMapper.insertTableLog(tblNo, "삭제", null, context.userNo, now);
         tableMapper.closeTableAdvices(tblNo, context.userNo, now);
     }
@@ -546,6 +560,7 @@ public class TableService {
             tableMapper.moveTempAdvices(temp.tempTblNo, temp.tblNo);
             return;
         }
+        checkKeys(temp.tblNo, columns, originals);
         if (definitionChanged) {
             tableMapper.insertTableLog(temp.tblNo, "정의", table.tblDefinCnts, context.userNo, now);
         }
@@ -579,6 +594,34 @@ public class TableService {
         }
         tableMapper.moveTempAdvices(temp.tempTblNo, temp.tblNo);
         tableMapper.updateTable(temp.tblNo, temp.tblDefinCnts, context.userNo, now);
+    }
+
+    private void checkKeys(Long tblNo, List<ColumnDefRow> columns, Map<Long, ColumnDefRow> originals) {
+        List<KeyUsageRow> usages = keyMapper.findUsages(tblNo);
+        for (ColumnDefRow column : columns) {
+            ColumnDefRow before = column.columnNo == null ? null : originals.get(column.columnNo);
+            if (before == null) {
+                continue;
+            }
+            boolean typeChanged = !Objects.equals(before.dataTypeCd, column.dataTypeCd)
+                    || !Objects.equals(before.dataLenth, column.dataLenth)
+                    || !Objects.equals(before.dataScale, column.dataScale);
+            String reason = TableKeyService.blockReason(usages, column.columnNo, before.columnNm,
+                    "Y".equals(column.delYn), typeChanged, !"Y".equals(before.nnYn) && "Y".equals(column.nnYn));
+            if (reason != null) {
+                throw conflict(reason);
+            }
+        }
+        Set<Long> before = originals.values().stream().filter(column -> "Y".equals(column.pkYn))
+                .map(column -> column.columnNo).collect(Collectors.toSet());
+        // 새 컬럼은 아직 번호가 없어 겹치지 않는 음수로 둔다
+        Set<Long> after = columns.stream().filter(column -> "N".equals(column.delYn) && "Y".equals(column.pkYn))
+                .map(column -> column.columnNo == null ? Long.valueOf(-column.columnSeqno) : column.columnNo)
+                .collect(Collectors.toSet());
+        String reason = keyService.primaryKeyReason(tblNo, before, after);
+        if (reason != null) {
+            throw conflict(reason);
+        }
     }
 
     private static boolean same(ColumnDefRow before, ColumnDefRow after) {

@@ -20,6 +20,7 @@ export const comboBox = (root, { placeholder = '선택', onChange = () => {} } =
   let shown = [];
   let value = '';
   let active = -1;
+  let suggested = '';
 
   const selected = () => items.find((item) => item.value === value);
 
@@ -95,7 +96,13 @@ export const comboBox = (root, { placeholder = '선택', onChange = () => {} } =
 
   const openAll = () => {
     if (!input.disabled && list.hidden) {
-      open('');
+      // 고른 값이 없으면 제안어로 먼저 거르고, 맞는 항목이 없으면 전체를 보여 준다
+      const key = suggested.trim().toLowerCase();
+      const hit = !value && key && items.some((item) => `${item.label}\n${item.sub || ''}`.toLowerCase().includes(key));
+      if (hit) {
+        input.value = suggested;
+      }
+      open(hit ? suggested : '');
       input.select();
     }
   };
@@ -145,6 +152,9 @@ export const comboBox = (root, { placeholder = '선택', onChange = () => {} } =
   }, true);
 
   return {
+    suggest(keyword) {
+      suggested = keyword || '';
+    },
     setItems(next) {
       items = next.map((item) => ({ ...item, value: String(item.value) }));
       close();

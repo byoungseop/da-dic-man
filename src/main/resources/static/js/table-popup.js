@@ -2,6 +2,7 @@ import { api, el, messageOf } from './lib/ui.js';
 import { tableEditor } from './table-editor.js';
 import { columnRow } from './lib/column-row.js';
 import { adviceSection } from './lib/advice.js';
+import { tableKeyPopup } from './table-key-popup.js';
 
 const field = (id) => document.getElementById(id);
 
@@ -45,6 +46,9 @@ export const tablePopup = ({ company, co, approver, getSystems, onChanged }) => 
     field('cancelDraft').hidden = !view.cancellable;
     field('cancelDraft').textContent = newDraft ? '삭제' : '수정 취소';
     field('openHistory').hidden = newDraft;
+    field('openKeys').hidden = newDraft;
+    field('openKeys').disabled = view.status === 'EDITING';
+    field('openKeys').title = view.status === 'EDITING' ? '수정 중인 테이블은 등록한 뒤 작업할 수 있습니다.' : '';
     field('editTable').hidden = !view.editable;
     advices.show(view);
   };
@@ -69,6 +73,8 @@ export const tablePopup = ({ company, co, approver, getSystems, onChanged }) => 
       await openDetail(opened);
     }
   }, approver);
+
+  const keys = tableKeyPopup({ company, onChanged });
 
   const remove = async (url, question, fallback) => {
     if (!window.confirm(question)) {
@@ -130,6 +136,7 @@ export const tablePopup = ({ company, co, approver, getSystems, onChanged }) => 
   field('deleteTable').addEventListener('click', deleteTable);
   field('cancelDraft').addEventListener('click', cancelDraft);
   field('openHistory').addEventListener('click', openHistory);
+  field('openKeys').addEventListener('click', () => keys.open(detail.tableNo));
   field('closeDetail').addEventListener('click', () => {
     if (advices.confirmLeave()) {
       detailDialog.close();
@@ -149,5 +156,5 @@ export const tablePopup = ({ company, co, approver, getSystems, onChanged }) => 
     }
   };
 
-  return { openDetail, openFromLink, create: () => editor.open(null) };
+  return { openDetail, openFromLink, openKeys: keys.open, create: () => editor.open(null) };
 };

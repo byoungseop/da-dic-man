@@ -46,3 +46,12 @@ table.wrap td { white-space: normal; word-break: break-all; }
 .menu-button { position: relative; display: inline-block; }
 .menu-button ul { position: absolute; z-index: 10; top: 100%; right: 0; min-width: 100%; margin: 2px 0 0; padding: 2px 0; list-style: none; background: #fff; border: 1px solid var(--c-line-strong); box-shadow: 0 2px 6px rgba(0, 0, 0, .2); }
 .menu-button li button { display: block; width: 100%; border: 0; text-align: left; white-space: nowrap; padding: 3px 12px; }
+.key-body { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 12px; align-items: start; }
+.key-list { margin: 0 0 8px; padding: 0; list-style: none; max-height: 50vh; overflow-y: auto; }
+.key-list li { border-bottom: 1px solid var(--c-line-soft); }
+.key-list button { width: 100%; border: 0; text-align: left; overflow-wrap: anywhere; }
+.key-list button.on { background: var(--c-primary-soft); color: var(--c-primary-dark); font-weight: bold; }
+.key-wide { flex: 1; }
+.key-wide input { flex: 1; }
+.key-off { display: none !important; }
+.key-warn { color: var(--c-danger); }

@@ -19,6 +19,8 @@ CREATE SEQUENCE sq_st_std_chg_hist AS bigint MAXVALUE 999999999999;
 CREATE SEQUENCE sq_rq_rqt AS bigint MAXVALUE 999999999999;
 CREATE SEQUENCE sq_sc_tbl AS bigint MAXVALUE 999999999999;
 CREATE SEQUENCE sq_sc_column AS bigint MAXVALUE 999999999999;
+CREATE SEQUENCE sq_sc_idx AS bigint MAXVALUE 999999999999;
+CREATE SEQUENCE sq_sc_fk AS bigint MAXVALUE 999999999999;
 CREATE SEQUENCE sq_sc_temp_tbl AS bigint MAXVALUE 999999999999;
 CREATE SEQUENCE sq_sc_temp_column AS bigint MAXVALUE 999999999999;
 CREATE SEQUENCE sq_sc_wrk_user_chg_hist AS bigint MAXVALUE 999999999999;
@@ -27,7 +29,7 @@ CREATE SEQUENCE sq_sc_tbl_chg_log AS bigint MAXVALUE 999999999999;
 CREATE SEQUENCE sq_sc_column_chg_log AS bigint MAXVALUE 999999999999;
 CREATE SEQUENCE sq_ad_recm AS bigint MAXVALUE 999999999999;
 CREATE SEQUENCE sq_ad_xls_upld AS bigint MAXVALUE 999999999999;
-CREATE SEQUENCE sq_ad_xls_dnld AS bigint MAXVALUE 999999999999;
+CREATE SEQUENCE sq_ad_file_dnld AS bigint MAXVALUE 999999999999;
 CREATE SEQUENCE sq_ad_xls_err AS bigint MAXVALUE 999999999999;
 
 -- ===== us: 사용자·조직 =====
@@ -384,6 +386,56 @@ CREATE TABLE tb_sc_column (
     mod_user_no numeric(12),
     CONSTRAINT pk_sc_column PRIMARY KEY (column_no)
 );
+CREATE TABLE tb_sc_idx (
+    idx_no numeric(12) DEFAULT nextval('sq_sc_idx') NOT NULL,
+    tbl_no numeric(12) NOT NULL,
+    idx_eng_nm varchar(128) NOT NULL,
+    uniq_yn varchar(1) NOT NULL CHECK (uniq_yn IN ('Y','N')),
+    idx_desc varchar(4000),
+    opt_memo_cnts varchar(4000),
+    del_yn varchar(1) NOT NULL CHECK (del_yn IN ('Y','N')),
+    reg_dttm timestamp(6) NOT NULL,
+    reg_user_no numeric(12) NOT NULL,
+    mod_dttm timestamp(6),
+    mod_user_no numeric(12),
+    CONSTRAINT pk_sc_idx PRIMARY KEY (idx_no)
+);
+CREATE TABLE tb_sc_idx_column (
+    idx_no numeric(12) NOT NULL,
+    idx_column_seqno numeric(3) NOT NULL,
+    column_no numeric(12) NOT NULL,
+    sort_drct_cd varchar(4) DEFAULT 'ASC' NOT NULL CHECK (sort_drct_cd IN ('ASC','DESC')),
+    reg_dttm timestamp(6) NOT NULL,
+    reg_user_no numeric(12) NOT NULL,
+    mod_dttm timestamp(6),
+    mod_user_no numeric(12),
+    CONSTRAINT pk_sc_idx_column PRIMARY KEY (idx_no, idx_column_seqno)
+);
+CREATE TABLE tb_sc_fk (
+    fk_no numeric(12) DEFAULT nextval('sq_sc_fk') NOT NULL,
+    tbl_no numeric(12) NOT NULL,
+    ref_tbl_no numeric(12) NOT NULL,
+    fk_eng_nm varchar(128) NOT NULL,
+    del_rule_cd varchar(20) DEFAULT 'NO_ACTION' NOT NULL CHECK (del_rule_cd IN ('NO_ACTION','CASCADE','SET_NULL')),
+    fk_desc varchar(4000),
+    del_yn varchar(1) NOT NULL CHECK (del_yn IN ('Y','N')),
+    reg_dttm timestamp(6) NOT NULL,
+    reg_user_no numeric(12) NOT NULL,
+    mod_dttm timestamp(6),
+    mod_user_no numeric(12),
+    CONSTRAINT pk_sc_fk PRIMARY KEY (fk_no)
+);
+CREATE TABLE tb_sc_fk_column (
+    fk_no numeric(12) NOT NULL,
+    fk_column_seqno numeric(3) NOT NULL,
+    column_no numeric(12) NOT NULL,
+    ref_column_no numeric(12) NOT NULL,
+    reg_dttm timestamp(6) NOT NULL,
+    reg_user_no numeric(12) NOT NULL,
+    mod_dttm timestamp(6),
+    mod_user_no numeric(12),
+    CONSTRAINT pk_sc_fk_column PRIMARY KEY (fk_no, fk_column_seqno)
+);
 CREATE TABLE tb_sc_temp_tbl (
     temp_tbl_no numeric(12) DEFAULT nextval('sq_sc_temp_tbl') NOT NULL,
     sys_no numeric(12) NOT NULL,
@@ -509,8 +561,8 @@ CREATE TABLE tb_ad_xls_upld (
     reg_user_no numeric(12) NOT NULL,
     CONSTRAINT pk_ad_xls_upld PRIMARY KEY (upld_no)
 );
-CREATE TABLE tb_ad_xls_dnld (
-    dnld_no numeric(12) DEFAULT nextval('sq_ad_xls_dnld') NOT NULL,
+CREATE TABLE tb_ad_file_dnld (
+    dnld_no numeric(12) DEFAULT nextval('sq_ad_file_dnld') NOT NULL,
     co_id varchar(20) NOT NULL,
     trgt_sp_cd varchar(20) NOT NULL,
     file_nm varchar(255) NOT NULL,
@@ -518,7 +570,7 @@ CREATE TABLE tb_ad_xls_dnld (
     prps_cnts varchar(500) NOT NULL,
     reg_dttm timestamp(6) NOT NULL,
     reg_user_no numeric(12) NOT NULL,
-    CONSTRAINT pk_ad_xls_dnld PRIMARY KEY (dnld_no)
+    CONSTRAINT pk_ad_file_dnld PRIMARY KEY (dnld_no)
 );
 CREATE TABLE tb_ad_xls_err (
     err_no numeric(12) DEFAULT nextval('sq_ad_xls_err') NOT NULL,
@@ -548,6 +600,8 @@ ALTER SEQUENCE sq_st_std_chg_hist OWNED BY tb_st_std_chg_hist.hist_no;
 ALTER SEQUENCE sq_rq_rqt OWNED BY tb_rq_rqt.rqt_no;
 ALTER SEQUENCE sq_sc_tbl OWNED BY tb_sc_tbl.tbl_no;
 ALTER SEQUENCE sq_sc_column OWNED BY tb_sc_column.column_no;
+ALTER SEQUENCE sq_sc_idx OWNED BY tb_sc_idx.idx_no;
+ALTER SEQUENCE sq_sc_fk OWNED BY tb_sc_fk.fk_no;
 ALTER SEQUENCE sq_sc_temp_tbl OWNED BY tb_sc_temp_tbl.temp_tbl_no;
 ALTER SEQUENCE sq_sc_temp_column OWNED BY tb_sc_temp_column.temp_column_no;
 ALTER SEQUENCE sq_sc_wrk_user_chg_hist OWNED BY tb_sc_wrk_user_chg_hist.hist_no;
@@ -627,6 +681,22 @@ ALTER TABLE tb_sc_column ADD CONSTRAINT fk_sc_column_trm_no FOREIGN KEY (trm_no)
 ALTER TABLE tb_sc_column ADD CONSTRAINT fk_sc_column_domain_no FOREIGN KEY (domain_no) REFERENCES tb_st_domain (domain_no);
 ALTER TABLE tb_sc_column ADD CONSTRAINT fk_sc_column_reg_user_no FOREIGN KEY (reg_user_no) REFERENCES tb_us_user (user_no);
 ALTER TABLE tb_sc_column ADD CONSTRAINT fk_sc_column_mod_user_no FOREIGN KEY (mod_user_no) REFERENCES tb_us_user (user_no);
+ALTER TABLE tb_sc_idx ADD CONSTRAINT fk_sc_idx_tbl_no FOREIGN KEY (tbl_no) REFERENCES tb_sc_tbl (tbl_no);
+ALTER TABLE tb_sc_idx ADD CONSTRAINT fk_sc_idx_reg_user_no FOREIGN KEY (reg_user_no) REFERENCES tb_us_user (user_no);
+ALTER TABLE tb_sc_idx ADD CONSTRAINT fk_sc_idx_mod_user_no FOREIGN KEY (mod_user_no) REFERENCES tb_us_user (user_no);
+ALTER TABLE tb_sc_idx_column ADD CONSTRAINT fk_sc_idx_column_idx_no FOREIGN KEY (idx_no) REFERENCES tb_sc_idx (idx_no);
+ALTER TABLE tb_sc_idx_column ADD CONSTRAINT fk_sc_idx_column_column_no FOREIGN KEY (column_no) REFERENCES tb_sc_column (column_no);
+ALTER TABLE tb_sc_idx_column ADD CONSTRAINT fk_sc_idx_column_reg_user_no FOREIGN KEY (reg_user_no) REFERENCES tb_us_user (user_no);
+ALTER TABLE tb_sc_idx_column ADD CONSTRAINT fk_sc_idx_column_mod_user_no FOREIGN KEY (mod_user_no) REFERENCES tb_us_user (user_no);
+ALTER TABLE tb_sc_fk ADD CONSTRAINT fk_sc_fk_tbl_no FOREIGN KEY (tbl_no) REFERENCES tb_sc_tbl (tbl_no);
+ALTER TABLE tb_sc_fk ADD CONSTRAINT fk_sc_fk_ref_tbl_no FOREIGN KEY (ref_tbl_no) REFERENCES tb_sc_tbl (tbl_no);
+ALTER TABLE tb_sc_fk ADD CONSTRAINT fk_sc_fk_reg_user_no FOREIGN KEY (reg_user_no) REFERENCES tb_us_user (user_no);
+ALTER TABLE tb_sc_fk ADD CONSTRAINT fk_sc_fk_mod_user_no FOREIGN KEY (mod_user_no) REFERENCES tb_us_user (user_no);
+ALTER TABLE tb_sc_fk_column ADD CONSTRAINT fk_sc_fk_column_fk_no FOREIGN KEY (fk_no) REFERENCES tb_sc_fk (fk_no);
+ALTER TABLE tb_sc_fk_column ADD CONSTRAINT fk_sc_fk_column_column_no FOREIGN KEY (column_no) REFERENCES tb_sc_column (column_no);
+ALTER TABLE tb_sc_fk_column ADD CONSTRAINT fk_sc_fk_column_ref_column_no FOREIGN KEY (ref_column_no) REFERENCES tb_sc_column (column_no);
+ALTER TABLE tb_sc_fk_column ADD CONSTRAINT fk_sc_fk_column_reg_user_no FOREIGN KEY (reg_user_no) REFERENCES tb_us_user (user_no);
+ALTER TABLE tb_sc_fk_column ADD CONSTRAINT fk_sc_fk_column_mod_user_no FOREIGN KEY (mod_user_no) REFERENCES tb_us_user (user_no);
 ALTER TABLE tb_sc_temp_tbl ADD CONSTRAINT fk_sc_temp_tbl_sys_no FOREIGN KEY (sys_no) REFERENCES tb_us_sbj_sys (sys_no);
 ALTER TABLE tb_sc_temp_tbl ADD CONSTRAINT fk_sc_temp_tbl_tbl_no FOREIGN KEY (tbl_no) REFERENCES tb_sc_tbl (tbl_no);
 ALTER TABLE tb_sc_temp_tbl ADD CONSTRAINT fk_sc_temp_tbl_wrk_user_no FOREIGN KEY (wrk_user_no) REFERENCES tb_us_user (user_no);
@@ -674,6 +744,15 @@ CREATE UNIQUE INDEX ux_sc_tbl_nm ON tb_sc_tbl (sys_no, tbl_nm) WHERE del_yn = 'N
 CREATE UNIQUE INDEX ux_sc_tbl_eng ON tb_sc_tbl (sys_no, upper(tbl_eng_nm)) WHERE del_yn = 'N';
 CREATE UNIQUE INDEX ux_sc_column_nm ON tb_sc_column (tbl_no, column_nm) WHERE del_yn = 'N';
 CREATE UNIQUE INDEX ux_sc_column_eng ON tb_sc_column (tbl_no, upper(column_eng_nm)) WHERE del_yn = 'N';
+CREATE UNIQUE INDEX ux_sc_idx_eng ON tb_sc_idx (tbl_no, upper(idx_eng_nm)) WHERE del_yn = 'N';
+CREATE UNIQUE INDEX ux_sc_idx_column_col ON tb_sc_idx_column (idx_no, column_no);
+CREATE INDEX ix_sc_idx_column_column_no ON tb_sc_idx_column (column_no);
+CREATE UNIQUE INDEX ux_sc_fk_eng ON tb_sc_fk (tbl_no, upper(fk_eng_nm)) WHERE del_yn = 'N';
+CREATE INDEX ix_sc_fk_ref_tbl_no ON tb_sc_fk (ref_tbl_no);
+CREATE UNIQUE INDEX ux_sc_fk_column_col ON tb_sc_fk_column (fk_no, column_no);
+CREATE UNIQUE INDEX ux_sc_fk_column_ref ON tb_sc_fk_column (fk_no, ref_column_no);
+CREATE INDEX ix_sc_fk_column_column_no ON tb_sc_fk_column (column_no);
+CREATE INDEX ix_sc_fk_column_ref_column_no ON tb_sc_fk_column (ref_column_no);
 CREATE UNIQUE INDEX ux_sc_temp_tbl_org ON tb_sc_temp_tbl (tbl_no);
 CREATE UNIQUE INDEX ux_sc_temp_tbl_nm ON tb_sc_temp_tbl (sys_no, tbl_nm);
 CREATE UNIQUE INDEX ux_sc_temp_tbl_eng ON tb_sc_temp_tbl (sys_no, upper(tbl_eng_nm));
@@ -1009,6 +1088,48 @@ COMMENT ON COLUMN tb_sc_temp_tbl.reg_dttm IS '등록일시';
 COMMENT ON COLUMN tb_sc_temp_tbl.reg_user_no IS '등록사용자번호';
 COMMENT ON COLUMN tb_sc_temp_tbl.mod_dttm IS '수정일시';
 COMMENT ON COLUMN tb_sc_temp_tbl.mod_user_no IS '수정사용자번호';
+COMMENT ON TABLE tb_sc_fk IS '외래키';
+COMMENT ON COLUMN tb_sc_fk.fk_no IS '외래키번호';
+COMMENT ON COLUMN tb_sc_fk.tbl_no IS '테이블번호';
+COMMENT ON COLUMN tb_sc_fk.ref_tbl_no IS '참조테이블번호';
+COMMENT ON COLUMN tb_sc_fk.fk_eng_nm IS '외래키영문명';
+COMMENT ON COLUMN tb_sc_fk.del_rule_cd IS '삭제규칙코드';
+COMMENT ON COLUMN tb_sc_fk.fk_desc IS '외래키설명';
+COMMENT ON COLUMN tb_sc_fk.del_yn IS '삭제여부';
+COMMENT ON COLUMN tb_sc_fk.reg_dttm IS '등록일시';
+COMMENT ON COLUMN tb_sc_fk.reg_user_no IS '등록자번호';
+COMMENT ON COLUMN tb_sc_fk.mod_dttm IS '수정일시';
+COMMENT ON COLUMN tb_sc_fk.mod_user_no IS '수정자번호';
+COMMENT ON TABLE tb_sc_fk_column IS '외래키컬럼';
+COMMENT ON COLUMN tb_sc_fk_column.fk_no IS '외래키번호';
+COMMENT ON COLUMN tb_sc_fk_column.fk_column_seqno IS '외래키컬럼순번';
+COMMENT ON COLUMN tb_sc_fk_column.column_no IS '컬럼번호';
+COMMENT ON COLUMN tb_sc_fk_column.ref_column_no IS '참조컬럼번호';
+COMMENT ON COLUMN tb_sc_fk_column.reg_dttm IS '등록일시';
+COMMENT ON COLUMN tb_sc_fk_column.reg_user_no IS '등록자번호';
+COMMENT ON COLUMN tb_sc_fk_column.mod_dttm IS '수정일시';
+COMMENT ON COLUMN tb_sc_fk_column.mod_user_no IS '수정자번호';
+COMMENT ON TABLE tb_sc_idx IS '인덱스';
+COMMENT ON COLUMN tb_sc_idx.idx_no IS '인덱스번호';
+COMMENT ON COLUMN tb_sc_idx.tbl_no IS '테이블번호';
+COMMENT ON COLUMN tb_sc_idx.idx_eng_nm IS '인덱스영문명';
+COMMENT ON COLUMN tb_sc_idx.uniq_yn IS '유일여부';
+COMMENT ON COLUMN tb_sc_idx.idx_desc IS '인덱스설명';
+COMMENT ON COLUMN tb_sc_idx.opt_memo_cnts IS '옵션메모내용';
+COMMENT ON COLUMN tb_sc_idx.del_yn IS '삭제여부';
+COMMENT ON COLUMN tb_sc_idx.reg_dttm IS '등록일시';
+COMMENT ON COLUMN tb_sc_idx.reg_user_no IS '등록자번호';
+COMMENT ON COLUMN tb_sc_idx.mod_dttm IS '수정일시';
+COMMENT ON COLUMN tb_sc_idx.mod_user_no IS '수정자번호';
+COMMENT ON TABLE tb_sc_idx_column IS '인덱스컬럼';
+COMMENT ON COLUMN tb_sc_idx_column.idx_no IS '인덱스번호';
+COMMENT ON COLUMN tb_sc_idx_column.idx_column_seqno IS '인덱스컬럼순번';
+COMMENT ON COLUMN tb_sc_idx_column.column_no IS '컬럼번호';
+COMMENT ON COLUMN tb_sc_idx_column.sort_drct_cd IS '정렬방향코드';
+COMMENT ON COLUMN tb_sc_idx_column.reg_dttm IS '등록일시';
+COMMENT ON COLUMN tb_sc_idx_column.reg_user_no IS '등록자번호';
+COMMENT ON COLUMN tb_sc_idx_column.mod_dttm IS '수정일시';
+COMMENT ON COLUMN tb_sc_idx_column.mod_user_no IS '수정자번호';
 COMMENT ON TABLE tb_sc_temp_tbl IS '임시테이블';
 COMMENT ON COLUMN tb_sc_temp_column.temp_column_no IS '임시컬럼번호';
 COMMENT ON COLUMN tb_sc_temp_column.temp_tbl_no IS '임시테이블번호';
@@ -1090,27 +1211,27 @@ COMMENT ON TABLE tb_ad_recm IS '권고';
 
 -- ===== 엑셀 업로드 (2026-12-06) =====
 ALTER SEQUENCE sq_ad_xls_upld OWNED BY tb_ad_xls_upld.upld_no;
-ALTER SEQUENCE sq_ad_xls_dnld OWNED BY tb_ad_xls_dnld.dnld_no;
+ALTER SEQUENCE sq_ad_file_dnld OWNED BY tb_ad_file_dnld.dnld_no;
 ALTER SEQUENCE sq_ad_xls_err OWNED BY tb_ad_xls_err.err_no;
 ALTER TABLE tb_ad_xls_upld ADD CONSTRAINT fk_ad_xls_upld_co_id FOREIGN KEY (co_id) REFERENCES tb_us_co (co_id);
 ALTER TABLE tb_ad_xls_upld ADD CONSTRAINT fk_ad_xls_upld_reg_user_no FOREIGN KEY (reg_user_no) REFERENCES tb_us_user (user_no);
-ALTER TABLE tb_ad_xls_dnld ADD CONSTRAINT fk_ad_xls_dnld_co_id FOREIGN KEY (co_id) REFERENCES tb_us_co (co_id);
-ALTER TABLE tb_ad_xls_dnld ADD CONSTRAINT fk_ad_xls_dnld_reg_user_no FOREIGN KEY (reg_user_no) REFERENCES tb_us_user (user_no);
+ALTER TABLE tb_ad_file_dnld ADD CONSTRAINT fk_ad_file_dnld_co_id FOREIGN KEY (co_id) REFERENCES tb_us_co (co_id);
+ALTER TABLE tb_ad_file_dnld ADD CONSTRAINT fk_ad_file_dnld_reg_user_no FOREIGN KEY (reg_user_no) REFERENCES tb_us_user (user_no);
 ALTER TABLE tb_ad_xls_err ADD CONSTRAINT fk_ad_xls_err_upld_no FOREIGN KEY (upld_no) REFERENCES tb_ad_xls_upld (upld_no);
 ALTER TABLE tb_ad_xls_err ADD CONSTRAINT fk_ad_xls_err_reg_user_no FOREIGN KEY (reg_user_no) REFERENCES tb_us_user (user_no);
 CREATE INDEX ix_ad_xls_upld_co_id_reg_dttm ON tb_ad_xls_upld (co_id, reg_dttm);
-CREATE INDEX ix_ad_xls_dnld_co_id_reg_dttm ON tb_ad_xls_dnld (co_id, reg_dttm);
+CREATE INDEX ix_ad_file_dnld_co_id_reg_dttm ON tb_ad_file_dnld (co_id, reg_dttm);
 CREATE INDEX ix_ad_xls_err_upld_no ON tb_ad_xls_err (upld_no);
 
-COMMENT ON TABLE tb_ad_xls_dnld IS '엑셀 다운로드 이력';
-COMMENT ON COLUMN tb_ad_xls_dnld.dnld_no IS '다운로드번호';
-COMMENT ON COLUMN tb_ad_xls_dnld.co_id IS '회사ID';
-COMMENT ON COLUMN tb_ad_xls_dnld.trgt_sp_cd IS '대상구분코드';
-COMMENT ON COLUMN tb_ad_xls_dnld.file_nm IS '파일명';
-COMMENT ON COLUMN tb_ad_xls_dnld.tot_cnt IS '전체건수';
-COMMENT ON COLUMN tb_ad_xls_dnld.prps_cnts IS '목적내용';
-COMMENT ON COLUMN tb_ad_xls_dnld.reg_dttm IS '등록일시';
-COMMENT ON COLUMN tb_ad_xls_dnld.reg_user_no IS '등록자번호';
+COMMENT ON TABLE tb_ad_file_dnld IS '파일 다운로드 이력';
+COMMENT ON COLUMN tb_ad_file_dnld.dnld_no IS '다운로드번호';
+COMMENT ON COLUMN tb_ad_file_dnld.co_id IS '회사ID';
+COMMENT ON COLUMN tb_ad_file_dnld.trgt_sp_cd IS '대상구분코드';
+COMMENT ON COLUMN tb_ad_file_dnld.file_nm IS '파일명';
+COMMENT ON COLUMN tb_ad_file_dnld.tot_cnt IS '전체건수';
+COMMENT ON COLUMN tb_ad_file_dnld.prps_cnts IS '목적내용';
+COMMENT ON COLUMN tb_ad_file_dnld.reg_dttm IS '등록일시';
+COMMENT ON COLUMN tb_ad_file_dnld.reg_user_no IS '등록자번호';
 COMMENT ON TABLE tb_ad_xls_upld IS '엑셀 업로드 이력';
 COMMENT ON TABLE tb_ad_xls_err IS '엑셀 오류 내역';
 COMMENT ON COLUMN tb_ad_xls_upld.upld_no IS '업로드번호';

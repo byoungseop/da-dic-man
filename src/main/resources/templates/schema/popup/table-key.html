@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="tableKeyDialog">
+  <dialog id="keyDialog" class="page">
+    <div>
+      <h2>FK / 인덱스 관리 <span id="keyTable" class="hint"></span></h2>
+      <div id="keyMessage" class="msg" hidden></div>
+      <div class="row">
+        <button type="button" class="chip" id="keyIndexTab"></button>
+        <button type="button" class="chip" id="keyForeignTab"></button>
+      </div>
+      <div class="key-body">
+        <div>
+          <ul id="keyList" class="key-list"></ul>
+          <button type="button" id="keyAdd"></button>
+        </div>
+        <div id="keyForm" hidden>
+          <div class="card">
+            <div class="row">
+              <label><span id="keyNameLabel"></span><input id="keyName" maxlength="128"></label>
+              <label class="key-index"><input type="checkbox" id="keyUnique">UNIQUE</label>
+              <span class="key-foreign">참조 테이블 <span id="keyRefTable"></span></span>
+            </div>
+            <div class="row key-foreign">
+              <label>삭제 규칙<select id="keyDeleteRule"><option value="NO_ACTION">NO ACTION</option><option value="CASCADE">CASCADE</option><option value="SET_NULL">SET NULL</option></select></label>
+            </div>
+            <div class="row"><label class="key-wide">설명<input id="keyDesc" maxlength="4000"></label></div>
+            <div class="row key-index"><label class="key-wide">옵션 메모<input id="keyMemo" maxlength="4000"></label></div>
+          </div>
+          <div class="vscroll-popup">
+            <table>
+              <thead><tr><th>선택</th><th>순서</th><th>논리명</th><th>영문명</th><th>타입(길이)</th><th>PK</th><th class="key-index">정렬</th><th class="key-foreign">참조 컬럼</th></tr></thead>
+              <tbody id="keyColumns"></tbody>
+            </table>
+          </div>
+          <p id="keySummary" class="hint"></p>
+        </div>
+      </div>
+    </div>
+    <footer>
+      <button type="button" class="danger to-left" id="keyDelete">삭제</button>
+      <button type="button" data-close>닫기</button>
+      <button type="button" class="primary" id="keySave">저장</button>
+    </footer>
+  </dialog>
+</th:block>
+</body>
+</html>
