@@ -23,6 +23,7 @@ public class ExcelHistoryService {
     public static final String TARGET_TABLE = "TABLE";
     public static final String TARGET_CODE = "CODE";
     public static final String TARGET_DDL = "DDL";
+    public static final String TARGET_BIS_TERM = "BIS_TERM";
 
     public record Counts(int total, int registered, int changed, int skipped, int tempSaved, int excluded) {
     }

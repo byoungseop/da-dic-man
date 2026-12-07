@@ -103,6 +103,12 @@ const tabs = {
   },
 };
 
+tabs['bis-terms'] = {
+  title: '업무용어',
+  heads: [['용어명', true], ['영문 정식명', true], ['별칭', false], ['사용여부', false], ['정의', false]],
+  row: (b) => ({ cells: [b.name, b.engName, b.alias, b.useYn, b.definition] }),
+};
+
 const hidePanes = (from) => {
   usageRequest += 1;
   panes.slice(from).forEach((pane) => {

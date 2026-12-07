@@ -15,6 +15,7 @@ CREATE SEQUENCE sq_cm_menu AS bigint MAXVALUE 999999999999;
 CREATE SEQUENCE sq_st_word AS bigint MAXVALUE 999999999999;
 CREATE SEQUENCE sq_st_domain AS bigint MAXVALUE 999999999999;
 CREATE SEQUENCE sq_st_trm AS bigint MAXVALUE 999999999999;
+CREATE SEQUENCE sq_st_bis_trm AS bigint MAXVALUE 999999999999;
 CREATE SEQUENCE sq_st_std_chg_hist AS bigint MAXVALUE 999999999999;
 CREATE SEQUENCE sq_rq_rqt AS bigint MAXVALUE 999999999999;
 CREATE SEQUENCE sq_sc_tbl AS bigint MAXVALUE 999999999999;
@@ -247,6 +248,20 @@ CREATE TABLE tb_st_trm_compo_word (
     compo_seqno numeric(5) NOT NULL,
     word_no numeric(12) NOT NULL,
     CONSTRAINT pk_st_trm_compo_word PRIMARY KEY (trm_no, compo_seqno)
+);
+CREATE TABLE tb_st_bis_trm (
+    bis_trm_no numeric(12) DEFAULT nextval('sq_st_bis_trm') NOT NULL,
+    co_id varchar(20) NOT NULL,
+    bis_trm_nm varchar(100) NOT NULL,
+    eng_full_nm varchar(200),
+    alias_nm varchar(500),
+    use_yn varchar(1) NOT NULL CHECK (use_yn IN ('Y','N')),
+    defin_cnts varchar(4000),
+    reg_dttm timestamp(6) NOT NULL,
+    reg_user_no numeric(12) NOT NULL,
+    mod_dttm timestamp(6),
+    mod_user_no numeric(12),
+    CONSTRAINT pk_st_bis_trm PRIMARY KEY (bis_trm_no)
 );
 CREATE TABLE tb_st_std_chg_hist (
     hist_no numeric(12) DEFAULT nextval('sq_st_std_chg_hist') NOT NULL,
@@ -596,6 +611,7 @@ ALTER SEQUENCE sq_cm_menu OWNED BY tb_cm_menu.menu_no;
 ALTER SEQUENCE sq_st_word OWNED BY tb_st_word.word_no;
 ALTER SEQUENCE sq_st_domain OWNED BY tb_st_domain.domain_no;
 ALTER SEQUENCE sq_st_trm OWNED BY tb_st_trm.trm_no;
+ALTER SEQUENCE sq_st_bis_trm OWNED BY tb_st_bis_trm.bis_trm_no;
 ALTER SEQUENCE sq_st_std_chg_hist OWNED BY tb_st_std_chg_hist.hist_no;
 ALTER SEQUENCE sq_rq_rqt OWNED BY tb_rq_rqt.rqt_no;
 ALTER SEQUENCE sq_sc_tbl OWNED BY tb_sc_tbl.tbl_no;
@@ -646,6 +662,9 @@ ALTER TABLE tb_st_cd_valid_val ADD CONSTRAINT fk_st_cd_valid_val_higher FOREIGN 
 ALTER TABLE tb_st_cd_valid_val ADD CONSTRAINT ck_st_cd_valid_val_higher CHECK ((higher_domain_no IS NULL) = (higher_cd_val IS NULL) AND (higher_domain_no IS NULL OR higher_domain_no <> domain_no));
 ALTER TABLE tb_st_cd_valid_val ADD CONSTRAINT fk_st_cd_valid_val_reg_user_no FOREIGN KEY (reg_user_no) REFERENCES tb_us_user (user_no);
 ALTER TABLE tb_st_cd_valid_val ADD CONSTRAINT fk_st_cd_valid_val_mod_user_no FOREIGN KEY (mod_user_no) REFERENCES tb_us_user (user_no);
+ALTER TABLE tb_st_bis_trm ADD CONSTRAINT fk_st_bis_trm_co_id FOREIGN KEY (co_id) REFERENCES tb_us_co (co_id);
+ALTER TABLE tb_st_bis_trm ADD CONSTRAINT fk_st_bis_trm_reg_user_no FOREIGN KEY (reg_user_no) REFERENCES tb_us_user (user_no);
+ALTER TABLE tb_st_bis_trm ADD CONSTRAINT fk_st_bis_trm_mod_user_no FOREIGN KEY (mod_user_no) REFERENCES tb_us_user (user_no);
 ALTER TABLE tb_st_trm ADD CONSTRAINT fk_st_trm_co_id FOREIGN KEY (co_id) REFERENCES tb_us_co (co_id);
 ALTER TABLE tb_st_trm ADD CONSTRAINT fk_st_trm_domain_no FOREIGN KEY (domain_no) REFERENCES tb_st_domain (domain_no);
 ALTER TABLE tb_st_trm ADD CONSTRAINT fk_st_trm_reg_user_no FOREIGN KEY (reg_user_no) REFERENCES tb_us_user (user_no);
@@ -772,6 +791,7 @@ CREATE INDEX ix_us_belon_co_id ON tb_us_belon (co_id);
 CREATE INDEX ix_us_belon_chg_hist_belon_no ON tb_us_belon_chg_hist (belon_no);
 CREATE INDEX ix_us_user_proc_hist_user_no ON tb_us_user_proc_hist (user_no);
 CREATE INDEX ix_st_word_co_id_eng_abbr_nm ON tb_st_word (co_id, eng_abbr_nm);
+CREATE UNIQUE INDEX ux_st_bis_trm_nm ON tb_st_bis_trm (co_id, upper(bis_trm_nm));
 CREATE INDEX ix_st_trm_domain_no ON tb_st_trm (domain_no);
 CREATE INDEX ix_st_trm_compo_word_word_no ON tb_st_trm_compo_word (word_no);
 CREATE INDEX ix_st_std_chg_hist_std_sbj_sp_cd_sbj_no ON tb_st_std_chg_hist (std_sbj_sp_cd, sbj_no);
@@ -960,6 +980,18 @@ COMMENT ON COLUMN tb_st_trm.reg_user_no IS '등록사용자번호';
 COMMENT ON COLUMN tb_st_trm.mod_dttm IS '수정일시';
 COMMENT ON COLUMN tb_st_trm.mod_user_no IS '수정사용자번호';
 COMMENT ON TABLE tb_st_trm IS '용어';
+COMMENT ON COLUMN tb_st_bis_trm.bis_trm_no IS '업무용어번호';
+COMMENT ON COLUMN tb_st_bis_trm.co_id IS '회사ID';
+COMMENT ON COLUMN tb_st_bis_trm.bis_trm_nm IS '업무용어명';
+COMMENT ON COLUMN tb_st_bis_trm.eng_full_nm IS '영문정식명';
+COMMENT ON COLUMN tb_st_bis_trm.alias_nm IS '별칭';
+COMMENT ON COLUMN tb_st_bis_trm.use_yn IS '사용여부';
+COMMENT ON COLUMN tb_st_bis_trm.defin_cnts IS '정의내용';
+COMMENT ON COLUMN tb_st_bis_trm.reg_dttm IS '등록일시';
+COMMENT ON COLUMN tb_st_bis_trm.reg_user_no IS '등록사용자번호';
+COMMENT ON COLUMN tb_st_bis_trm.mod_dttm IS '수정일시';
+COMMENT ON COLUMN tb_st_bis_trm.mod_user_no IS '수정사용자번호';
+COMMENT ON TABLE tb_st_bis_trm IS '업무용어';
 COMMENT ON COLUMN tb_st_trm_compo_word.trm_no IS '용어번호';
 COMMENT ON COLUMN tb_st_trm_compo_word.compo_seqno IS '구성순번';
 COMMENT ON COLUMN tb_st_trm_compo_word.word_no IS '단어번호';

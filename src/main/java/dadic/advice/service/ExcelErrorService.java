@@ -67,6 +67,7 @@ public class ExcelErrorService {
             case "terms" -> new Target(ExcelHistoryService.TARGET_TERM, "TERMS");
             case "tables" -> new Target(ExcelHistoryService.TARGET_TABLE, "SCHEMA");
             case "codes" -> new Target(ExcelHistoryService.TARGET_CODE, "CODES");
+            case "bis-terms" -> new Target(ExcelHistoryService.TARGET_BIS_TERM, "BIS-TERMS");
             default -> throw new ResponseStatusException(HttpStatus.NOT_FOUND, "없는 대상입니다.");
         };
     }
