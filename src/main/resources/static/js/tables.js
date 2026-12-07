@@ -1,7 +1,8 @@
+import { excelDownloadPopup } from './excel-download-popup.js';
 import { menuButton } from './lib/menu-button.js';
 import { createPager } from './lib/pager.js';
 import { excelUploadPopup } from './excel-upload-popup.js';
-import { api, download, downloadForm, el, messageOf, wireDialogs } from './lib/ui.js';
+import { api, downloadForm, el, messageOf, wireDialogs } from './lib/ui.js';
 import { STATUS, tablePopup } from './table-popup.js';
 
 const field = (id) => document.getElementById(id);
@@ -81,7 +82,7 @@ const uploadPopup = excelUploadPopup({ base: `${company}/tables/upload`, title: 
 menuButton(field('excelMenu'), {
   label: '엑셀 작업',
   items: [
-    { name: '엑셀 다운로드', onSelect: () => (field('total').dataset.count === '0' ? window.alert('조회 결과가 없어 다운로드할 수 없습니다.') : download(`${company}/tables.xlsx?${new URLSearchParams(condition)}`)) },
+    { name: '엑셀 다운로드', onSelect: () => (field('total').dataset.count === '0' ? window.alert('조회 결과가 없어 다운로드할 수 없습니다.') : excelDownloadPopup({ label: '테이블', count: field('total').dataset.count, url: `${company}/tables.xlsx?${new URLSearchParams(condition)}` })) },
     { name: '양식 다운로드', onSelect: () => downloadForm('tables') },
     { name: '엑셀 업로드', onSelect: () => uploadPopup.open() },
   ],

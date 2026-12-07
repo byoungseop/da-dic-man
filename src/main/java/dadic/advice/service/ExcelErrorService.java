@@ -71,6 +71,10 @@ public class ExcelErrorService {
         };
     }
 
+    public String targetCode(String target) {
+        return target(target).code();
+    }
+
     private static void requireCompany(ViewContext context, String coId) {
         if (context == null || context.companies.stream().noneMatch(c -> c.coId.equals(coId))
                 || !coId.equals(context.workCoId)) {

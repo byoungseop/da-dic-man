@@ -1,5 +1,6 @@
+import { excelDownloadPopup } from './excel-download-popup.js';
 import { createPager } from './lib/pager.js';
-import { api, download, el, messageOf } from './lib/ui.js';
+import { api, el, messageOf } from './lib/ui.js';
 
 const field = (id) => document.getElementById(id);
 const page = field('excelErrorPage');
@@ -77,7 +78,11 @@ field('downloadRows').addEventListener('click', () => {
     return;
   }
   const params = new URLSearchParams(Object.entries(condition).filter(([, value]) => value));
-  download(`${company}/${tab}.xlsx?${params}`);
+  excelDownloadPopup({
+    label: `${tabButtons.find((button) => button.dataset.tab === tab).firstChild.textContent.trim()} 오류 행`,
+    count: field('total').dataset.count,
+    url: `${company}/${tab}.xlsx?${params}`,
+  });
 });
 
 field('searchForm').addEventListener('submit', (event) => {

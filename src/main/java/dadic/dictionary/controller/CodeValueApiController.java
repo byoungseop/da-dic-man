@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import dadic.common.security.ViewContext;
+import dadic.common.service.ExcelDownloadService;
+import dadic.common.service.ExcelHistoryService;
 import dadic.common.web.Xlsx;
 import dadic.dictionary.service.CodeValueService;
 import dadic.dictionary.service.CodeValueService.DomainOption;
@@ -31,8 +33,11 @@ import jakarta.servlet.http.HttpServletRequest;
 public class CodeValueApiController {
 
     private final CodeValueService service;
+    private final ExcelDownloadService downloadService;
 
-    public CodeValueApiController(CodeValueService service) {
+    public CodeValueApiController(CodeValueService service,
+            ExcelDownloadService downloadService) {
+        this.downloadService = downloadService;
         this.service = service;
     }
 
@@ -74,9 +79,11 @@ public class CodeValueApiController {
         return service.update(ViewContext.from(request), coId, domainNo, cdVal, form);
     }
 
-    @GetMapping("/code-values.xlsx")
+    @PostMapping("/code-values.xlsx")
     public ResponseEntity<byte[]> export(@PathVariable String coId, @RequestParam(required = false) String keyword,
-            HttpServletRequest request) {
-        return Xlsx.download(service.export(ViewContext.from(request), coId, keyword));
+            @RequestParam(required = false) String purpose, HttpServletRequest request) {
+        ViewContext context = ViewContext.from(request);
+        return downloadService.download(context, coId, ExcelHistoryService.TARGET_CODE, purpose,
+                () -> service.export(context, coId, keyword), Xlsx::download);
     }
 }

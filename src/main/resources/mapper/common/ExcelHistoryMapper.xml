@@ -15,4 +15,10 @@
         values (#{error.upldNo}, #{error.rowNo}, #{error.workSpNm}, #{error.rsltCd}, #{error.rsnSpCd}, #{error.rvwCnts},
                 cast(#{error.rowJson} as jsonb), #{error.regDttm}, #{error.regUserNo})
     </insert>
+
+    <insert id="insertDownload" useGeneratedKeys="true" keyProperty="download.dnldNo" keyColumn="dnld_no">
+        insert into tb_ad_xls_dnld (co_id, trgt_sp_cd, file_nm, tot_cnt, prps_cnts, reg_dttm, reg_user_no)
+        values (#{download.coId}, #{download.trgtSpCd}, #{download.fileNm}, #{download.totCnt}, #{download.prpsCnts},
+                #{download.regDttm}, #{download.regUserNo})
+    </insert>
 </mapper>

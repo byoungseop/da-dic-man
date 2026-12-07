@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import dadic.common.security.ViewContext;
+import dadic.common.service.ExcelDownloadService;
+import dadic.common.service.ExcelHistoryService;
 import dadic.common.web.Xlsx;
 import dadic.schema.service.TableQueryService;
 import dadic.schema.service.TableQueryService.CheckForm;
@@ -43,8 +45,11 @@ public class TableApiController {
 
     private final TableService tableService;
     private final TableQueryService queryService;
+    private final ExcelDownloadService downloadService;
 
-    public TableApiController(TableService tableService, TableQueryService queryService) {
+    public TableApiController(TableService tableService, TableQueryService queryService,
+            ExcelDownloadService downloadService) {
+        this.downloadService = downloadService;
         this.tableService = tableService;
         this.queryService = queryService;
     }
@@ -57,11 +62,14 @@ public class TableApiController {
         return queryService.list(ViewContext.from(request), coId, sysNo, name, status, nonStandard, page, size);
     }
 
-    @GetMapping("/tables.xlsx")
+    @PostMapping("/tables.xlsx")
     public ResponseEntity<byte[]> download(@PathVariable String coId, @RequestParam(required = false) Long sysNo,
             @RequestParam(required = false) String name, @RequestParam(required = false) String status,
-            @RequestParam(defaultValue = "false") boolean nonStandard, HttpServletRequest request) {
-        return Xlsx.download(queryService.export(ViewContext.from(request), coId, sysNo, name, status, nonStandard));
+            @RequestParam(defaultValue = "false") boolean nonStandard, @RequestParam(required = false) String purpose,
+            HttpServletRequest request) {
+        ViewContext context = ViewContext.from(request);
+        return downloadService.download(context, coId, ExcelHistoryService.TARGET_TABLE, purpose,
+                () -> queryService.export(context, coId, sysNo, name, status, nonStandard), Xlsx::download);
     }
 
     @GetMapping(path = "/tables", params = "editing=true")

@@ -111,14 +111,21 @@ const uploadCall = async (url, formData) => {
 
 export const messageOf = (result, fallback) => (result.data && result.data.message) || fallback;
 
-export const download = (url) => busyRun('파일을 만드는 중입니다.', () => downloadCall(url));
+export const download = (url, purpose) => busyRun('파일을 만드는 중입니다.', () => downloadCall(url, purpose));
 
-const downloadCall = async (url) => {
+const downloadCall = async (url, purpose) => {
   const failed = '내려받지 못했습니다.';
   let response;
   let blob;
   try {
-    response = await fetch(url, { headers: { Accept: 'application/json, */*' } });
+    const headers = { Accept: 'application/json, */*' };
+    const { token, header } = csrf();
+    if (purpose !== undefined && token && header) {
+      headers[header.content] = token.content;
+    }
+    response = await fetch(url, purpose === undefined
+      ? { headers }
+      : { method: 'POST', headers, body: new URLSearchParams({ purpose }) });
     if (response.ok) {
       blob = await response.blob();
     }

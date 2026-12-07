@@ -27,6 +27,7 @@ CREATE SEQUENCE sq_sc_tbl_chg_log AS bigint MAXVALUE 999999999999;
 CREATE SEQUENCE sq_sc_column_chg_log AS bigint MAXVALUE 999999999999;
 CREATE SEQUENCE sq_ad_recm AS bigint MAXVALUE 999999999999;
 CREATE SEQUENCE sq_ad_xls_upld AS bigint MAXVALUE 999999999999;
+CREATE SEQUENCE sq_ad_xls_dnld AS bigint MAXVALUE 999999999999;
 CREATE SEQUENCE sq_ad_xls_err AS bigint MAXVALUE 999999999999;
 
 -- ===== us: 사용자·조직 =====
@@ -507,6 +508,17 @@ CREATE TABLE tb_ad_xls_upld (
     reg_dttm timestamp(6) NOT NULL,
     reg_user_no numeric(12) NOT NULL,
     CONSTRAINT pk_ad_xls_upld PRIMARY KEY (upld_no)
+);
+CREATE TABLE tb_ad_xls_dnld (
+    dnld_no numeric(12) DEFAULT nextval('sq_ad_xls_dnld') NOT NULL,
+    co_id varchar(20) NOT NULL,
+    trgt_sp_cd varchar(20) NOT NULL,
+    file_nm varchar(255) NOT NULL,
+    tot_cnt numeric(8) NOT NULL,
+    prps_cnts varchar(500) NOT NULL,
+    reg_dttm timestamp(6) NOT NULL,
+    reg_user_no numeric(12) NOT NULL,
+    CONSTRAINT pk_ad_xls_dnld PRIMARY KEY (dnld_no)
 );
 CREATE TABLE tb_ad_xls_err (
     err_no numeric(12) DEFAULT nextval('sq_ad_xls_err') NOT NULL,
@@ -1078,14 +1090,27 @@ COMMENT ON TABLE tb_ad_recm IS '권고';
 
 -- ===== 엑셀 업로드 (2026-12-06) =====
 ALTER SEQUENCE sq_ad_xls_upld OWNED BY tb_ad_xls_upld.upld_no;
+ALTER SEQUENCE sq_ad_xls_dnld OWNED BY tb_ad_xls_dnld.dnld_no;
 ALTER SEQUENCE sq_ad_xls_err OWNED BY tb_ad_xls_err.err_no;
 ALTER TABLE tb_ad_xls_upld ADD CONSTRAINT fk_ad_xls_upld_co_id FOREIGN KEY (co_id) REFERENCES tb_us_co (co_id);
 ALTER TABLE tb_ad_xls_upld ADD CONSTRAINT fk_ad_xls_upld_reg_user_no FOREIGN KEY (reg_user_no) REFERENCES tb_us_user (user_no);
+ALTER TABLE tb_ad_xls_dnld ADD CONSTRAINT fk_ad_xls_dnld_co_id FOREIGN KEY (co_id) REFERENCES tb_us_co (co_id);
+ALTER TABLE tb_ad_xls_dnld ADD CONSTRAINT fk_ad_xls_dnld_reg_user_no FOREIGN KEY (reg_user_no) REFERENCES tb_us_user (user_no);
 ALTER TABLE tb_ad_xls_err ADD CONSTRAINT fk_ad_xls_err_upld_no FOREIGN KEY (upld_no) REFERENCES tb_ad_xls_upld (upld_no);
 ALTER TABLE tb_ad_xls_err ADD CONSTRAINT fk_ad_xls_err_reg_user_no FOREIGN KEY (reg_user_no) REFERENCES tb_us_user (user_no);
 CREATE INDEX ix_ad_xls_upld_co_id_reg_dttm ON tb_ad_xls_upld (co_id, reg_dttm);
+CREATE INDEX ix_ad_xls_dnld_co_id_reg_dttm ON tb_ad_xls_dnld (co_id, reg_dttm);
 CREATE INDEX ix_ad_xls_err_upld_no ON tb_ad_xls_err (upld_no);
 
+COMMENT ON TABLE tb_ad_xls_dnld IS '엑셀 다운로드 이력';
+COMMENT ON COLUMN tb_ad_xls_dnld.dnld_no IS '다운로드번호';
+COMMENT ON COLUMN tb_ad_xls_dnld.co_id IS '회사ID';
+COMMENT ON COLUMN tb_ad_xls_dnld.trgt_sp_cd IS '대상구분코드';
+COMMENT ON COLUMN tb_ad_xls_dnld.file_nm IS '파일명';
+COMMENT ON COLUMN tb_ad_xls_dnld.tot_cnt IS '전체건수';
+COMMENT ON COLUMN tb_ad_xls_dnld.prps_cnts IS '목적내용';
+COMMENT ON COLUMN tb_ad_xls_dnld.reg_dttm IS '등록일시';
+COMMENT ON COLUMN tb_ad_xls_dnld.reg_user_no IS '등록자번호';
 COMMENT ON TABLE tb_ad_xls_upld IS '엑셀 업로드 이력';
 COMMENT ON TABLE tb_ad_xls_err IS '엑셀 오류 내역';
 COMMENT ON COLUMN tb_ad_xls_upld.upld_no IS '업로드번호';
