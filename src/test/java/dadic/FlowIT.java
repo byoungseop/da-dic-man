@@ -1390,9 +1390,43 @@ class FlowIT {
         mvc.perform(get("/api/companies/ITM/ddl-summary?sysNo=999999&nonStandard=false").session(reader))
                 .andExpect(status().isNotFound());
         jdbc.update("update tb_us_sbj_sys set dbms_cd = 'ORACLE' where sys_no = 9001");
+        assertTrue(body(reader, api + "/ddl-summary" + filter).contains("\"supported\":true"));
+        String oracle = ddl(reader, all);
+        assertTrue(oracle.contains("GEN_NO VARCHAR2(20 CHAR) NOT NULL") && oracle.contains("VAL_0 NUMBER(4) DEFAULT 0")
+                && oracle.contains("VAL_4 NUMBER(12,2)") && oracle.contains("VAL_6 CLOB") && oracle.contains("VAL_8 DATE")
+                && oracle.contains("VAL_10 BLOB") && oracle.contains("VAL_12 CHAR(1)")
+                && oracle.contains("COMMENT ON COLUMN TB_GPARENT.VAL_0 IS '생성값0 - 작은따옴표 '' 와 \\ 와 두 번째 줄';")
+                && oracle.contains("REFERENCES TB_GPARENT (GEN_NO) ON DELETE CASCADE") && !oracle.contains("SET DEFINE"), oracle);
+        jdbc.update("update tb_sc_column set column_desc = 'A&B' where tbl_no = ? and column_nm = '생성값1'", parent);
+        assertTrue(ddl(reader, all).contains("\nSET DEFINE OFF\n"));
+        jdbc.update("update tb_sc_column set base_val_cnts = '''a\\''' where tbl_no = ? and column_nm = '생성값1'", parent);
+        for (String dbms : new String[] { "MYSQL", "MARIADB" }) {
+            jdbc.update("update tb_us_sbj_sys set dbms_cd = ? where sys_no = 9001", dbms);
+            String mysql = ddl(reader, all);
+            assertTrue(mysql.contains("GEN_NO VARCHAR(20) NOT NULL COMMENT '생성번호'") && mysql.contains("VAL_0 SMALLINT DEFAULT 0")
+                    && mysql.contains("VAL_1 INT COMMENT") && mysql.contains("-- 기본값 확인 필요 VAL_1: 'a\\'")
+                    && mysql.contains("VAL_3 DECIMAL(20)") && mysql.contains("VAL_9 DATETIME(6) DEFAULT now()")
+                    && mysql.contains("VAL_10 LONGBLOB") && mysql.contains("VAL_11 LONGTEXT") && mysql.contains("VAL_12 TINYINT(1)")
+                    && mysql.contains("'생성값0 - 작은따옴표 '' 와 \\\\ 와\n두 번째 줄'") && mysql.contains("\n) COMMENT='생성부모';")
+                    && !mysql.contains("COMMENT ON"), mysql);
+        }
+        jdbc.update("update tb_us_sbj_sys set dbms_cd = 'MSSQL' where sys_no = 9001");
+        String mssql = ddl(reader, all);
+        assertTrue(mssql.contains("GEN_NO NVARCHAR(20) NOT NULL") && mssql.contains("VAL_1 INT") && mssql.contains("VAL_5 NCHAR(1) DEFAULT 'N'")
+                && mssql.contains("VAL_6 NVARCHAR(MAX)") && mssql.contains("VAL_9 DATETIME2(6)") && mssql.contains("VAL_10 VARBINARY(MAX)")
+                && mssql.contains("VAL_12 BIT")
+                && mssql.contains("EXEC sp_addextendedproperty N'MS_Description', N'생성값0 - 작은따옴표 '' 와 \\ 와 두 번째 줄', N'SCHEMA', N'dbo', N'TABLE', N'TB_GPARENT', N'COLUMN', N'VAL_0';")
+                && mssql.contains("REFERENCES TB_GPARENT (GEN_NO) ON DELETE CASCADE") && !mssql.contains("COMMENT ON"), mssql);
+        jdbc.update("update tb_us_sbj_sys set dbms_cd = 'UNKNOWN' where sys_no = 9001");
         assertTrue(body(reader, api + "/ddl-summary" + filter).contains("\"supported\":false"));
         mvc.perform(post(all).with(csrf()).session(reader).param("purpose", "통합 테스트")).andExpect(status().isBadRequest());
         jdbc.update("update tb_us_sbj_sys set dbms_cd = 'POSTGRESQL' where sys_no = 9001");
+    }
+
+    private String ddl(MockHttpSession session, String path) throws Exception {
+        byte[] bytes = mvc.perform(post(path).with(csrf()).session(session).param("purpose", "통합 테스트"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        return new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
     }
 
     private static String column(Long columnNo, String name, String eng, Long trmNo, Long domainNo, String type, String pk,

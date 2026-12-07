@@ -23,6 +23,9 @@ import org.springframework.web.server.ResponseStatusException;
 import dadic.common.mapper.CodeMapper;
 import dadic.common.security.ViewContext;
 import dadic.schema.ddl.DdlDialect;
+import dadic.schema.ddl.MsSqlDialect;
+import dadic.schema.ddl.MySqlDialect;
+import dadic.schema.ddl.OracleDialect;
 import dadic.schema.ddl.PostgreSqlDialect;
 import dadic.schema.mapper.TableKeyMapper;
 import dadic.schema.mapper.TableMapper;
@@ -155,9 +158,11 @@ public class DdlService {
         StringBuilder sql = new StringBuilder(DdlDialect.comment("DA-DIC-MAN DDL / " + system.sysNm + " / "
                 + dbmsName(system.dbmsCd) + " / " + now.format(MINUTE))).append('\n')
                 .append(DdlDialect.comment("생성 대상: " + String.join(", ", targets))).append('\n');
+        StringBuilder body = new StringBuilder();
         for (List<String> part : List.of(tableSql, indexSql, keySql)) {
-            part.forEach(statement -> sql.append('\n').append(statement));
+            part.forEach(statement -> body.append('\n').append(statement));
         }
+        sql.append(dialect.preamble(body.toString())).append(body);
         return new DdlFile("DA-DIC-MAN-DDL-" + now.format(STAMP) + ".sql",
                 sql.toString().getBytes(StandardCharsets.UTF_8), count);
     }
@@ -179,7 +184,13 @@ public class DdlService {
     }
 
     private static DdlDialect dialect(String dbmsCd) {
-        return "POSTGRESQL".equals(dbmsCd) ? new PostgreSqlDialect() : null;
+        return switch (dbmsCd) {
+            case "POSTGRESQL" -> new PostgreSqlDialect();
+            case "ORACLE" -> new OracleDialect();
+            case "MYSQL", "MARIADB" -> new MySqlDialect();
+            case "MSSQL" -> new MsSqlDialect();
+            default -> null;
+        };
     }
 
     private static Map<Long, String> names(List<ColumnDefRow> columns) {
