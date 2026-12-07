@@ -44,6 +44,8 @@ public class ExcelFormController {
                     Map.of("작업구분", TABLE_WORKS, "데이터타입", dataTypes(), "PK", FLAGS, "NN", FLAGS));
             case "codes" -> form("CODES", ExcelFormRules.columns("CODES"),
                     Map.of("작업구분", STANDARD_WORKS, "사용여부", List.of("Y", "N")));
+            case "bis-terms" -> form("BIS-TERMS", ExcelFormRules.columns("BIS-TERMS"),
+                    Map.of("작업구분", STANDARD_WORKS, "사용여부", List.of("Y", "N")));
             default -> throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         };
         return Xlsx.form(table);

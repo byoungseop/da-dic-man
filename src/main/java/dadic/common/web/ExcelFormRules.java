@@ -25,6 +25,7 @@ public final class ExcelFormRules {
     }
 
     private static final Map<String, List<String>> COLUMNS = Map.of(
+            "BIS-TERMS", List.of("용어명", "영문 정식명", "별칭", "사용여부", "정의"),
             "WORDS", List.of("한글명", "영문 약어", "영문 정식명", "정의", "분류어 여부", "도메인 분류", "금칙어"),
             "DOMAINS", List.of("도메인명", "그룹", "분류", "정의", "데이터 타입", "관리유형", "저장 형식", "표현 형식", "단위", "허용값"),
             "TERMS", List.of("용어 한글 단어 집합", "정의", "도메인"),
@@ -34,6 +35,7 @@ public final class ExcelFormRules {
                     "상위 코드값"));
 
     private static final Map<String, Map<String, Level>> LEVELS = Map.of(
+            "BIS-TERMS", Map.of("작업구분", Level.ALWAYS, "용어명", Level.ALWAYS),
             "WORDS", Map.of(
                     "작업구분", Level.ALWAYS, "한글명", Level.ALWAYS, "영문 약어", Level.LIGHT,
                     "도메인 분류", Level.CONDITIONAL, "이음동의어", Level.REFERENCE),
@@ -75,9 +77,16 @@ public final class ExcelFormRules {
             "오류가 있는 행은 저장하지 않고 정상 행만 저장합니다.");
 
     private static final Map<String, String> SHEET_TITLES = Map.of(
-            "WORDS", "단어", "DOMAINS", "도메인", "TERMS", "용어", "SCHEMA", "테이블", "CODES", "유효값");
+            "WORDS", "단어", "DOMAINS", "도메인", "TERMS", "용어", "SCHEMA", "테이블", "CODES", "유효값",
+            "BIS-TERMS", "업무용어");
 
     private static final Map<String, List<List<String>>> FIELDS = Map.of(
+            "BIS-TERMS", fields(
+                    "용어명", "100자 이하. 입력한 대로 저장하며 대소문자만 다른 이름은 같은 용어입니다. 용어를 찾는 값이라 업로드로는 바꿀 수 없습니다.",
+                    "영문 정식명", "200자 이하.",
+                    "별칭", "500자 이하. 여러 개는 쉼표로 구분합니다.",
+                    "사용여부", "Y 또는 N. 비우면 Y입니다.",
+                    "정의", "4000자 이하."),
             "WORDS", fields(
                     "한글명", "100자 이하. 승인 대기 중인 이름과 파일 안 중복은 오류입니다. 다른 단어의 금칙어이면 오류입니다.",
                     "영문 약어", "30자 이하. 중복을 허용합니다(이음동의어). 수정에서 적었는데 저장된 값과 다르면 오류입니다.",
@@ -127,6 +136,10 @@ public final class ExcelFormRules {
                     "상위 코드값", "상위 도메인에 있는 코드값. 상위 코드가 서로를 가리키면 오류입니다. 상위 코드명은 참고 열이라 읽지 않습니다."));
 
     private static final Map<String, List<String>> GENERAL = Map.of(
+            "BIS-TERMS", List.of(
+                    "용어명이 같으면 같은 업무용어입니다. 신규: 이미 있으면 그 행을 건너뜁니다.",
+                    "신청·승인 없이 바로 저장합니다. 작업 회사 소속이면 누구나 올릴 수 있습니다.",
+                    "용어명만 필수입니다. 수정에서 빈 칸은 기존 값을 유지합니다."),
             "WORDS", List.of(
                     "한글명이 같으면 같은 단어입니다.",
                     "수정: 사용 중인 단어는 영문 약어와 분류어 여부를 바꿀 수 없습니다.",

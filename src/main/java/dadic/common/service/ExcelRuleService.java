@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -23,15 +24,19 @@ import dadic.common.mapper.CodeMapper;
 import dadic.common.web.ExcelFormRules;
 import dadic.common.web.XlsxReader;
 import dadic.common.row.CodeRow;
+import dadic.dictionary.mapper.BisTermMapper;
 import dadic.dictionary.mapper.CodeValueMapper;
 import dadic.dictionary.mapper.DomainMapper;
 import dadic.dictionary.mapper.TermMapper;
 import dadic.dictionary.mapper.WordMapper;
+import dadic.dictionary.row.BisTermRow;
 import dadic.dictionary.row.CodeValueRow;
 import dadic.dictionary.row.ForbiddenRow;
 import dadic.dictionary.row.StdDomainRow;
 import dadic.dictionary.row.TermRow;
 import dadic.dictionary.row.WordRow;
+import dadic.dictionary.service.BisTermService;
+import dadic.dictionary.service.BisTermService.BisTermForm;
 import dadic.dictionary.service.CodeValueService;
 import dadic.dictionary.service.CodeValueService.ValueForm;
 import dadic.dictionary.service.DomainService;
@@ -81,10 +86,15 @@ public class ExcelRuleService {
     private final TermService termService;
     private final CodeValueMapper codeValueMapper;
     private final CodeValueService codeValueService;
+    private final BisTermMapper bisTermMapper;
+    private final BisTermService bisTermService;
 
     public ExcelRuleService(WordMapper wordMapper, CodeMapper codeMapper, WordService wordService,
             DomainMapper domainMapper, DomainService domainService, TermMapper termMapper, TermService termService,
-            CodeValueMapper codeValueMapper, CodeValueService codeValueService) {
+            CodeValueMapper codeValueMapper, CodeValueService codeValueService, BisTermMapper bisTermMapper,
+            BisTermService bisTermService) {
+        this.bisTermMapper = bisTermMapper;
+        this.bisTermService = bisTermService;
         this.codeValueMapper = codeValueMapper;
         this.codeValueService = codeValueService;
         this.termMapper = termMapper;
@@ -482,6 +492,62 @@ public class ExcelRuleService {
         }
         pending.put(key, form.higherDomainNo() == null ? null : form.higherDomainNo() + "/" + form.higherCdVal());
         return result(line, isNew ? NEW : CHANGE, "", name, form, domain.domainNo);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Checked<BisTermForm>> checkBisTerms(String coId, List<XlsxReader.Line> lines) {
+        Map<String, Integer> nameRows = new HashMap<>();
+        List<Checked<BisTermForm>> results = new ArrayList<>();
+        for (XlsxReader.Line line : lines) {
+            results.add(checkBisTerm(coId, line, nameRows));
+        }
+        return results;
+    }
+
+    private Checked<BisTermForm> checkBisTerm(String coId, XlsxReader.Line line, Map<String, Integer> nameRows) {
+        Map<String, String> values = line.values();
+        String work = values.get(WORK);
+        String name = values.get("용어명");
+        if (work.isEmpty()) {
+            return result(line, NONE, "작업구분이 없어 처리하지 않습니다.", name, null, null);
+        }
+        if (line.formula()) {
+            return result(line, ERROR, "수식이 들어 있는 셀은 사용할 수 없습니다.", name, null, null);
+        }
+        boolean isNew = WORK_NEW.equals(work);
+        if (!isNew && !WORK_CHANGE.equals(work)) {
+            return result(line, ERROR, "작업구분은 신규 또는 수정이어야 합니다.", name, null, null);
+        }
+        if (name.isEmpty()) {
+            return result(line, ERROR, "용어명은 필수입니다.", name, null, null);
+        }
+        Integer firstRow = nameRows.putIfAbsent(name.toUpperCase(Locale.ROOT), line.rowNo());
+        if (firstRow != null) {
+            return result(line, ERROR, firstRow + "행에 같은 용어명이 있습니다.", name, null, null);
+        }
+        BisTermRow before = bisTermMapper.findByName(coId, name);
+        if (isNew && before != null) {
+            return result(line, SKIP, "이미 있는 업무용어입니다.", name, null, null);
+        }
+        if (!isNew && before == null) {
+            return result(line, ERROR, "수정할 업무용어가 없습니다.", name, null, null);
+        }
+        BisTermForm form = new BisTermForm(isNew ? name : before.bisTrmNm,
+                pick(values.get("영문 정식명"), isNew, isNew ? null : before.engFullNm),
+                pick(values.get("별칭"), isNew, isNew ? null : before.aliasNm),
+                pick(values.get("사용여부").toUpperCase(Locale.ROOT), isNew, isNew ? null : before.useYn),
+                pick(values.get("정의"), isNew, isNew ? null : before.definCnts));
+        BisTermRow after;
+        try {
+            after = bisTermService.validate(coId, isNew ? null : before.bisTrmNo, form);
+        } catch (ResponseStatusException e) {
+            return result(line, ERROR, e.getReason(), name, null, null);
+        }
+        if (!isNew && Objects.equals(after.engFullNm, before.engFullNm) && Objects.equals(after.aliasNm, before.aliasNm)
+                && after.useYn.equals(before.useYn) && Objects.equals(after.definCnts, before.definCnts)) {
+            return result(line, SKIP, "바뀐 값이 없습니다.", name, null, null);
+        }
+        return result(line, isNew ? NEW : CHANGE, "", name, form, isNew ? null : before.bisTrmNo);
     }
 
     private static String joinWords(List<WordRow> words) {

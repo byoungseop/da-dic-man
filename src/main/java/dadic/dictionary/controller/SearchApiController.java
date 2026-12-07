@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import dadic.common.security.ViewContext;
+import dadic.dictionary.service.BisTermService;
+import dadic.dictionary.service.BisTermService.BisTermPage;
 import dadic.dictionary.service.SearchService;
 import dadic.dictionary.service.SearchService.ColumnHit;
 import dadic.dictionary.service.SearchService.DomainHit;
@@ -23,7 +25,10 @@ public class SearchApiController {
 
     private final SearchService searchService;
 
-    public SearchApiController(SearchService searchService) {
+    private final BisTermService bisTermService;
+
+    public SearchApiController(SearchService searchService, BisTermService bisTermService) {
+        this.bisTermService = bisTermService;
         this.searchService = searchService;
     }
 
@@ -46,6 +51,13 @@ public class SearchApiController {
             @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int size,
             HttpServletRequest request) {
         return searchService.terms(ViewContext.from(request), coId, keyword, page, size);
+    }
+
+    @GetMapping("/bis-terms")
+    public BisTermPage bisTerms(@PathVariable String coId, @RequestParam(required = false) String keyword,
+            @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int size,
+            HttpServletRequest request) {
+        return bisTermService.list(ViewContext.from(request), coId, keyword, page, size);
     }
 
     @GetMapping("/tables")

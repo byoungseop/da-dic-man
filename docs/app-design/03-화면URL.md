@@ -48,6 +48,7 @@
 | SC-23 | 도메인 목록 | `/domains` | dictionary/domain | DOMAIN | U |
 | SC-25 | 용어 목록 | `/terms` | dictionary/term | TERM | U |
 | SC-27 | 유효값 | `/code-values` | dictionary/code-value | CODE_VALUE | U |
+| SC-31 | 업무용어 | `/bis-terms` | dictionary/bis-term | BIS_TERM | U |
 | SC-40 | 테이블 목록 | `/tables` | schema/table | TABLE_MGNT | U |
 | SC-47 | 임시저장 관리 | `/drafts` | schema/draft | DRAFT_MGNT | A |
 | SC-50 | 권고 목록 | `/advices` | advice/advice | ADVICE_MGNT | U |
@@ -58,7 +59,7 @@
 | SC-72 | 회사 관리 | `/companies` | user/company | COMPANY_MGNT | A |
 
 - 팝업(SC-04, 22, 24, 26, 29, 30, 41~46, 48, 51, 62, 71, 75)은 URL을 두지 않고 부르는 화면의 템플릿 조각으로 둔다. 여러 화면이 쓰는 팝업은 한 조각을 함께 쓴다.
-- 메뉴 경로는 초기 데이터에 넣은 값과 같다. SC-52는 나중에 더해 기존 DB에는 `06-alter-20261206.sql`을, SC-27(유효값)은 `07-alter-20261206.sql`을 실행한다.
+- 메뉴 경로는 초기 데이터에 넣은 값과 같다. SC-52는 나중에 더해 기존 DB에는 `06-alter-20261206.sql`을, SC-27(유효값)은 `07-alter-20261206.sql`을, SC-31(업무용어)은 `16-alter-20261208.sql`을 실행한다.
 - 화면 스크립트는 `static/js/{템플릿 이름}.js`다.
 
 ## 3. 요청
@@ -87,7 +88,7 @@
 | GET | `/api/requests?view=approval&coId=` | 내 승인 카드 | A | 4절 승인 범위 |
 | GET | `/api/companies/{회사ID}/tables?editing=true` | 변경 중 테이블 카드 | U | USER는 본인 것 |
 | GET | `/api/advices` | DA권고 카드 | U | 유효 소속 전체 회사, LR-34 |
-| GET | `/api/companies/{회사ID}/search/words`, `/domains`, `/terms`, `/tables` | 통합검색 탭(SC-20) | U | 테이블은 등록본만 |
+| GET | `/api/companies/{회사ID}/search/words`, `/domains`, `/terms`, `/tables`, `/bis-terms` | 통합검색 탭(SC-20) | U | 테이블은 등록본만 |
 
 - 카드는 목록과 같은 주소를 건수 5로 호출한다.
 
@@ -110,6 +111,10 @@
 | PUT | `/api/companies/{회사ID}/code-domains/{번호}/values/{코드값}` | 유효값 변경(코드값 제외 전 항목) | U | 코드명·사용여부·상위 변경은 표준변경이력에 남김 |
 | POST | `/api/companies/{회사ID}/code-values.xlsx` | 유효값 엑셀 다운로드 | U | keyword. 본문 purpose(목적, 필수. 500자를 넘으면 490자로 잘라 저장), 다운로드 이력 저장 |
 | POST | `/api/companies/{회사ID}/code-values/upload`, `/upload/check` | 유효값 엑셀 업로드 | U | 신청사유 없음, 바로 저장 |
+| GET | `/api/companies/{회사ID}/bis-terms` | 업무용어 목록(keyword로 용어명·영문 정식명·별칭) | U | 소속이면 누구나 |
+| POST·PUT | `/api/companies/{회사ID}/bis-terms[/{번호}]` | 업무용어 등록·수정 | U | 작업 회사 소속, 바로 저장, 삭제 없음 |
+| POST | `/api/companies/{회사ID}/bis-terms.xlsx` | 업무용어 엑셀 다운로드 | U | keyword. 본문 purpose, 다운로드 이력 저장 |
+| POST | `/api/companies/{회사ID}/bis-terms/upload`, `/upload/check` | 업무용어 엑셀 업로드 | U | 신청사유 없음, 바로 저장 |
 | GET | `/api/companies/{회사ID}/domains?usable=true&keyword=` | 도메인 검색(SC-48) | U | 사용 상태 |
 | GET | `/api/companies/{회사ID}/terms?usable=true&keyword=` | 용어 검색(SC-43) | U | 사용 불가 제외 |
 | POST | `/api/companies/{회사ID}/terms/compositions` | 단어분리로 용어명·영문명 구성 | U | 저장하지 않음 |

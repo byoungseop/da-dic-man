@@ -1423,6 +1423,62 @@ class FlowIT {
         jdbc.update("update tb_us_sbj_sys set dbms_cd = 'POSTGRESQL' where sys_no = 9001");
     }
 
+    @Test
+    @Order(18)
+    void bisTermFlow() throws Exception {
+        Assumptions.assumeTrue(adminCommandService.roleCount() == 3, "seed data is required");
+        MockHttpSession reader = loginAs("reader@company.com");
+        String api = "/api/companies/ITM";
+        String url = api + "/bis-terms";
+        String page = mvc.perform(get("/bis-terms").session(reader)).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsString();
+        assertTrue(page.contains("id=\"editPane\"") && page.indexOf(">통합검색<") < page.indexOf(">사전<")
+                && page.indexOf(">사전<") < page.indexOf(">업무용어<"), page);
+        mvc.perform(get("/search").session(reader)).andExpect(status().isOk());
+
+        String form = "{\"name\":\"개구\",\"engName\":\"aperture\",\"alias\":\"\",\"useYn\":\"Y\",\"definition\":\"방사 통로\"}";
+        assertEquals(201, sendJson(post(url), reader, form).getResponse().getStatus());
+        assertEquals(409, sendJson(post(url), reader, form).getResponse().getStatus());
+        assertEquals(400, sendJson(post(url), reader, "{\"name\":\" \"}").getResponse().getStatus());
+        assertEquals(201, sendJson(post(url), reader, "{\"name\":\"응용 표준 프로파일\",\"alias\":\"ASP\"}").getResponse()
+                .getStatus());
+        long no = jdbc.queryForObject("select bis_trm_no from tb_st_bis_trm where bis_trm_nm = '개구'", Long.class);
+        assertEquals(409, sendJson(put(url + "/" + no), reader, "{\"name\":\"응용 표준 프로파일\"}").getResponse().getStatus());
+        assertEquals(200, sendJson(put(url + "/" + no), reader, form.replace("\"useYn\":\"Y\"", "\"useYn\":\"N\""))
+                .getResponse().getStatus());
+        assertEquals(404, sendJson(put(url + "/999999"), reader, form).getResponse().getStatus());
+        assertTrue(body(reader, url + "?keyword=APER").contains("\"total\":1"));
+        assertTrue(body(reader, url + "?keyword=asp").contains("응용 표준 프로파일"));
+        assertTrue(body(reader, api + "/search/bis-terms?keyword=개구").contains("\"useYn\":\"N\""));
+
+        String[] head = { "작업구분", "용어명", "영문 정식명", "별칭", "사용여부", "정의" };
+        byte[] file = xlsx(head, new String[][] {
+                { "신규", "자산 유형", "asset type", "", "", "" },
+                { "신규", "개구", "", "", "", "" },
+                { "수정", "개구", "", "", "", "" },
+                { "수정", "응용 표준 프로파일", "", "", "n", "" },
+                { "수정", "없는 용어", "", "", "", "" },
+                { "신규", "", "x", "", "", "" },
+                { "신규", "영숫자", "", "", "X", "" } });
+        String checked = upload(reader, url + "/upload/check", "bis.xlsx", file, null);
+        assertTrue(checked.contains("\"registered\":1") && checked.contains("\"changed\":1") && checked.contains("\"skipped\":1")
+                && checked.contains("\"errors\":4"), checked);
+        String saved = upload(reader, url + "/upload", "bis.xlsx", file, null);
+        assertTrue(saved.contains("\"registered\":1") && saved.contains("\"changed\":1"), saved);
+        assertEquals("Y", jdbc.queryForObject("select use_yn from tb_st_bis_trm where bis_trm_nm = '자산 유형'", String.class));
+        assertEquals("ASP|N", jdbc.queryForObject(
+                "select alias_nm || '|' || use_yn from tb_st_bis_trm where bis_trm_nm = '응용 표준 프로파일'", String.class));
+        String same = upload(reader, url + "/upload/check", "bis.xlsx",
+                xlsx(head, new String[][] { { "수정", "자산 유형", "", "", "", "" } }), null);
+        assertTrue(same.contains("바뀐 값이 없습니다"), same);
+
+        String downloaded = sheet(reader, url + ".xlsx");
+        assertTrue(downloaded.startsWith("용어명|영문 정식명|별칭|사용여부|정의|") && downloaded.contains("개구|aperture||N|"), downloaded);
+        assertEquals(1, count("tb_ad_file_dnld where trgt_sp_cd = 'BIS_TERM'"));
+        assertTrue(sheet(reader, "/api/forms/bis-terms.xlsx").startsWith("작업구분|용어명|영문 정식명|별칭|사용여부|정의|"));
+        assertTrue(body(reader, api + "/excel-errors/bis-terms").contains("\"total\":5"));
+    }
+
     private String ddl(MockHttpSession session, String path) throws Exception {
         byte[] bytes = mvc.perform(post(path).with(csrf()).session(session).param("purpose", "통합 테스트"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();

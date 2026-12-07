@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/shell :: shell('업무용어', ~{::main})}">
+<head><title>업무용어</title></head>
+<body>
+<main id="bisTermPage" th:data-co="${ctx.workCoId}">
+  <h1>업무용어<small>SC-31</small></h1>
+  <div class="card">
+    <form id="searchForm" class="row">
+      <input id="keyword" class="grow" maxlength="100" placeholder="용어명, 영문 정식명, 별칭">
+      <button class="primary" type="submit">조회</button>
+    </form>
+  </div>
+  <div class="split">
+    <section class="card paged">
+      <div class="row">
+        <span id="total" class="hint"></span>
+        <button type="button" class="primary right" id="newTerm">신규</button>
+        <span id="excelMenu"></span>
+      </div>
+      <div class="list">
+        <table>
+          <thead><tr><th>용어명</th><th>영문 정식명</th><th>별칭</th><th>사용여부</th></tr></thead>
+          <tbody id="termRows"></tbody>
+        </table>
+      </div>
+      <div id="pager"></div>
+    </section>
+    <section class="card" id="editPane" hidden>
+      <div class="row">
+        <h2 id="editTitle"></h2>
+        <button type="button" class="primary right" id="saveTerm">저장</button>
+        <button type="button" id="closeTerm">닫기</button>
+      </div>
+      <div class="form">
+        <span>용어명<span class="req">*</span></span><input id="termName" maxlength="100" aria-required="true">
+        <span>영문 정식명</span><input id="termEngName" maxlength="200">
+        <span>별칭</span><input id="termAlias" maxlength="500" placeholder="여러 개는 쉼표로 구분">
+        <span>사용여부</span><label><input type="checkbox" id="termUse">사용</label>
+        <span>정의</span><textarea id="termDefinition" rows="10" maxlength="4000"></textarea>
+      </div>
+      <div id="editMessage" class="msg" hidden></div>
+    </section>
+  </div>
+
+  <th:block th:replace="~{dictionary/popup/excel-upload :: excelUploadDialog}"></th:block>
+  <th:block th:replace="~{dictionary/popup/excel-download :: excelDownloadDialog}"></th:block>
+
+  <script type="module" th:src="@{/js/bis-terms.js}"></script>
+</main>
+</body>
+</html>
