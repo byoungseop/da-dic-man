@@ -55,3 +55,4 @@ table.wrap td { white-space: normal; word-break: break-all; }
 .key-wide input { flex: 1; }
 .key-off { display: none !important; }
 .key-warn { color: var(--c-danger); }
+.req { color: var(--c-danger); }

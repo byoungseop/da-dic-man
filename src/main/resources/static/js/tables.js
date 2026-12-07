@@ -1,3 +1,4 @@
+import { ddlPopup } from './ddl-popup.js';
 import { excelDownloadPopup } from './excel-download-popup.js';
 import { menuButton } from './lib/menu-button.js';
 import { createPager } from './lib/pager.js';
@@ -34,7 +35,15 @@ const keyCell = (item) => {
 
 const pager = createPager(field('pager'), () => load());
 
+const requireSystem = () => {
+  window.alert('대상 시스템을 선택하세요.');
+  field('searchSystem').focus();
+};
+
 const load = async () => {
+  if (!condition.sysNo) {
+    return;
+  }
   const params = new URLSearchParams({ ...condition, ...pager.params() });
   const result = await api('GET', `${company}/tables?${params}`);
   if (!result.ok) {
@@ -46,7 +55,8 @@ const load = async () => {
     await load();
     return;
   }
-  field('total').textContent = `총 ${data.total}건`;
+  const system = systems.find((item) => String(item.sysNo) === condition.sysNo);
+  field('total').textContent = `${system ? system.sysNm : ''} · 총 ${data.total}건`;
   field('total').dataset.count = String(data.total);
   tableRows.replaceChildren(
     ...data.items.map((item) =>
@@ -76,12 +86,16 @@ wireDialogs();
 const systemResult = await api('GET', `${company}/systems`);
 systems = systemResult.ok ? systemResult.data : [];
 field('searchSystem').replaceChildren(
-  el('option', { value: '', text: '전체' }),
+  el('option', { value: '', text: '선택' }),
   ...systems.map((system) => el('option', { value: String(system.sysNo), text: system.sysNm })),
 );
 
 field('searchForm').addEventListener('submit', (event) => {
   event.preventDefault();
+  if (!field('searchSystem').value) {
+    requireSystem();
+    return;
+  }
   condition = {
     sysNo: field('searchSystem').value,
     name: field('searchName').value,
@@ -96,12 +110,27 @@ const uploadPopup = excelUploadPopup({ base: `${company}/tables/upload`, title: 
 menuButton(field('excelMenu'), {
   label: '엑셀 작업',
   items: [
-    { name: '엑셀 다운로드', onSelect: () => (field('total').dataset.count === '0' ? window.alert('조회 결과가 없어 다운로드할 수 없습니다.') : excelDownloadPopup({ label: '테이블', count: field('total').dataset.count, url: `${company}/tables.xlsx?${new URLSearchParams(condition)}` })) },
+    { name: '엑셀 다운로드', onSelect: () => {
+      if (!condition.sysNo) {
+        requireSystem();
+      } else if (field('total').dataset.count === '0') {
+        window.alert('조회 결과가 없어 다운로드할 수 없습니다.');
+      } else {
+        excelDownloadPopup({ label: '테이블', count: field('total').dataset.count, url: `${company}/tables.xlsx?${new URLSearchParams(condition)}` });
+      }
+    } },
     { name: '양식 다운로드', onSelect: () => downloadForm('tables') },
     { name: '엑셀 업로드', onSelect: () => uploadPopup.open() },
   ],
 });
-await load();
+
+field('ddlButton').addEventListener('click', () => {
+  if (!condition.sysNo) {
+    requireSystem();
+    return;
+  }
+  ddlPopup({ company, condition });
+});
 
 // 포털 카드의 링크로 들어오면 그 테이블을 바로 연다. 본인의 임시저장은 편집 팝업이다
 const opened = new URLSearchParams(window.location.search);

@@ -7,10 +7,10 @@
   <h1>테이블 관리<small>SC-40</small></h1>
   <div class="card">
     <form id="searchForm" class="row">
-      <label>대상 시스템<select id="searchSystem"></select></label>
+      <label>대상 시스템<span class="req">*</span><select id="searchSystem" aria-required="true"></select></label>
       <label>테이블명<input id="searchName" placeholder="논리명 또는 물리명"></label>
       <label>상태<select id="searchStatus"><option value="">전체</option><option value="REGISTERED">등록</option><option value="EDITING">수정 중</option><option value="NEW_DRAFT">임시저장</option></select></label>
-      <label><input type="checkbox" id="searchNonStandard">비표준 포함</label>
+      <label><input type="checkbox" id="searchNonStandard">비표준 포함한 테이블만</label>
       <button class="primary" type="submit">조회</button>
     </form>
   </div>
@@ -19,6 +19,7 @@
       <span id="total" class="hint"></span>
       <button class="primary right" id="newTable">테이블 등록</button>
       <span id="excelMenu"></span>
+      <button id="ddlButton">DDL 생성</button>
     </div>
     <div class="vscroll" id="tableScroll">
       <table>
@@ -32,6 +33,7 @@
   <th:block th:replace="~{schema/popup/table :: tableDialogs}"></th:block>
   <th:block th:replace="~{dictionary/popup/excel-upload :: excelUploadDialog}"></th:block>
   <th:block th:replace="~{dictionary/popup/excel-download :: excelDownloadDialog}"></th:block>
+  <th:block th:replace="~{schema/popup/ddl :: ddlDialog}"></th:block>
 
   <script type="module" th:src="@{/js/tables.js}"></script>
 </main>
