@@ -339,6 +339,7 @@ INSERT INTO tb_cm_comm_cd (cd_grp_id, cd_val, cd_nm, higher_cd_grp_id, higher_cd
     ('XLS_TRGT_SP_CD', 'TERM', '용어', NULL, NULL, 3, 'Y'),
     ('XLS_TRGT_SP_CD', 'TABLE', '테이블', NULL, NULL, 4, 'Y'),
     ('XLS_TRGT_SP_CD', 'CODE', '유효값', NULL, NULL, 5, 'Y'),
+    ('XLS_TRGT_SP_CD', 'DDL', 'DDL', NULL, NULL, 6, 'Y'),
     ('XLS_RSLT_CD', 'TEMP_SAVED', '임시저장', NULL, NULL, 1, 'Y'),
     ('XLS_RSLT_CD', 'EXCLUDED', '제외', NULL, NULL, 2, 'Y'),
     ('XLS_RSLT_CD', 'SKIPPED', '건너뜀', NULL, NULL, 3, 'Y')

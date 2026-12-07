@@ -85,6 +85,13 @@
          limit #{limit} offset #{offset}
     </select>
 
+    <select id="findDdlTables" resultType="dadic.schema.row.TableRow">
+        select t.tbl_no, t.sys_no, t.tbl_nm, t.tbl_eng_nm, t.tbl_defin_cnts
+          from tb_sc_tbl t
+         where t.tbl_no in (select v.tbl_no <include refid="listFrom"/>)
+         order by t.tbl_eng_nm
+    </select>
+
     <select id="findEditing" resultType="dadic.schema.row.TableRow">
         select tt.tbl_no, tt.temp_tbl_no, s.sys_nm, tt.tbl_nm,
                case when tt.tbl_no is null then 'NEW_DRAFT' else 'EDITING' end as status,

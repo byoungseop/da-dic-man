@@ -591,10 +591,11 @@ class FlowIT {
         int downloads = jdbc.queryForObject("select count(*) from tb_ad_file_dnld", Integer.class);
         mvc.perform(post(url + ".xlsx").with(csrf()).session(user)).andExpect(status().isBadRequest());
         mvc.perform(post(url + ".xlsx").with(csrf()).session(user).param("purpose", "  ")).andExpect(status().isBadRequest());
-        mvc.perform(post(url + ".xlsx").with(csrf()).session(user).param("purpose", "가".repeat(501))).andExpect(status().isBadRequest());
         mvc.perform(xlsx(url + ".xlsx?name=zzzzqq").session(user)).andExpect(status().isBadRequest());
         mvc.perform(get(url + ".xlsx").session(user)).andExpect(status().is4xxClientError());
         assertEquals(downloads, jdbc.queryForObject("select count(*) from tb_ad_file_dnld", Integer.class));
+        mvc.perform(post(url + ".xlsx").with(csrf()).session(user).param("purpose", "가".repeat(501))).andExpect(status().isOk());
+        assertEquals(1, count("tb_ad_file_dnld where trgt_sp_cd <> 'DDL' and prps_cnts = repeat('가', 490)"));
         assertTrue(file.startsWith("한글명|영문 약어|영문 정식명|정의|분류어 여부|도메인 분류|이음동의어|금칙어|\n"), file);
         assertTrue(file.contains("고객|CUST|") && file.contains("|손님|\n"), file);
         assertFalse(sheet(user, url + ".xlsx?name=cust").contains("대금|"));
@@ -1315,6 +1316,83 @@ class FlowIT {
         String[] parts = type.toUpperCase(java.util.Locale.ROOT).split("[(,)]");
         return "\"dataTypeCd\":\"" + parts[0] + "\",\"length\":" + (parts.length > 1 ? parts[1] : "null")
                 + ",\"scale\":" + (parts.length > 2 ? parts[2] : "null");
+    }
+
+    @Test
+    @Order(17)
+    void ddlFlow() throws Exception {
+        Assumptions.assumeTrue(adminCommandService.roleCount() == 3, "seed data is required");
+        MockHttpSession reader = loginAs("reader@company.com");
+        String tables = "/api/companies/ITM/tables";
+        String[] types = { "NUMERIC(4)", "NUMERIC(9)", "NUMERIC(18)", "NUMERIC(20)", "NUMERIC(12,2)", "CHAR(1)", "TEXT",
+                "DATE", "TIME", "TIMESTAMP", "BLOB", "CLOB", "BOOLEAN" };
+        String[] parentColumns = new String[types.length + 1];
+        parentColumns[0] = column(null, "생성번호", "GEN_NO", null, null, "VARCHAR(20)", "Y", "N");
+        for (int index = 0; index < types.length; index++) {
+            parentColumns[index + 1] = column(null, "생성값" + index, "VAL_" + index, null, null, types[index], "N", "N");
+        }
+        assertEquals(201, sendJson(post(tables), reader, table(null, "생성부모", "TB_GPARENT", null, null, parentColumns))
+                .getResponse().getStatus());
+        assertEquals(201, sendJson(post(tables), reader, table(null, "생성자식", "TB_GCHILD", null, null,
+                column(null, "생성자식번호", "SUB_NO", null, null, "VARCHAR(20)", "Y", "N"),
+                column(null, "생성번호", "GEN_NO", null, null, "VARCHAR(20)", "N", "N"))).getResponse().getStatus());
+        long parent = jdbc.queryForObject("select tbl_no from tb_sc_tbl where tbl_nm = '생성부모'", Long.class);
+        long child = jdbc.queryForObject("select tbl_no from tb_sc_tbl where tbl_nm = '생성자식'", Long.class);
+        long parentKey = columnNo(parent, "생성번호");
+        long childKey = columnNo(child, "생성번호");
+        String[][] defaults = { { "생성값0", "0" }, { "생성값5", "'N'" }, { "생성값9", "now()" },
+                { "생성값6", "x'); DROP TABLE tb_gparent; --" }, { "생성값7", "1 \\! echo" } };
+        for (String[] value : defaults) {
+            jdbc.update("update tb_sc_column set base_val_cnts = ?, column_desc = ? where tbl_no = ? and column_nm = ?",
+                    value[1], "작은따옴표 ' 와 \\ 와\n두 번째 줄", parent, value[0]);
+        }
+        String url = tables + "/" + child;
+        assertEquals(201, sendJson(post(url + "/indexes"), reader, "{\"name\":\"IX_GCHILD_01\",\"uniqueYn\":\"Y\",\"memo\":"
+                + "\"TABLESPACE X\\nDROP TABLE tb_gchild;\",\"columns\":[{\"columnNo\":" + childKey + ",\"sort\":\"DESC\"}]}")
+                .getResponse().getStatus());
+        assertEquals(201, sendJson(post(url + "/foreign-keys"), reader, "{\"name\":\"FK_GCHILD_01\",\"refTableNo\":" + parent
+                + ",\"deleteRule\":\"CASCADE\",\"columns\":[{\"columnNo\":" + childKey + ",\"refColumnNo\":" + parentKey
+                + "}]}").getResponse().getStatus());
+
+        String api = "/api/companies/ITM";
+        String filter = "?sysNo=9001&name=TB_G&status=&nonStandard=false";
+        String summary = body(reader, api + "/ddl-summary" + filter);
+        assertTrue(summary.contains("\"tableCount\":2,\"columnCount\":16,\"indexCount\":1,\"foreignKeyCount\":1")
+                && summary.contains("\"supported\":true"), summary);
+
+        String all = api + "/ddl.sql" + filter + "&tables=true&indexes=true&foreignKeys=true";
+        int before = count("tb_ad_file_dnld where trgt_sp_cd = 'DDL'");
+        mvc.perform(post(all).with(csrf()).session(reader)).andExpect(status().isBadRequest());
+        mvc.perform(post(api + "/ddl.sql" + filter).with(csrf()).session(reader).param("purpose", "통합 테스트"))
+                .andExpect(status().isBadRequest());
+        assertEquals(before, count("tb_ad_file_dnld where trgt_sp_cd = 'DDL'"));
+        var response = mvc.perform(post(all).with(csrf()).session(reader).param("purpose", "통합 테스트"))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        String sql = new String(response.getContentAsByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+        java.nio.file.Files.writeString(java.nio.file.Path.of("build", "ddl-it.sql"), sql);
+        assertTrue(response.getHeader("Content-Disposition").contains(".sql"), response.getHeader("Content-Disposition"));
+        assertTrue(sql.contains("CREATE TABLE TB_GPARENT") && sql.contains("CREATE UNIQUE INDEX IX_GCHILD_01")
+                && sql.contains("(GEN_NO DESC)") && sql.contains("-- DROP TABLE tb_gchild;")
+                && sql.contains("REFERENCES TB_GPARENT (GEN_NO) ON DELETE CASCADE")
+                && sql.contains("-- 기본값 확인 필요 VAL_6") && !sql.contains("DEFAULT x") && !sql.contains("DEFAULT 1 "), sql);
+        assertEquals(before + 1, count("tb_ad_file_dnld where trgt_sp_cd = 'DDL' and tot_cnt = 4"));
+
+        assertTrue(sql.contains("-- 생성 대상: 테이블 2개(컬럼 16개), 인덱스 1개, FK 1개"), sql);
+        mvc.perform(post(all).with(csrf()).session(reader).param("purpose", "가".repeat(501))).andExpect(status().isOk());
+        assertEquals(1, count("tb_ad_file_dnld where trgt_sp_cd = 'DDL' and prps_cnts = repeat('가', 490)"));
+
+        var onlyKeys = mvc.perform(post(api + "/ddl.sql" + filter + "&foreignKeys=true").with(csrf()).session(reader)
+                .param("purpose", "통합 테스트")).andExpect(status().isOk()).andReturn().getResponse();
+        String keys = new String(onlyKeys.getContentAsByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(keys.contains("ALTER TABLE TB_GCHILD") && !keys.contains("CREATE ")
+                && keys.contains("-- 생성 대상: FK 1개\n"), keys);
+
+        mvc.perform(get("/api/companies/ITM/ddl-summary?sysNo=999999&nonStandard=false").session(reader))
+                .andExpect(status().isNotFound());
+        jdbc.update("update tb_us_sbj_sys set dbms_cd = 'ORACLE' where sys_no = 9001");
+        assertTrue(body(reader, api + "/ddl-summary" + filter).contains("\"supported\":false"));
+        mvc.perform(post(all).with(csrf()).session(reader).param("purpose", "통합 테스트")).andExpect(status().isBadRequest());
+        jdbc.update("update tb_us_sbj_sys set dbms_cd = 'POSTGRESQL' where sys_no = 9001");
     }
 
     private static String column(Long columnNo, String name, String eng, Long trmNo, Long domainNo, String type, String pk,
