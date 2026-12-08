@@ -59,6 +59,11 @@ class FlowIT {
     private static final String USER_ID = "user@company.com";
     private static final String PASSWORD = "Passw0rd!x";
 
+    // 서버가 지난 종료일을 거부하므로 실행하는 날을 기준으로 잡는다
+    private static final LocalDate END_FIRST = LocalDate.now().plusYears(4);
+    private static final LocalDate END_SECOND = LocalDate.now().plusYears(5);
+    private static final LocalDate END_THIRD = LocalDate.now().plusYears(6);
+
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
         String url = System.getenv("DADIC_IT_URL");
@@ -393,11 +398,11 @@ class FlowIT {
         // 승인: 계정이 사용으로 바뀌고 소속과 변경이력(신청번호 포함)이 남는다
         long kimRqt = requestNo("kim@acme.com", "SIGNUP");
         String approve = "{\"status\":\"APPROVED\",\"roleCd\":\"USER\",\"beginDt\":\"" + today
-                + "\",\"endDt\":\"2030-12-31\"}";
+                + "\",\"endDt\":\"" + END_FIRST + "\"}";
         assertEquals(200, decide(admin, kimRqt, approve).getResponse().getStatus());
         assertEquals("ACTIVE", jdbc.queryForObject("select user_stat_cd from tb_us_user where user_id = 'kim@acme.com'", String.class));
         assertEquals(1, jdbc.queryForObject("select count(*) from tb_us_belon b join tb_us_user u on u.user_no = b.user_no"
-                + " where u.user_id = 'kim@acme.com' and b.co_id = 'ACME' and b.role_cd = 'USER' and b.end_dt = '20301231'",
+                + " where u.user_id = 'kim@acme.com' and b.co_id = 'ACME' and b.role_cd = 'USER' and b.end_dt = '" + END_FIRST.format(DateTimeFormatter.BASIC_ISO_DATE) + "'",
                 Integer.class));
         assertEquals(1, jdbc.queryForObject("select count(*) from tb_us_belon_chg_hist where rqt_no = ?", Integer.class, kimRqt));
         assertEquals("APPROVED", jdbc.queryForObject("select rqt_stat_cd from tb_rq_rqt where rqt_no = ?", String.class, kimRqt));
@@ -445,14 +450,14 @@ class FlowIT {
         long acmeBelon = jdbc.queryForObject("select b.belon_no from tb_us_belon b join tb_us_user u on u.user_no = b.user_no"
                 + " where u.user_id = 'kim@acme.com' and b.co_id = 'ACME'", Long.class);
         assertEquals(400, sendJson(post("/api/profile/extension-requests"), kim,
-                "{\"belonNo\":" + acmeBelon + ",\"endDt\":\"2030-12-31\"}").getResponse().getStatus());
+                "{\"belonNo\":" + acmeBelon + ",\"endDt\":\"" + END_FIRST + "\"}").getResponse().getStatus());
         assertEquals(201, sendJson(post("/api/profile/extension-requests"), kim,
-                "{\"belonNo\":" + acmeBelon + ",\"endDt\":\"2031-12-31\"}").getResponse().getStatus());
+                "{\"belonNo\":" + acmeBelon + ",\"endDt\":\"" + END_SECOND + "\"}").getResponse().getStatus());
         assertEquals(409, sendJson(post("/api/profile/extension-requests"), kim,
-                "{\"belonNo\":" + acmeBelon + ",\"endDt\":\"2032-12-31\"}").getResponse().getStatus());
+                "{\"belonNo\":" + acmeBelon + ",\"endDt\":\"" + END_THIRD + "\"}").getResponse().getStatus());
         long extRqt = requestNo("kim@acme.com", "DUR_EXTEND");
-        assertEquals(200, decide(admin, extRqt, "{\"status\":\"APPROVED\",\"endDt\":\"2031-12-31\"}").getResponse().getStatus());
-        assertEquals("20311231", jdbc.queryForObject("select end_dt from tb_us_belon where belon_no = ?", String.class, acmeBelon));
+        assertEquals(200, decide(admin, extRqt, "{\"status\":\"APPROVED\",\"endDt\":\"" + END_SECOND + "\"}").getResponse().getStatus());
+        assertEquals(END_SECOND.format(DateTimeFormatter.BASIC_ISO_DATE), jdbc.queryForObject("select end_dt from tb_us_belon where belon_no = ?", String.class, acmeBelon));
         assertEquals(1, jdbc.queryForObject("select count(*) from tb_us_belon_chg_hist where rqt_no = ?", Integer.class, extRqt));
 
         // 비밀번호 변경: 현재 비밀번호가 틀리면 실패 횟수가 늘고, 성공하면 세션은 유지되며 이전 비밀번호는 쓸 수 없다
@@ -555,8 +560,8 @@ class FlowIT {
         assertEquals(2, seqno(amount));
         assertEquals(1, seqno(price));
 
-        assertTrue(body(admin, url + "?name=cu").contains("\"total\":2"));
-        assertTrue(body(admin, url + "?name=%25").contains("\"total\":0"));
+        assertTrue(has(body(admin, url + "?name=cu"), "\"total\":2"));
+        assertTrue(has(body(admin, url + "?name=%25"), "\"total\":0"));
         assertTrue(body(admin, url + "/synonyms?abbr=cust").contains("고객"));
         assertEquals(201, sendJson(post(url), admin, word("내방객", "CUST", "")).getResponse().getStatus());
         assertTrue(body(admin, url + "?name=cu").contains("\"synonymNms\":\"고객,금액\""));
@@ -725,8 +730,8 @@ class FlowIT {
         jdbc.update("insert into tb_sc_temp_column (temp_column_no, temp_tbl_no, column_no, column_seqno, column_nm, trm_no, domain_no,"
                 + " pk_yn, nn_yn, del_yn, reg_dttm, reg_user_no) values (9001, 9001, 9001, 1, '주문번호', ?, ?, 'Y', 'Y', 'N', now(), 1)",
                 trm, numberNo);
-        assertTrue(body(admin, terms + "?name=ord").contains("\"usageCount\":1"));
-        assertTrue(body(admin, domains + "?name=vc20").contains("\"usageCount\":2"));
+        assertTrue(has(body(admin, terms + "?name=ord"), "\"usageCount\":1"));
+        assertTrue(has(body(admin, domains + "?name=vc20"), "\"usageCount\":2"));
         assertUsageAndSearch(user, order, numberNo, trm);
 
         assertEquals(409, sendJson(patch(terms + "/" + trm), admin, "{\"status\":\"DISCARDED\",\"reason\":\"x\"}")
@@ -735,11 +740,11 @@ class FlowIT {
                 + termVersion(admin, trm) + "\"}";
         assertEquals(200, sendJson(put(terms + "/" + trm), admin, definition).getResponse().getStatus());
         assertEquals(409, sendJson(put(terms + "/" + trm), admin, definition).getResponse().getStatus());
-        assertTrue(sendJson(patch(terms + "/" + trm), admin, "{\"status\":\"UNUSABLE\",\"reason\":\"교체\"}").getResponse()
-                .getContentAsString().contains("\"adviceCount\":1"));
+        assertTrue(has(sendJson(patch(terms + "/" + trm), admin, "{\"status\":\"UNUSABLE\",\"reason\":\"교체\"}").getResponse()
+                .getContentAsString(), "\"adviceCount\":1"));
         assertEquals(1, jdbc.queryForObject("select count(*) from tb_ad_recm where column_no = 9001 and recm_stat_cd = 'UNCHECKED'",
                 Integer.class));
-        assertTrue(body(admin, terms + "?status=UNUSABLE").contains("\"total\":1"));
+        assertTrue(has(body(admin, terms + "?status=UNUSABLE"), "\"total\":1"));
         String domainFile = sheet(admin, domains + ".xlsx");
         assertTrue(domainFile.contains("번호_VC20|") && domainFile.contains("|VARCHAR(20)|"), domainFile);
         String termFile = sheet(admin, terms + ".xlsx?status=UNUSABLE");
@@ -838,7 +843,7 @@ class FlowIT {
                     .getResponse().getStatus(), wrong);
         }
         assertTrue(detail.contains("용어문제"));
-        assertTrue(body(reader, tables + "?name=dlv&nonStandard=true").contains("\"nonStandardCount\":1"));
+        assertTrue(has(body(reader, tables + "?name=dlv&nonStandard=true"), "\"nonStandardCount\":1"));
         assertEquals(409, sendJson(post(tables), admin, table(null, "배송", "OTHER", null, null, memo))
                 .getResponse().getStatus());
 
@@ -999,7 +1004,7 @@ class FlowIT {
         String blockedUpload = upload(reader, tables + "/upload/check?sysNo=9001", "schema.xlsx", xlsx(head2, new String[][] {
                 { "컬럼수정", "키부모", "", "", "부모번호", "", "", "", "N", "", "", "" },
                 { "컬럼수정", "키자식", "", "", "부모번호", "", "", "VARCHAR(30)", "", "", "", "" } }), null);
-        assertTrue(blockedUpload.contains("\"errors\":2") && blockedUpload.contains("PK·유일 인덱스가 없어지므로")
+        assertTrue(has(blockedUpload, "\"errors\":2") && blockedUpload.contains("PK·유일 인덱스가 없어지므로")
                 && blockedUpload.contains("타입·길이를 바꿀 수 없습니다"), blockedUpload);
         long bothNo = jdbc.queryForObject("select idx_no from tb_sc_idx where idx_eng_nm = 'UX_KPARENT_02'", Long.class);
         assertEquals(204, sendJson(delete(parentUrl + "/indexes/" + bothNo), reader, "{}").getResponse().getStatus());
@@ -1009,7 +1014,7 @@ class FlowIT {
 
         String view = body(reader, url + "/keys");
         assertTrue(view.contains("IX_KCHILD_01") && view.contains("FK_KCHILD_01") && view.contains("\"sort\":\"DESC\""), view);
-        assertTrue(body(reader, tables + "?name=TB_KCHILD").contains("\"indexCount\":1,\"foreignKeyCount\":1"));
+        assertTrue(has(body(reader, tables + "?name=TB_KCHILD"), "\"indexCount\":1,\"foreignKeyCount\":1"));
 
         String keptId = column(cNo, "자식번호", "CHILD_NO", null, null, "VARCHAR(20)", "Y", "N");
         String keptRef = column(cRef, "부모번호", "PARENT_NO", null, null, "VARCHAR(20)", "N", "N");
@@ -1180,7 +1185,7 @@ class FlowIT {
         assertEquals(400, sendJson(patch("/api/requests"), admin, "{\"rqtNos\":[" + numbers + "],\"status\":\"REJECTED\"}")
                 .getResponse().getStatus());
         String bulk = text(sendJson(patch("/api/requests"), admin, "{\"rqtNos\":[" + numbers + "],\"status\":\"APPROVED\"}"));
-        assertTrue(bulk.contains("\"success\":2"), bulk);
+        assertTrue(has(bulk, "\"success\":2"), bulk);
         assertTrue(bulk.contains("\"rqtNo\":" + conflict), bulk);
         assertEquals("APPROVED", requestStatus(first));
         assertEquals("APPROVED", requestStatus(second));
@@ -1207,7 +1212,7 @@ class FlowIT {
 
         String add = "{\"userNm\":\"추가\",\"userId\":\"added@company.com\",\"password\":\"" + PASSWORD
                 + "\",\"passwordConfirm\":\"" + PASSWORD + "\",\"admin\":false,\"coId\":\"ITM\",\"roleCd\":\"USER\",\"beginDt\":\""
-                + LocalDate.now() + "\",\"endDt\":\"2030-12-31\"}";
+                + LocalDate.now() + "\",\"endDt\":\"" + END_FIRST + "\"}";
         MvcResult added = sendJson(post("/api/users"), admin, add);
         assertEquals(201, added.getResponse().getStatus(), text(added));
         long userNo = jdbc.queryForObject("select user_no from tb_us_user where user_id = 'added@company.com'", Long.class);
@@ -1215,7 +1220,7 @@ class FlowIT {
         assertTrue(body(admin, "/api/users?coId=ITM&name=추가").contains("added@company.com"));
         assertTrue(body(admin, "/api/users/" + userNo).contains("\"canReset\":true"));
         assertEquals(204, sendJson(patch("/api/users/" + userNo + "/memberships/" + belonNo), admin,
-                "{\"endDt\":\"2031-12-31\"}").getResponse().getStatus());
+                "{\"endDt\":\"" + END_SECOND + "\"}").getResponse().getStatus());
         assertEquals(201, sendJson(post("/api/users/" + userNo + "/password-resets"), admin, "{}").getResponse().getStatus());
         jdbc.update("update tb_us_user set lck_yn = 'Y' where user_no = ?", userNo);
         assertEquals(204, sendJson(patch("/api/users/" + userNo), admin, "{\"locked\":false}").getResponse().getStatus());
@@ -1265,9 +1270,9 @@ class FlowIT {
                 .getResponse().getStatus());
         assertEquals(0, count("tb_ad_recm where tbl_no = " + tblNo));
         assertEquals(201, sendJson(post(advices), admin, batch(two)).getResponse().getStatus());
-        assertTrue(body(reader, advices + "?tableNo=" + tblNo).contains("\"total\":2"));
-        assertTrue(body(reader, advices + "?tableName=권고대&status=UNCHECKED").contains("\"total\":2"));
-        assertTrue(body(reader, "/api/advices?tableName=권고대상").contains("\"total\":2"));
+        assertTrue(has(body(reader, advices + "?tableNo=" + tblNo), "\"total\":2"));
+        assertTrue(has(body(reader, advices + "?tableName=권고대&status=UNCHECKED"), "\"total\":2"));
+        assertTrue(has(body(reader, "/api/advices?tableName=권고대상"), "\"total\":2"));
         assertTrue(body(reader, "/api/advices?card=true").contains("권고대상"));
         mvc.perform(get("/api/companies/NONE/advices").session(reader)).andExpect(status().isForbidden());
         mvc.perform(get("/advices").session(reader)).andExpect(status().isOk());
@@ -1292,8 +1297,8 @@ class FlowIT {
         assertEquals(201, sendJson(post(advices), admin, batch(advice("draftNo", draftNo, "TABLE", "숨은 테이블") + ","
                 + advice("draftColumnNo", tempColumnNo, "COLUMN", "숨은 컬럼"))).getResponse().getStatus());
         long hidden = jdbc.queryForObject("select recm_no from tb_ad_recm where temp_column_no = ?", Long.class, tempColumnNo);
-        assertTrue(body(admin, advices + "?draftNo=" + draftNo).contains("\"total\":2"));
-        assertTrue(body(reader, advices + "?tableName=숨은대상").contains("\"total\":0"));
+        assertTrue(has(body(admin, advices + "?draftNo=" + draftNo), "\"total\":2"));
+        assertTrue(has(body(reader, advices + "?tableName=숨은대상"), "\"total\":0"));
         mvc.perform(get(advices + "/" + hidden).session(reader)).andExpect(status().isNotFound());
         assertEquals(404, sendJson(patch(advices + "/" + hidden), reader, "{\"status\":\"DONE\"}")
                 .getResponse().getStatus());
@@ -1301,7 +1306,7 @@ class FlowIT {
         assertEquals(201, sendJson(post(tables), admin, table(null, "숨은대상", "HID_T", null, draftNo, kept))
                 .getResponse().getStatus());
         long hiddenTbl = jdbc.queryForObject("select tbl_no from tb_sc_tbl where tbl_nm = '숨은대상'", Long.class);
-        assertTrue(body(reader, advices + "?tableName=숨은대상&status=UNCHECKED").contains("\"total\":2"));
+        assertTrue(has(body(reader, advices + "?tableName=숨은대상&status=UNCHECKED"), "\"total\":2"));
         assertEquals(1, count("tb_ad_recm where tbl_no = " + hiddenTbl + " and column_no = " + columnNo(hiddenTbl, "메모")
                 + " and temp_column_no is null and temp_tbl_no is null"));
 
@@ -1317,7 +1322,7 @@ class FlowIT {
         draftNo = jdbc.queryForObject("select temp_tbl_no from tb_sc_temp_tbl where tbl_nm = '취소대상'", Long.class);
         assertEquals(201, sendJson(post(advices), admin, batch(advice("draftNo", draftNo, "TABLE", "곧 사라짐")))
                 .getResponse().getStatus());
-        assertTrue(body(reader, advices + "?draftNo=" + draftNo).contains("\"total\":1"));
+        assertTrue(has(body(reader, advices + "?draftNo=" + draftNo), "\"total\":1"));
         assertEquals(204, sendJson(delete(drafts + "/" + draftNo), reader, "{}").getResponse().getStatus());
         assertEquals(1, count("tb_ad_recm where sbj_tbl_nm = '취소대상' and fin_sp_cd = 'TARGET_DELETED'"
                 + " and temp_tbl_no is null and fin_user_no is not null"));
@@ -1383,7 +1388,7 @@ class FlowIT {
         String api = "/api/companies/ITM";
         String filter = "?sysNo=9001&name=TB_G&status=&nonStandard=false";
         String summary = body(reader, api + "/ddl-summary" + filter);
-        assertTrue(summary.contains("\"tableCount\":2,\"columnCount\":16,\"indexCount\":1,\"foreignKeyCount\":1")
+        assertTrue(has(summary, "\"tableCount\":2,\"columnCount\":16,\"indexCount\":1,\"foreignKeyCount\":1")
                 && summary.contains("\"supported\":true"), summary);
 
         String all = api + "/ddl.sql" + filter + "&tables=true&indexes=true&foreignKeys=true";
@@ -1480,7 +1485,7 @@ class FlowIT {
         assertEquals(200, sendJson(put(url + "/" + no), reader,
                 changed.replace(opened, bisTermVersion(reader, url))).getResponse().getStatus());
         assertEquals(404, sendJson(put(url + "/999999"), reader, form).getResponse().getStatus());
-        assertTrue(body(reader, url + "?keyword=APER").contains("\"total\":1"));
+        assertTrue(has(body(reader, url + "?keyword=APER"), "\"total\":1"));
         assertTrue(body(reader, url + "?keyword=asp").contains("응용 표준 프로파일"));
         assertTrue(body(reader, api + "/search/bis-terms?keyword=개구").contains("\"useYn\":\"N\""));
 
@@ -1494,10 +1499,10 @@ class FlowIT {
                 { "신규", "", "x", "", "", "" },
                 { "신규", "영숫자", "", "", "X", "" } });
         String checked = upload(reader, url + "/upload/check", "bis.xlsx", file, null);
-        assertTrue(checked.contains("\"registered\":1") && checked.contains("\"changed\":1") && checked.contains("\"skipped\":1")
-                && checked.contains("\"errors\":4"), checked);
+        assertTrue(has(checked, "\"registered\":1") && has(checked, "\"changed\":1") && has(checked, "\"skipped\":1")
+                && has(checked, "\"errors\":4"), checked);
         String saved = upload(reader, url + "/upload", "bis.xlsx", file, null);
-        assertTrue(saved.contains("\"registered\":1") && saved.contains("\"changed\":1"), saved);
+        assertTrue(has(saved, "\"registered\":1") && has(saved, "\"changed\":1"), saved);
         assertEquals("Y", jdbc.queryForObject("select use_yn from tb_st_bis_trm where bis_trm_nm = '자산 유형'", String.class));
         assertEquals("ASP|N", jdbc.queryForObject(
                 "select alias_nm || '|' || use_yn from tb_st_bis_trm where bis_trm_nm = '응용 표준 프로파일'", String.class));
@@ -1509,7 +1514,37 @@ class FlowIT {
         assertTrue(downloaded.startsWith("용어명|영문 정식명|별칭|사용여부|정의|") && downloaded.contains("개구|aperture||N|"), downloaded);
         assertEquals(1, count("tb_ad_file_dnld where trgt_sp_cd = 'BIS_TERM'"));
         assertTrue(sheet(reader, "/api/forms/bis-terms.xlsx").startsWith("작업구분|용어명|영문 정식명|별칭|사용여부|정의|"));
-        assertTrue(body(reader, api + "/excel-errors/bis-terms").contains("\"total\":5"));
+        assertTrue(has(body(reader, api + "/excel-errors/bis-terms"), "\"total\":5"));
+        String errorRows = sheet(reader, api + "/excel-errors/bis-terms.xlsx");
+        assertTrue(errorRows.contains("없는 용어"), errorRows);
+
+        assertEquals(201, sendJson(post(url), reader, "{\"name\":\"" + "가".repeat(100) + "\"}").getResponse().getStatus());
+        assertEquals(400, sendJson(post(url), reader, "{\"name\":\"" + "나".repeat(101) + "\"}").getResponse().getStatus());
+        assertEquals(400, sendJson(post(url), reader, "{\"name\":\"경계\",\"useYn\":\"X\"}").getResponse().getStatus());
+
+        mvc.perform(get(url)).andExpect(status().isUnauthorized());
+        mvc.perform(post(url).session(reader).contentType("application/json").content(form)).andExpect(status().isForbidden());
+
+        String other = "/api/companies/ACME/bis-terms";
+        mvc.perform(get(other).session(reader)).andExpect(status().isForbidden());
+        mvc.perform(xlsx(other + ".xlsx").session(reader)).andExpect(status().isForbidden());
+        assertEquals(403, sendJson(post(other), reader, form).getResponse().getStatus());
+        // 소속이 있어도 작업 회사가 아니면 읽기만 된다
+        jdbc.update("insert into tb_us_belon (user_no, co_id, role_cd, begin_dt, end_dt, reles_yn,"
+                + " reg_dttm, reg_user_no, mod_dttm, mod_user_no)"
+                + " select user_no, 'ACME', 'USER', '20260101', '99991231', 'N', now(), user_no, now(), user_no from tb_us_user"
+                + " where user_id = 'reader@company.com'");
+        try {
+            mvc.perform(get(other).session(reader)).andExpect(status().isOk());
+            assertEquals(403, sendJson(post(other), reader, form).getResponse().getStatus());
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(other + "/upload/check")
+                    .file(new org.springframework.mock.web.MockMultipartFile("file", "bis.xlsx", null, file))
+                    .with(csrf()).session(reader)).andExpect(status().isForbidden());
+        } finally {
+            jdbc.update("delete from tb_us_belon where co_id = 'ACME' and user_no ="
+                    + " (select user_no from tb_us_user where user_id = 'reader@company.com')");
+        }
+        assertEquals(0, count("tb_st_bis_trm where co_id = 'ACME'"));
     }
 
     private String bisTermVersion(MockHttpSession session, String url) throws Exception {
@@ -1534,6 +1569,11 @@ class FlowIT {
     private static String table(Long tableNo, String name, String eng, Long version, Long draftNo, String... columns) {
         return "{\"tableNo\":" + tableNo + ",\"sysNo\":9001,\"tableNm\":" + quoted(name) + ",\"tableEngNm\":" + quoted(eng)
                 + ",\"version\":" + version + ",\"draftNo\":" + draftNo + ",\"columns\":[" + String.join(",", columns) + "]}";
+    }
+
+    // 기대한 숫자 뒤에 숫자가 이어지면(1과 10) 다른 값이다
+    private static boolean has(String json, String field) {
+        return java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(field) + "(?![0-9])").matcher(json).find();
     }
 
     private int count(String from) {
@@ -1574,16 +1614,16 @@ class FlowIT {
         assertTrue(termUsages.matches("(?s).*\"tableNo\":\\d+.*"));
         assertFalse(termUsages.contains("(수정)"));
 
-        assertTrue(body(reader, company + "/search/words?keyword=ord").contains("\"total\":1"));
+        assertTrue(has(body(reader, company + "/search/words?keyword=ord"), "\"total\":1"));
         assertTrue(body(reader, company + "/search/domains?keyword=vc20").contains("VARCHAR(20)"));
         assertTrue(body(reader, company + "/search/terms?keyword=ord_no").contains("\"termNm\":\"주문번호\""));
         String tables = body(reader, company + "/search/tables?keyword=ord");
-        assertTrue(tables.contains("\"total\":1"));
+        assertTrue(has(tables, "\"total\":1"));
         assertTrue(tables.contains("\"domainType\":\"VARCHAR(20)\""));
         assertTrue(tables.contains("\"dataType\":\"VARCHAR(20)\""));
         assertTrue(tables.matches("(?s).*\"tableNo\":\\d+.*"));
         assertFalse(tables.contains("반품"));
-        assertTrue(body(reader, company + "/search/tables?keyword=%25").contains("\"total\":0"));
+        assertTrue(has(body(reader, company + "/search/tables?keyword=%25"), "\"total\":0"));
         mvc.perform(get("/api/companies/NONE/search/words").session(reader)).andExpect(status().isForbidden());
         mvc.perform(get(company + "/words/999999/usages").session(reader)).andExpect(status().isNotFound());
         mvc.perform(get("/search").session(reader)).andExpect(status().isOk());
@@ -1613,15 +1653,15 @@ class FlowIT {
                 { "신규", "업로드C", "UPC", "", "", "n", "", "" } });
 
         String preview = upload(admin, url + "/check", "words.xlsx", file, null);
-        assertTrue(preview.contains("\"total\":10") && preview.contains("\"registered\":2") && preview.contains("\"changed\":1")
-                && preview.contains("\"skipped\":1") && preview.contains("\"errors\":5") && preview.contains("\"noWork\":1"), preview);
+        assertTrue(has(preview, "\"total\":10") && has(preview, "\"registered\":2") && has(preview, "\"changed\":1")
+                && has(preview, "\"skipped\":1") && has(preview, "\"errors\":5") && has(preview, "\"noWork\":1"), preview);
         assertTrue(preview.contains("금칙어 '업로드A'은(는) 앞 행에서 등록하는 단어입니다."), preview);
         assertTrue(preview.contains("영문 약어는 업로드로 바꿀 수 없습니다."), preview);
         assertEquals(0, jdbc.queryForObject("select count(*) from tb_ad_xls_upld", Integer.class));
         assertEquals(0, jdbc.queryForObject("select count(*) from tb_st_word where word_kornm = '업로드A'", Integer.class));
 
         String saved = upload(admin, url, "words.xlsx", file, null);
-        assertTrue(saved.contains("\"saved\":true") && saved.contains("\"registered\":2"), saved);
+        assertTrue(saved.contains("\"saved\":true") && has(saved, "\"registered\":2"), saved);
         assertEquals(2, jdbc.queryForObject("select count(*) from tb_st_word where word_kornm in ('업로드A','업로드C')", Integer.class));
         assertEquals("새 정의", jdbc.queryForObject("select defin_cnts from tb_st_word where word_kornm = '금액'", String.class));
         assertEquals("2,1,1,5", jdbc.queryForObject(
@@ -1631,7 +1671,7 @@ class FlowIT {
         assertEquals("업로드A", jdbc.queryForObject(
                 "select row_json ->> '한글명' from tb_ad_xls_err where row_no = 7", String.class));
         String again = upload(admin, url, "words.xlsx", file, null);
-        assertTrue(again.contains("\"registered\":0") && again.contains("\"skipped\":4"), again);
+        assertTrue(has(again, "\"registered\":0") && has(again, "\"skipped\":4"), again);
 
         assertTrue(upload(admin, url + "/check", "words.txt", file, null).contains("엑셀(.xlsx) 파일만"));
         byte[] noColumn = xlsx(new String[] { "작업구분", "한글명" }, new String[][] { { "신규", "x" } });
@@ -1645,19 +1685,19 @@ class FlowIT {
         assertEquals(400, mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(url)
                 .file(new org.springframework.mock.web.MockMultipartFile("file", "words.xlsx", null, requestFile))
                 .with(csrf()).session(user)).andReturn().getResponse().getStatus());
-        assertTrue(upload(user, url, "words.xlsx", requestFile, "신규 업로드").contains("\"registered\":1"));
+        assertTrue(has(upload(user, url, "words.xlsx", requestFile, "신규 업로드"), "\"registered\":1"));
         assertEquals(requests + 1, jdbc.queryForObject("select count(*) from tb_rq_rqt", Integer.class));
         assertEquals(0, jdbc.queryForObject("select count(*) from tb_st_word where word_kornm = '업로드D'", Integer.class));
         String errors = "/api/companies/ITM/excel-errors";
         String adminErrors = body(admin, errors + "/words");
-        assertTrue(adminErrors.contains("\"total\":15") && adminErrors.contains("업로드A") && adminErrors.contains("\"columns\":[\"한글명\""),
+        assertTrue(has(adminErrors, "\"total\":15") && adminErrors.contains("업로드A") && adminErrors.contains("\"columns\":[\"한글명\""),
                 adminErrors);
-        assertTrue(body(admin, errors + "/words?result=SKIPPED").contains("\"total\":5"));
-        assertTrue(body(admin, errors + "/words?fileName=nomatch").contains("\"total\":0"));
-        assertTrue(body(admin, errors + "/words?from=2999-01-01").contains("\"total\":0"));
-        assertTrue(body(admin, errors + "/words?to=2999-01-01").contains("\"total\":15"));
-        assertTrue(body(admin, errors + "/domains").contains("\"total\":0"));
-        assertTrue(body(user, errors + "/words").contains("\"total\":0"));
+        assertTrue(has(body(admin, errors + "/words?result=SKIPPED"), "\"total\":5"));
+        assertTrue(has(body(admin, errors + "/words?fileName=nomatch"), "\"total\":0"));
+        assertTrue(has(body(admin, errors + "/words?from=2999-01-01"), "\"total\":0"));
+        assertTrue(has(body(admin, errors + "/words?to=2999-01-01"), "\"total\":15"));
+        assertTrue(has(body(admin, errors + "/domains"), "\"total\":0"));
+        assertTrue(has(body(user, errors + "/words"), "\"total\":0"));
         assertEquals(400, mvc.perform(get(errors + "/words?result=X").session(admin)).andReturn().getResponse().getStatus());
         assertEquals(404, mvc.perform(get(errors + "/unknown").session(admin)).andReturn().getResponse().getStatus());
         assertEquals(403, mvc.perform(get("/api/companies/ACME/excel-errors/words").session(user)).andReturn().getResponse().getStatus());
@@ -1688,14 +1728,14 @@ class FlowIT {
                 { "", "작업없음", "", "", "", "", "", "", "", "", "" } });
 
         String preview = upload(admin, url + "/check", "domains.xlsx", file, null);
-        assertTrue(preview.contains("\"total\":9") && preview.contains("\"registered\":2") && preview.contains("\"errors\":6")
-                && preview.contains("\"noWork\":1"), preview);
+        assertTrue(has(preview, "\"total\":9") && has(preview, "\"registered\":2") && has(preview, "\"errors\":6")
+                && has(preview, "\"noWork\":1"), preview);
         assertTrue(preview.contains("없는 그룹입니다") && preview.contains("그룹에 없는 분류입니다") && preview.contains("없는 데이터 타입입니다")
                 && preview.contains(", . _ - 만 다른 이름입니다"), preview);
         assertEquals(0, jdbc.queryForObject("select count(*) from tb_st_domain where domain_nm like '업로드%'", Integer.class));
 
         String saved = upload(admin, url, "domains.xlsx", file, null);
-        assertTrue(saved.contains("\"saved\":true") && saved.contains("\"registered\":2"), saved);
+        assertTrue(saved.contains("\"saved\":true") && has(saved, "\"registered\":2"), saved);
         assertEquals("9,2", jdbc.queryForObject("select domain_lenth || ',' || domain_scale from tb_st_domain"
                 + " where domain_nm = '업로드금액_N9.2'", String.class));
         assertEquals(1, jdbc.queryForObject("select count(*) from tb_ad_xls_upld where trgt_sp_cd = 'DOMAIN'", Integer.class));
@@ -1706,12 +1746,12 @@ class FlowIT {
                 { "수정", "없는도메인", "", "", "", "", "", "", "", "", "" },
                 { "신규", "업로드금액_N9,2", "금액", "금액", "", "NUMERIC(9,2)", "", "", "", "", "" } });
         String again = upload(admin, url, "domains.xlsx", second, null);
-        assertTrue(again.contains("\"changed\":1") && again.contains("\"skipped\":1") && again.contains("\"errors\":2"), again);
+        assertTrue(has(again, "\"changed\":1") && has(again, "\"skipped\":1") && has(again, "\"errors\":2"), again);
         assertEquals("새 정의", jdbc.queryForObject("select defin_cnts from tb_st_domain where domain_nm = '업로드번호_VC20'",
                 String.class));
         String unchanged = upload(admin, url, "domains.xlsx", xlsx(head, new String[][] {
                 { "수정", "업로드번호_VC20", "", "", "새 정의", "varchar(20)", "", "", "", "", "" } }), null);
-        assertTrue(unchanged.contains("\"skipped\":1") && unchanged.contains("바뀐 값이 없습니다."), unchanged);
+        assertTrue(has(unchanged, "\"skipped\":1") && unchanged.contains("바뀐 값이 없습니다."), unchanged);
 
         assertTrue(body(admin, "/api/companies/ITM/excel-errors/domains").contains("\"columns\":[\"도메인명\""));
         assertTrue(body(admin, "/api/companies/ITM/excel-errors/domains?result=SKIPPED").contains("이미 있는 도메인입니다."));
@@ -1722,7 +1762,7 @@ class FlowIT {
         assertEquals(400, mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(url)
                 .file(new org.springframework.mock.web.MockMultipartFile("file", "domains.xlsx", null, requestFile))
                 .with(csrf()).session(user)).andReturn().getResponse().getStatus());
-        assertTrue(upload(user, url, "domains.xlsx", requestFile, "신규 업로드").contains("\"registered\":1"));
+        assertTrue(has(upload(user, url, "domains.xlsx", requestFile, "신규 업로드"), "\"registered\":1"));
         assertEquals(requests + 1, jdbc.queryForObject("select count(*) from tb_rq_rqt", Integer.class));
         assertEquals(0, jdbc.queryForObject("select count(*) from tb_st_domain where domain_nm = '업로드사용자'", Integer.class));
     }
@@ -1753,14 +1793,14 @@ class FlowIT {
                 { "", "업로드용어번호", "", "" } });
 
         String preview = upload(admin, url + "/check", "terms.xlsx", file, null);
-        assertTrue(preview.contains("\"total\":7") && preview.contains("\"registered\":1") && preview.contains("\"errors\":5")
-                && preview.contains("\"noWork\":1"), preview);
+        assertTrue(has(preview, "\"total\":7") && has(preview, "\"registered\":1") && has(preview, "\"errors\":5")
+                && has(preview, "\"noWork\":1"), preview);
         assertTrue(preview.contains("등록되지 않은 단어입니다") && preview.contains("마지막 단어는 분류어여야 합니다")
                 && preview.contains("사용할 수 있는 도메인이 없습니다") && preview.contains("행에 같은 용어명이 있습니다"), preview);
         assertEquals(0, jdbc.queryForObject("select count(*) from tb_st_trm where trm_nm = '업로드용어고객업로드용어번호'", Integer.class));
 
         String saved = upload(admin, url, "terms.xlsx", file, null);
-        assertTrue(saved.contains("\"saved\":true") && saved.contains("\"registered\":1"), saved);
+        assertTrue(saved.contains("\"saved\":true") && has(saved, "\"registered\":1"), saved);
         assertEquals("UTC_UTN", jdbc.queryForObject("select trm_eng_nm from tb_st_trm where trm_nm = '업로드용어고객업로드용어번호'",
                 String.class));
         assertEquals(1, jdbc.queryForObject("select count(*) from tb_ad_xls_upld where trgt_sp_cd = 'TERM'", Integer.class));
@@ -1769,10 +1809,10 @@ class FlowIT {
                 { "신규", "업로드용어고객 업로드용어번호", "업로드용어도메인", "" },
                 { "수정", "업로드용어번호", "", "" } });
         String again = upload(admin, url, "terms.xlsx", second, null);
-        assertTrue(again.contains("\"skipped\":1") && again.contains("\"errors\":1"), again);
+        assertTrue(has(again, "\"skipped\":1") && has(again, "\"errors\":1"), again);
         String changed = upload(admin, url, "terms.xlsx", xlsx(head, new String[][] {
                 { "수정", "업로드용어고객 업로드용어번호", "", "바뀐 정의" } }), null);
-        assertTrue(changed.contains("\"changed\":1"), changed);
+        assertTrue(has(changed, "\"changed\":1"), changed);
         assertEquals("바뀐 정의", jdbc.queryForObject("select defin_cnts from tb_st_trm where trm_nm = '업로드용어고객업로드용어번호'",
                 String.class));
         String unchanged = upload(admin, url, "terms.xlsx", xlsx(head, new String[][] {
@@ -1787,7 +1827,7 @@ class FlowIT {
         assertEquals(400, mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(url)
                 .file(new org.springframework.mock.web.MockMultipartFile("file", "terms.xlsx", null, requestFile))
                 .with(csrf()).session(user)).andReturn().getResponse().getStatus());
-        assertTrue(upload(user, url, "terms.xlsx", requestFile, "신규 업로드").contains("\"registered\":1"));
+        assertTrue(has(upload(user, url, "terms.xlsx", requestFile, "신규 업로드"), "\"registered\":1"));
         assertEquals(requests + 1, jdbc.queryForObject("select count(*) from tb_rq_rqt", Integer.class));
     }
 
@@ -1810,23 +1850,23 @@ class FlowIT {
                 { "", "업로드테이블D", "", "", "", "", "", "", "", "", "", "" } });
 
         String preview = upload(admin, url + "/check?sysNo=9101", "schema.xlsx", file, null);
-        assertTrue(preview.contains("\"total\":6") && preview.contains("\"registered\":2") && preview.contains("\"errors\":3")
-                && preview.contains("\"tempSaved\":0") && preview.contains("\"noWork\":1"), preview);
+        assertTrue(has(preview, "\"total\":6") && has(preview, "\"registered\":2") && has(preview, "\"errors\":3")
+                && has(preview, "\"tempSaved\":0") && has(preview, "\"noWork\":1"), preview);
         assertTrue(preview.contains("컬럼 물리명이 비어 있습니다") && preview.contains("없는 데이터 타입입니다") && preview.contains("같은 테이블의 다른 행 오류로 제외합니다"),
                 preview);
         assertEquals(0, jdbc.queryForObject("select count(*) from tb_sc_tbl where sys_no = 9101", Integer.class));
 
         String withTemp = upload(admin, url + "/check?sysNo=9101&errorTempSave=true", "schema.xlsx", file, null);
-        assertTrue(withTemp.contains("\"tempSaved\":1") && withTemp.contains("\"errors\":2"), withTemp);
+        assertTrue(has(withTemp, "\"tempSaved\":1") && has(withTemp, "\"errors\":2"), withTemp);
 
         String[][] wide = java.util.stream.IntStream.rangeClosed(1, 1001)
                 .mapToObj(i -> new String[] { "신규테이블", "컬럼많은테이블", "UPT_WIDE", "", "넓은컬럼" + i, "W" + i, "", "VARCHAR(5)", "", "", "", "" })
                 .toArray(String[][]::new);
         String tooWide = upload(admin, url + "/check?sysNo=9101&errorTempSave=true", "schema.xlsx", xlsx(head, wide), null);
-        assertTrue(tooWide.contains("\"errors\":1001") && tooWide.contains("컬럼수 제한 초과(1,000)"), tooWide.substring(0, 300));
+        assertTrue(has(tooWide, "\"errors\":1001") && tooWide.contains("컬럼수 제한 초과(1,000)"), tooWide.substring(0, 300));
 
         String saved = upload(admin, url + "?sysNo=9101&errorTempSave=true", "schema.xlsx", file, null);
-        assertTrue(saved.contains("\"saved\":true") && saved.contains("\"registered\":2") && saved.contains("\"tempSaved\":1"), saved);
+        assertTrue(saved.contains("\"saved\":true") && has(saved, "\"registered\":2") && has(saved, "\"tempSaved\":1"), saved);
         assertEquals(1, jdbc.queryForObject("select count(*) from tb_sc_tbl where sys_no = 9101 and tbl_nm = '업로드테이블A'", Integer.class));
         assertEquals("UTC_UTN", jdbc.queryForObject("select c.column_eng_nm from tb_sc_column c join tb_sc_tbl t on t.tbl_no = c.tbl_no"
                 + " where t.sys_no = 9101 and c.column_nm = '업로드용어고객업로드용어번호'", String.class));
@@ -1861,7 +1901,7 @@ class FlowIT {
         byte[] errorBytes = mvc.perform(xlsx("/api/companies/ITM/excel-errors/tables.xlsx?uploadNo=" + firstUpload).session(admin))
                 .andReturn().getResponse().getContentAsByteArray();
         String again = upload(admin, url + "/check?sysNo=9101", "errors.xlsx", errorBytes, null);
-        assertTrue(again.contains("\"total\":3") && !again.contains("필요한 열이 없습니다"), again);
+        assertTrue(has(again, "\"total\":3") && !again.contains("필요한 열이 없습니다"), again);
         mvc.perform(xlsx("/api/companies/ITM/excel-errors/tables.xlsx?uploadNo=" + firstUpload)).andExpect(status().isUnauthorized());
         mvc.perform(xlsx("/api/companies/ITM/excel-errors/unknown.xlsx").session(admin)).andExpect(status().isNotFound());
 
@@ -1870,7 +1910,7 @@ class FlowIT {
                 { "컬럼추가", "업로드테이블A", "", "", "일반컬럼", "UPT_COL", "", "VARCHAR(10)", "", "", "", "" },
                 { "컬럼수정", "업로드테이블A", "", "", "업로드용어고객업로드용어번호", "", "", "", "", "", "", "새 설명" } });
         String added = upload(admin, url + "?sysNo=9101", "schema.xlsx", second, null);
-        assertTrue(added.contains("\"registered\":1") && added.contains("\"changed\":1") && added.contains("\"skipped\":1"), added);
+        assertTrue(has(added, "\"registered\":1") && has(added, "\"changed\":1") && has(added, "\"skipped\":1"), added);
         assertEquals(3, jdbc.queryForObject("select count(*) from tb_sc_column c join tb_sc_tbl t on t.tbl_no = c.tbl_no"
                 + " where t.sys_no = 9101 and t.tbl_nm = '업로드테이블A' and c.del_yn = 'N'", Integer.class));
         Long secondUpload = jdbc.queryForObject("select max(upld_no) from tb_ad_xls_upld where trgt_sp_cd = 'TABLE'", Long.class);
@@ -1883,10 +1923,10 @@ class FlowIT {
         String missing = upload(admin, url + "?sysNo=9101", "schema.xlsx", xlsx(head, new String[][] {
                 { "컬럼수정", "업로드테이블A", "", "", "없는컬럼", "", "", "", "", "", "", "" },
                 { "컬럼추가", "없는테이블", "", "", "컬럼", "ABC", "", "", "", "", "", "" } }), null);
-        assertTrue(missing.contains("\"errors\":2") && missing.contains("수정할 컬럼이 없습니다") && missing.contains("테이블이 없습니다"), missing);
+        assertTrue(has(missing, "\"errors\":2") && missing.contains("수정할 컬럼이 없습니다") && missing.contains("테이블이 없습니다"), missing);
         String existing = upload(admin, url + "?sysNo=9101", "schema.xlsx", xlsx(head, new String[][] {
                 { "신규테이블", "업로드테이블A", "UPT_A", "", "일반컬럼", "UPT_COL", "", "VARCHAR(10)", "", "", "", "" } }), null);
-        assertTrue(existing.contains("\"skipped\":1") && existing.contains("이미 있는 테이블입니다"), existing);
+        assertTrue(has(existing, "\"skipped\":1") && existing.contains("이미 있는 테이블입니다"), existing);
 
         assertTrue(body(admin, "/api/companies/ITM/excel-errors/tables").contains("\"columns\":["));
         assertEquals(400, mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(url + "?sysNo=1")
@@ -1904,7 +1944,7 @@ class FlowIT {
         String made = upload(admin, "/api/companies/ITM/domains/upload", "domains.xlsx", xlsx(domainHead, new String[][] {
                 { "신규", "유효값시험코드", "코드", "코드", "", "VARCHAR(2)", "", "", "", "", "" },
                 { "신규", "유효값상위코드", "코드", "코드", "", "VARCHAR(2)", "", "", "", "", "" } }), null);
-        assertTrue(made.contains("\"registered\":2"), made);
+        assertTrue(has(made, "\"registered\":2"), made);
         long a = no("domain_no", "tb_st_domain", "domain_nm", "유효값시험코드");
         long b = no("domain_no", "tb_st_domain", "domain_nm", "유효값상위코드");
         String api = "/api/companies/ITM/code-domains";
@@ -1935,7 +1975,7 @@ class FlowIT {
         assertEquals(3, jdbc.queryForObject("select count(*) from tb_st_std_chg_hist where std_sbj_sp_cd = 'CODE_VALUE'"
                 + " and sbj_no = ? and cd_val = '01'", Integer.class, a));
         String values = body(admin, api + "/" + a + "/values?keyword=하나");
-        assertTrue(values.contains("하나 변경") && values.contains("유효값상위코드") && values.contains("\"total\":1"), values);
+        assertTrue(values.contains("하나 변경") && values.contains("유효값상위코드") && has(values, "\"total\":1"), values);
 
         String[] head = { "작업구분", "코드 도메인명", "코드값", "코드명", "약어 코드명", "영문 코드명", "정렬 순서", "사용여부", "정의", "상위 도메인명",
                 "상위 코드값" };
@@ -1949,11 +1989,11 @@ class FlowIT {
                 { "신규", "유효값시험코드", "06", "여섯", "", "", "abc", "", "", "", "" },
                 { "", "유효값시험코드", "07", "", "", "", "", "", "", "", "" } });
         String preview = upload(admin, url + "/check", "codes.xlsx", file, null);
-        assertTrue(preview.contains("\"total\":7") && preview.contains("\"registered\":2") && preview.contains("\"changed\":1")
-                && preview.contains("\"skipped\":1") && preview.contains("\"errors\":2") && preview.contains("\"noWork\":1"), preview);
+        assertTrue(has(preview, "\"total\":7") && has(preview, "\"registered\":2") && has(preview, "\"changed\":1")
+                && has(preview, "\"skipped\":1") && has(preview, "\"errors\":2") && has(preview, "\"noWork\":1"), preview);
         assertEquals(0, jdbc.queryForObject("select count(*) from tb_st_cd_valid_val where domain_no = ? and cd_val = '02'", Integer.class, a));
         String saved = upload(admin, url, "codes.xlsx", file, null);
-        assertTrue(saved.contains("\"saved\":true") && saved.contains("\"registered\":2"), saved);
+        assertTrue(saved.contains("\"saved\":true") && has(saved, "\"registered\":2"), saved);
         assertEquals(b, jdbc.queryForObject("select higher_domain_no from tb_st_cd_valid_val where domain_no = ? and cd_val = '03'", Long.class, a));
         assertEquals("넷 변경", jdbc.queryForObject("select cd_nm from tb_st_cd_valid_val where domain_no = ? and cd_val = '04'", String.class, a));
         assertEquals(1, jdbc.queryForObject("select count(*) from tb_ad_xls_upld where trgt_sp_cd = 'CODE'", Integer.class));
@@ -1961,7 +2001,7 @@ class FlowIT {
 
         byte[] second = xlsx(head, new String[][] {
                 { "신규", "유효값시험코드", "08", "여덟", "", "", "", "", "", "", "" } });
-        assertTrue(upload(user, url, "codes.xlsx", second, null).contains("\"registered\":1"));
+        assertTrue(has(upload(user, url, "codes.xlsx", second, null), "\"registered\":1"));
         assertEquals(200, mvc.perform(xlsx("/api/companies/ITM/code-values.xlsx")
                 .session(admin)).andReturn().getResponse().getStatus());
         assertEquals(200, mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/forms/codes.xlsx")
