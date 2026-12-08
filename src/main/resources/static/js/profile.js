@@ -1,4 +1,4 @@
-import { api, el, fillSelect, hide, messageOf, oneMonthLaterIso, show, todayIso, wireDialogs } from './lib/ui.js';
+import { api, el, fillSelect, hide, messageOf, once, oneMonthLaterIso, show, todayIso, wireDialogs } from './lib/ui.js';
 
 const page = document.getElementById('profilePage');
 const KIND = { SIGNUP: '가입', CO_ADD: '회사 추가', DUR_EXTEND: '기간 연장' };
@@ -44,10 +44,12 @@ const render = () => {
 
 const load = async () => {
   const result = await api('GET', '/api/profile');
-  if (result.ok) {
-    profile = result.data;
-    render();
+  if (!result.ok) {
+    window.alert(messageOf(result, '내 정보를 불러오지 못했습니다.'));
+    return;
   }
+  profile = result.data;
+  render();
 };
 
 const openExtend = (belonging) => {
@@ -73,6 +75,9 @@ const saveExtend = async () => {
 };
 
 const openCompany = () => {
+  if (!profile) {
+    return;
+  }
   hide(companyMessage);
   fillSelect(document.getElementById('reqCo'), profile.companies, (c) => c.coId, (c) => `${c.coNm} (${c.coId})`);
   document.getElementById('reqBegin').value = todayIso();
@@ -131,7 +136,7 @@ const savePassword = async () => {
 wireDialogs();
 document.getElementById('openPassword').addEventListener('click', openPassword);
 document.getElementById('openCompany').addEventListener('click', openCompany);
-document.getElementById('savePassword').addEventListener('click', savePassword);
+document.getElementById('savePassword').addEventListener('click', once(savePassword));
 document.getElementById('saveCompany').addEventListener('click', saveCompany);
 document.getElementById('saveExtend').addEventListener('click', saveExtend);
 await load();

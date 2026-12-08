@@ -8,14 +8,14 @@
       <div id="termInUse" class="msg" hidden>사용 중인 용어는 정의만 변경할 수 있습니다.</div>
       <div id="termPending" class="msg" hidden>처리 대기 중인 변경 신청이 있습니다. 처리하거나 취소하기 전에는 변경할 수 없습니다.</div>
       <div class="form">
-        <span>단어 입력</span><input id="wordInput" maxlength="500" placeholder="단어를 띄어 입력">
-        <span>용어명</span>
+        <label for="wordInput">단어 입력</label><input id="wordInput" maxlength="500" placeholder="단어를 띄어 입력">
+        <label for="termName">용어명</label>
         <span class="row"><input id="termName" readonly><button type="button" id="checkTerm" hidden>표준 점검</button></span>
         <span id="checkLabel" hidden>점검 결과</span><div id="checkRows" hidden></div>
         <span>단어 조합</span><span id="combination" class="hint"></span>
-        <span>영문명</span><input id="termEngName" readonly>
-        <span>정의</span><textarea id="termDefinition" rows="3" maxlength="4000"></textarea>
-        <span>도메인</span>
+        <label for="termEngName">영문명</label><input id="termEngName" readonly>
+        <label for="termDefinition">정의</label><textarea id="termDefinition" rows="3" maxlength="4000"></textarea>
+        <label for="termDomainInput">도메인</label>
         <span class="row">
           <span id="termDomain"></span><input id="termDomainFormat" readonly>
           <label><input type="checkbox" id="withDomain">도메인 함께 <span id="withDomainVerb">저장</span></label>
@@ -24,19 +24,19 @@
       <div id="newDomainSection" hidden>
         <h2>새 도메인 <span class="hint">도메인명은 용어명과 같습니다.</span></h2>
         <div class="form">
-          <span>도메인그룹</span><select id="termDomainGroup"></select>
-          <span>도메인분류</span><select id="termDomainClass"></select>
-          <span>데이터타입</span><select id="termDataType"></select>
-          <span>전체</span><input id="termDomainLength" type="number" min="1" max="99999">
-          <span>소수</span><input id="termDomainPrecision" type="number" min="0">
-          <span>저장 형식</span><input id="termStoreFormat" maxlength="200">
-          <span>표현 형식</span><input id="termExprFormat" maxlength="200">
-          <span>단위</span><input id="termDomainUnit" maxlength="100">
-          <span>허용값</span><input id="termAllowedValue" maxlength="200">
+          <label for="termDomainGroup">도메인그룹</label><select id="termDomainGroup"></select>
+          <label for="termDomainClass">도메인분류</label><select id="termDomainClass"></select>
+          <label for="termDataType">데이터타입</label><select id="termDataType"></select>
+          <label for="termDomainLength">전체</label><input id="termDomainLength" type="number" min="1" max="99999">
+          <label for="termDomainPrecision">소수</label><input id="termDomainPrecision" type="number" min="0">
+          <label for="termStoreFormat">저장 형식</label><input id="termStoreFormat" maxlength="200">
+          <label for="termExprFormat">표현 형식</label><input id="termExprFormat" maxlength="200">
+          <label for="termDomainUnit">단위</label><input id="termDomainUnit" maxlength="100">
+          <label for="termAllowedValue">허용값</label><input id="termAllowedValue" maxlength="200">
         </div>
         <div id="termCodeSection" hidden>
           <div class="form">
-            <span>관리유형</span><select id="termMgmtType"></select>
+            <label for="termMgmtType">관리유형</label><select id="termMgmtType"></select>
           </div>
           <div class="row"><strong>유효값</strong><button type="button" class="right" id="termAddCode">행 추가</button></div>
           <div class="vscroll-popup">
@@ -48,7 +48,7 @@
         </div>
       </div>
       <div class="form" id="termReasonRow" hidden>
-        <span>신청사유</span><textarea id="termRequestReason" rows="2" maxlength="500"></textarea>
+        <label for="termRequestReason">신청사유</label><textarea id="termRequestReason" rows="2" maxlength="500"></textarea>
       </div>
       <div id="termMessage" class="msg" hidden></div>
     </div>
@@ -65,7 +65,7 @@
       <h2 id="statusTitle"></h2>
       <div id="statusNotice"></div>
       <div class="form">
-        <span>사유</span><textarea id="statusReason" rows="3" maxlength="500"></textarea>
+        <label for="statusReason">사유</label><textarea id="statusReason" rows="3" maxlength="500"></textarea>
       </div>
       <div id="statusMessage" class="msg" hidden></div>
     </div>

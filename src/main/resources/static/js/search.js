@@ -1,5 +1,5 @@
 import { createPager } from './lib/pager.js';
-import { api, el, messageOf, wireDialogs } from './lib/ui.js';
+import { api, el, keyboardRow, messageOf, wireDialogs } from './lib/ui.js';
 import { statusName } from './lib/usage.js';
 import { wordPopup } from './word-popup.js';
 import { domainPopup } from './domain-popup.js';
@@ -141,6 +141,7 @@ const fill = (level, { title, heads, rows, empty = '사용처가 없습니다.' 
           : el('td', { class: cellClass(i), text: value || '' })));
       if (next) {
         row.className = 'selectable';
+        keyboardRow(row);
         row.addEventListener('click', async (event) => {
           event.preventDefault();
           hidePanes(level + 1);

@@ -8,21 +8,21 @@
       <div id="inUse" class="msg" hidden>사용 중인 도메인은 저장 형식, 표현 형식, 단위, 허용값, 정의만 변경할 수 있습니다. 코드 유효값은 추가와 코드명·사용여부 변경이 가능합니다.</div>
       <div id="pending" class="msg" hidden>처리 대기 중인 변경 신청이 있습니다. 처리하거나 취소하기 전에는 변경할 수 없습니다. 코드 유효값은 변경할 수 있습니다.</div>
       <div class="form">
-        <span>도메인명</span><input id="domainName" maxlength="100">
-        <span>도메인그룹</span>
-        <span class="inline"><select id="domainGroup"></select><span>도메인분류</span><select id="domainClass"></select></span>
-        <span>데이터타입</span>
-        <span class="inline"><select id="dataType"></select><span>전체</span><input id="domainLength" type="number" min="1" max="99999"><span>소수</span><input id="domainPrecision" type="number" min="0"></span>
-        <span>데이터 형식</span><input id="domainFormat" readonly>
-        <span>저장 형식</span><input id="storeFormat" maxlength="200">
-        <span>표현 형식</span><input id="exprFormat" maxlength="200">
-        <span>단위</span><input id="domainUnit" maxlength="100">
-        <span>허용값</span><input id="allowedValue" maxlength="200">
-        <span>정의</span><textarea id="domainDefinition" rows="3" maxlength="4000"></textarea>
+        <label for="domainName">도메인명</label><input id="domainName" maxlength="100">
+        <label for="domainGroup">도메인그룹</label>
+        <span class="inline"><select id="domainGroup"></select><label for="domainClass">도메인분류</label><select id="domainClass"></select></span>
+        <label for="dataType">데이터타입</label>
+        <span class="inline"><select id="dataType"></select><label for="domainLength">전체</label><input id="domainLength" type="number" min="1" max="99999"><label for="domainPrecision">소수</label><input id="domainPrecision" type="number" min="0"></span>
+        <label for="domainFormat">데이터 형식</label><input id="domainFormat" readonly>
+        <label for="storeFormat">저장 형식</label><input id="storeFormat" maxlength="200">
+        <label for="exprFormat">표현 형식</label><input id="exprFormat" maxlength="200">
+        <label for="domainUnit">단위</label><input id="domainUnit" maxlength="100">
+        <label for="allowedValue">허용값</label><input id="allowedValue" maxlength="200">
+        <label for="domainDefinition">정의</label><textarea id="domainDefinition" rows="3" maxlength="4000"></textarea>
       </div>
       <div id="codeSection" hidden>
         <div class="form">
-          <span>관리유형</span><select id="mgmtType"></select>
+          <label for="mgmtType">관리유형</label><select id="mgmtType"></select>
         </div>
         <div class="row">
           <strong>유효값</strong>
@@ -37,7 +37,7 @@
         </div>
       </div>
       <div class="form" id="reasonRow" hidden>
-        <span>신청사유</span><textarea id="requestReason" rows="2" maxlength="500"></textarea>
+        <label for="requestReason">신청사유</label><textarea id="requestReason" rows="2" maxlength="500"></textarea>
       </div>
       <div id="domainMessage" class="msg" hidden></div>
     </div>
@@ -53,7 +53,7 @@
       <h2>도메인 폐기</h2>
       <div>폐기하면 되돌릴 수 없습니다.</div>
       <div class="form">
-        <span>사유</span><textarea id="discardReason" rows="3" maxlength="500"></textarea>
+        <label for="discardReason">사유</label><textarea id="discardReason" rows="3" maxlength="500"></textarea>
       </div>
       <div id="discardMessage" class="msg" hidden></div>
     </div>

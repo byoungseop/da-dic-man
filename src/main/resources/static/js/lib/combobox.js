@@ -2,6 +2,7 @@ import { el } from './ui.js';
 
 export const comboBox = (root, { placeholder = '선택', onChange = () => {} } = {}) => {
   const input = el('input', {
+    id: `${root.id}Input`,
     type: 'text',
     role: 'combobox',
     autocomplete: 'off',
@@ -32,6 +33,8 @@ export const comboBox = (root, { placeholder = '선택', onChange = () => {} } =
     list.hidden = true;
     input.setAttribute('aria-expanded', 'false');
     input.removeAttribute('aria-activedescendant');
+    window.removeEventListener('resize', cancel);
+    document.removeEventListener('scroll', follow, true);
   };
 
   const cancel = () => {
@@ -49,6 +52,12 @@ export const comboBox = (root, { placeholder = '선택', onChange = () => {} } =
     list.style.maxHeight = `${Math.min(240, (upward ? box.top : below) - 4)}px`;
     list.style.top = upward ? 'auto' : `${box.bottom}px`;
     list.style.bottom = upward ? `${window.innerHeight - box.top}px` : 'auto';
+  };
+
+  const follow = (event) => {
+    if (event.target !== list) {
+      place();
+    }
   };
 
   const highlight = (index) => {
@@ -89,6 +98,9 @@ export const comboBox = (root, { placeholder = '선택', onChange = () => {} } =
     }
     list.hidden = false;
     input.setAttribute('aria-expanded', 'true');
+    // 다시 그려 버려지는 콤보박스가 남지 않게 전역 리스너는 열려 있는 동안만 둔다
+    window.addEventListener('resize', cancel);
+    document.addEventListener('scroll', follow, true);
     place();
     const current = shown.findIndex((item) => item.value === value);
     highlight(key || current < 0 ? 0 : current);
@@ -144,12 +156,6 @@ export const comboBox = (root, { placeholder = '선택', onChange = () => {} } =
     }
   });
   list.addEventListener('mousedown', (event) => event.preventDefault());
-  window.addEventListener('resize', cancel);
-  document.addEventListener('scroll', (event) => {
-    if (!list.hidden && event.target !== list) {
-      place();
-    }
-  }, true);
 
   return {
     suggest(keyword) {

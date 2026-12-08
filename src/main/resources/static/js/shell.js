@@ -17,11 +17,15 @@
     return response.ok;
   };
 
+  const applied = select.value;
   select.addEventListener('change', async () => {
-    if (await changeCompany(select.value)) {
+    if (await changeCompany(select.value).catch(() => false)) {
       localStorage.setItem(STORAGE_KEY, select.value);
       location.reload();
+      return;
     }
+    select.value = applied;
+    window.alert('작업 회사를 변경하지 못했습니다. 새로고침한 뒤 다시 시도하세요.');
   });
 
   // 로그인 직후에는 이 브라우저에서 마지막에 쓴 회사를 한 번 적용한다(R-M-33)

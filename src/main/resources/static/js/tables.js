@@ -106,7 +106,7 @@ field('searchForm').addEventListener('submit', (event) => {
   load();
 });
 field('newTable').addEventListener('click', () => popup.create());
-const uploadPopup = excelUploadPopup({ base: `${company}/tables/upload`, title: '테이블 엑셀 업로드', nameHead: '테이블 / 컬럼', isApprover: approver, onChanged: load, getSystems: () => systems });
+const uploadPopup = excelUploadPopup({ base: `${company}/tables/upload`, title: '테이블 엑셀 업로드', nameHead: '테이블 / 컬럼', isApprover: approver === 'true', onChanged: load, getSystems: () => systems });
 menuButton(field('excelMenu'), {
   label: '엑셀 작업',
   items: [

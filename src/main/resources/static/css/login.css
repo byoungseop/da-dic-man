@@ -62,12 +62,6 @@ body.login-page { background: #fff; }
 .signup-page .field input, .signup-page .field select { height: 36px; }
 .field select { width: 100%; padding: 0 2px; font-size: 14px; border: 0; border-bottom: 1px solid var(--c-line-strong); border-radius: 0; background: transparent; }
 .field select:focus { outline: 0; border-bottom: 2px solid var(--c-primary); }
-.field-line { display: flex; align-items: flex-end; gap: 8px; }
-.field-line input { flex: 1; min-width: 0; }
-.field-line button { flex: none; height: 30px; margin-bottom: 4px; }
-.field-line em { font-style: normal; color: var(--c-text-sub); padding-bottom: 8px; }
-.field-line.period input { font-size: 13px; }
-.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .field .hint { margin: 4px 0 0; padding: 0; background: none; font-size: 11px; }
 .signup-page .login-btn { margin-top: 14px; }
 .signup-page .login-join { margin-top: 16px; padding-top: 14px; }

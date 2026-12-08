@@ -15,25 +15,13 @@
   });
   reload.addEventListener('click', refresh);
 
-  // 브라우저가 저장된 계정을 자동으로 채우지 않게 한다. 로그인에 실패해 서버가 돌려준 아이디만 남긴다
-  const clearAutofill = () => {
-    if (!userId.dataset.initial) {
-      userId.value = '';
-    }
-    password.value = '';
-  };
   const focusStart = () => (userId.value ? password : userId).focus();
-  clearAutofill();
   focusStart();
-  window.setTimeout(clearAutofill, 150);
-  window.setTimeout(() => {
-    clearAutofill();
-    if (document.activeElement === document.body) {
+  // 뒤로 가기로 되살아난 화면에는 입력했던 비밀번호를 남기지 않는다
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+      password.value = '';
       focusStart();
     }
-  }, 600);
-  window.addEventListener('pageshow', () => {
-    clearAutofill();
-    focusStart();
   });
 })();

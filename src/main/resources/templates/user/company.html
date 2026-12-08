@@ -28,9 +28,9 @@
     <div>
       <h2 id="companyTitle"></h2>
       <div class="form">
-        <span>회사아이디</span><input id="companyId" maxlength="20">
-        <span>회사명</span><input id="companyName" maxlength="100">
-        <span>메일 도메인</span><textarea id="companyDomains" rows="3" placeholder="한 줄에 하나씩. 예: company.com"></textarea>
+        <label for="companyId">회사아이디</label><input id="companyId" maxlength="20">
+        <label for="companyName">회사명</label><input id="companyName" maxlength="100">
+        <label for="companyDomains">메일 도메인</label><textarea id="companyDomains" rows="3" placeholder="한 줄에 하나씩. 예: company.com"></textarea>
       </div>
       <div class="hint">가입할 때 아이디(이메일)의 도메인이 이 목록 중 하나와 같아야 합니다. 도메인이 없는 회사에는 가입할 수 없습니다.</div>
       <div id="companyMessage" class="msg" hidden></div>
@@ -42,8 +42,8 @@
     <div>
       <h2 id="systemTitle"></h2>
       <div class="form">
-        <span>시스템명</span><input id="systemName" maxlength="100">
-        <span>DBMS</span><select id="systemDbms"></select>
+        <label for="systemName">시스템명</label><input id="systemName" maxlength="100">
+        <label for="systemDbms">DBMS</label><select id="systemDbms"></select>
       </div>
       <div id="systemMessage" class="msg" hidden></div>
     </div>
