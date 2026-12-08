@@ -33,11 +33,11 @@
         <button type="button" id="closeTerm">닫기</button>
       </div>
       <div class="form">
-        <span>용어명<span class="req">*</span></span><input id="termName" maxlength="100" aria-required="true">
-        <span>영문 정식명</span><input id="termEngName" maxlength="200">
-        <span>별칭</span><input id="termAlias" maxlength="500" placeholder="여러 개는 쉼표로 구분">
+        <label for="termName">용어명<span class="req">*</span></label><input id="termName" maxlength="100" aria-required="true">
+        <label for="termEngName">영문 정식명</label><input id="termEngName" maxlength="200">
+        <label for="termAlias">별칭</label><input id="termAlias" maxlength="500" placeholder="여러 개는 쉼표로 구분">
         <span>사용여부</span><label><input type="checkbox" id="termUse">사용</label>
-        <span>정의</span><textarea id="termDefinition" rows="10" maxlength="4000"></textarea>
+        <label for="termDefinition">정의</label><textarea id="termDefinition" rows="10" maxlength="4000"></textarea>
       </div>
       <div id="editMessage" class="msg" hidden></div>
     </section>

@@ -31,11 +31,11 @@
     <div>
       <h2>권고 작성</h2>
       <div class="form">
-        <span>대상 시스템</span><select id="writeSystem"></select>
-        <span>테이블</span><select id="writeTable"></select>
-        <span>종류</span><select id="writeKind"><option value="COLUMN">컬럼 변경</option><option value="TABLE">테이블 변경</option></select>
-        <span id="writeColumnLabel">컬럼</span><select id="writeColumn"></select>
-        <span>내용 *</span><textarea id="writeText" rows="3" maxlength="4000"></textarea>
+        <label for="writeSystem">대상 시스템</label><select id="writeSystem"></select>
+        <label for="writeTable">테이블</label><select id="writeTable"></select>
+        <label for="writeKind">종류</label><select id="writeKind"><option value="COLUMN">컬럼 변경</option><option value="TABLE">테이블 변경</option></select>
+        <label id="writeColumnLabel" for="writeColumn">컬럼</label><select id="writeColumn"></select>
+        <label for="writeText">내용 *</label><textarea id="writeText" rows="3" maxlength="4000"></textarea>
       </div>
       <div id="writeMessage" class="msg" hidden></div>
     </div>

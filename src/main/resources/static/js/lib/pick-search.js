@@ -1,4 +1,6 @@
-import { api, el, messageOf } from './ui.js';
+import { api, el, messageOf, quietGet } from './ui.js';
+
+const TYPING_DELAY = 300;
 
 export const pickRows = (body, items, size, cells, choose) => {
   body.replaceChildren(
@@ -11,9 +13,9 @@ export const pickRows = (body, items, size, cells, choose) => {
   }
 };
 
-export const findUsable = async (company, kind, keyword) => {
+export const findUsable = async (company, kind, keyword, get = (url) => api('GET', url)) => {
   const params = new URLSearchParams({ usable: 'true', keyword });
-  const result = await api('GET', `${company}/${kind}?${params}`);
+  const result = await get(`${company}/${kind}?${params}`);
   if (!result.ok) {
     window.alert(messageOf(result, '검색하지 못했습니다.'));
     return null;
@@ -23,13 +25,17 @@ export const findUsable = async (company, kind, keyword) => {
 
 export const searchOnInput = (company, kind, input, render) => {
   let count = 0;
-  input.addEventListener('input', async () => {
+  let timer = null;
+  input.addEventListener('input', () => {
     count += 1;
     const request = count;
-    const items = await findUsable(company, kind, input.value.trim());
-    // 늦게 온 이전 검색 결과가 최신 결과를 덮지 않게 한다
-    if (items && request === count) {
-      render(items);
-    }
+    window.clearTimeout(timer);
+    timer = window.setTimeout(async () => {
+      const items = await findUsable(company, kind, input.value.trim(), quietGet);
+      // 늦게 온 이전 검색 결과가 최신 결과를 덮지 않게 한다
+      if (items && request === count) {
+        render(items);
+      }
+    }, TYPING_DELAY);
   });
 };

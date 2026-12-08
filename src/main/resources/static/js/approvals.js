@@ -1,5 +1,5 @@
 import { createPager } from './lib/pager.js';
-import { api, el, hide, isoDate, messageOf, show, todayIso, wireDialogs } from './lib/ui.js';
+import { api, el, hide, isoDate, messageOf, once, show, todayIso, wireDialogs } from './lib/ui.js';
 import { kindName, openRequest, REQUEST_STATUS, targetName } from './lib/request-detail.js';
 
 const field = (id) => document.getElementById(id);
@@ -142,7 +142,7 @@ field('bulkReject').addEventListener('click', () => {
   hide(rejectMessage);
   dialog.showModal();
 });
-field('confirmReject').addEventListener('click', async () => {
+field('confirmReject').addEventListener('click', once(async () => {
   hide(rejectMessage);
   const failed = await decideAll({ status: 'REJECTED', reason: field('rejectReason').value });
   if (failed) {
@@ -150,5 +150,5 @@ field('confirmReject').addEventListener('click', async () => {
     return;
   }
   dialog.close();
-});
+}));
 await load();

@@ -1,4 +1,4 @@
-import { api, el, fillSelect, hide, messageOf, show } from './lib/ui.js';
+import { api, el, fillSelect, hide, messageOf, once, show } from './lib/ui.js';
 import { findUsable, pickRows, searchOnInput } from './lib/pick-search.js';
 import { termSearch } from './term-search.js';
 
@@ -380,7 +380,7 @@ export const tableEditor = (company, getSystems, onClose, approver) => {
     row.querySelector('input').focus();
   });
   field('checkColumns').addEventListener('click', check);
-  field('saveDraft').addEventListener('click', saveDraft);
+  field('saveDraft').addEventListener('click', once(saveDraft));
   field('register').addEventListener('click', register);
   field('closeEditor').addEventListener('click', tryClose);
   dialog.addEventListener('cancel', (event) => {

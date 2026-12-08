@@ -3,14 +3,27 @@ import { el } from './ui.js';
 export const createPager = (host, reload) => {
   let page = 1;
   let last = 1;
+  let stepping = false;
   const size = el('select', {}, ...[20, 50, 100, 200, 500].map((count) => el('option', { text: String(count) })));
   const move = (to) => {
     page = to;
-    reload();
+    return reload();
   };
-  const prev = el('button', { type: 'button', text: '이전', onclick: () => move(Math.max(1, page - 1)) });
+  // 늦게 온 이전 쪽 응답이 화면을 덮지 않게 조회 중에는 쪽을 넘기지 않는다
+  const step = async (to) => {
+    if (stepping) {
+      return;
+    }
+    stepping = true;
+    try {
+      await move(to);
+    } finally {
+      stepping = false;
+    }
+  };
+  const prev = el('button', { type: 'button', text: '이전', onclick: () => step(Math.max(1, page - 1)) });
   const pageNo = el('span');
-  const next = el('button', { type: 'button', text: '다음', onclick: () => move(Math.min(last, page + 1)) });
+  const next = el('button', { type: 'button', text: '다음', onclick: () => step(Math.min(last, page + 1)) });
   size.addEventListener('change', () => move(1));
   host.classList.add('row', 'pager');
   host.replaceChildren(el('label', {}, size, '건씩'), prev, pageNo, next);

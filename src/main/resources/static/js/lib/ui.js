@@ -79,6 +79,9 @@ export const api = (method, url, body) =>
   busyRun(method === 'GET' ? '불러오는 중입니다.' : '저장 중입니다.',
     () => apiCall(method, url, body).catch(() => OFFLINE));
 
+// 입력하며 보내는 검색은 작업 중 창이 입력 포커스를 가져가지 않게 창 없이 보낸다
+export const quietGet = (url) => apiCall('GET', url).catch(() => OFFLINE);
+
 const apiCall = async (method, url, body) => {
   const headers = { Accept: 'application/json' };
   if (body !== undefined) {
@@ -182,6 +185,32 @@ export const el = (tag, props = {}, ...children) => {
   }
   node.append(...children);
   return node;
+};
+
+// 확인창이 없는 저장은 처리 중에 다시 눌러도 요청을 또 보내지 않는다. 버튼을 비활성화하면 포커스를 잃는다
+export const once = (work) => {
+  let running = false;
+  return async () => {
+    if (running) {
+      return;
+    }
+    running = true;
+    try {
+      await work();
+    } finally {
+      running = false;
+    }
+  };
+};
+
+export const keyboardRow = (row) => {
+  row.tabIndex = 0;
+  row.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && event.target === row) {
+      row.click();
+    }
+  });
+  return row;
 };
 
 export const show = (node, message) => {

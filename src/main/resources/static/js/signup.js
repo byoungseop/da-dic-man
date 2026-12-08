@@ -48,3 +48,6 @@ field('beginDt').value = todayIso();
 field('endDt').value = oneMonthLaterIso();
 const companies = await api('GET', '/api/signup/companies');
 fillSelect(field('coId'), companies.ok ? companies.data : [], (c) => c.coId, (c) => c.coNm);
+if (!companies.ok) {
+  show(message, messageOf(companies, '회사 목록을 불러오지 못했습니다. 새로고침해 주세요.'));
+}

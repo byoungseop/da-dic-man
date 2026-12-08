@@ -85,6 +85,10 @@ export const domainPopup = async ({ company, isApprover, onChanged }) => {
     || textFields.some(([, key]) => form[key].trim() !== (editing[key] || '')) || form.mgmtTypeCd !== editing.mgmtTypeCd;
 
   const open = (domain) => {
+    if (!domain && codes.groups.length === 0) {
+      window.alert('도메인 코드를 불러오지 못했습니다. 화면을 새로고침하세요.');
+      return;
+    }
     editing = domain;
     hide(domainMessage);
     field('domainTitle').textContent = domain ? '도메인 상세·편집' : '도메인 등록';

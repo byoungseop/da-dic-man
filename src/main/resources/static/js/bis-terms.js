@@ -2,7 +2,7 @@ import { excelDownloadPopup } from './excel-download-popup.js';
 import { excelUploadPopup } from './excel-upload-popup.js';
 import { menuButton } from './lib/menu-button.js';
 import { createPager } from './lib/pager.js';
-import { api, downloadForm, el, hide, messageOf, show, wireDialogs } from './lib/ui.js';
+import { api, downloadForm, el, hide, keyboardRow, messageOf, show, wireDialogs } from './lib/ui.js';
 
 const field = (id) => document.getElementById(id);
 const company = `/api/companies/${encodeURIComponent(field('bisTermPage').dataset.co)}`;
@@ -70,7 +70,7 @@ const load = async () => {
         edit(item);
       }
     });
-    return row;
+    return keyboardRow(row);
   }));
   if (data.items.length === 0) {
     rows.replaceChildren(el('tr', {}, el('td', { colspan: '4', text: '조회 결과가 없습니다.' })));

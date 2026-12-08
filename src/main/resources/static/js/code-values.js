@@ -2,7 +2,7 @@ import { excelDownloadPopup } from './excel-download-popup.js';
 import { excelUploadPopup } from './excel-upload-popup.js';
 import { menuButton } from './lib/menu-button.js';
 import { createPager } from './lib/pager.js';
-import { api, downloadForm, el, hide, messageOf, show, wireDialogs } from './lib/ui.js';
+import { api, downloadForm, el, hide, keyboardRow, messageOf, once, show, wireDialogs } from './lib/ui.js';
 
 const field = (id) => document.getElementById(id);
 const page = field('codeValuePage');
@@ -48,7 +48,7 @@ const loadDomains = async () => {
       tr.classList.add('on');
     }
     tr.addEventListener('click', () => choose(item.domainNo));
-    return tr;
+    return keyboardRow(tr);
   }));
   if (data.items.length === 0) {
     domainRows.replaceChildren(emptyRow(4, '조회 결과가 없습니다.'));
@@ -171,7 +171,7 @@ field('addValue').addEventListener('click', () => {
   valueRows.prepend(row.tr);
 });
 
-field('saveValues').addEventListener('click', async () => {
+field('saveValues').addEventListener('click', once(async () => {
   const targets = rows.filter((row) => row.changed());
   if (targets.length === 0) {
     show(message, '바꾼 내용이 없습니다.');
@@ -183,8 +183,12 @@ field('saveValues').addEventListener('click', async () => {
     const result = row.isNew
       ? await api('POST', `${base}/${selected}/values`, form)
       : await api('PUT', `${base}/${selected}/values/${encodeURIComponent(form.cdVal)}`, form);
-    row.note.textContent = result.ok ? '' : messageOf(result, '저장하지 못했습니다.');
-    if (!result.ok) {
+    if (result.ok) {
+      const saved = valueRow(result.data);
+      row.tr.replaceWith(saved.tr);
+      rows[rows.indexOf(row)] = saved;
+    } else {
+      row.note.textContent = messageOf(result, '저장하지 못했습니다.');
       failed++;
     }
   }
@@ -196,7 +200,7 @@ field('saveValues').addEventListener('click', async () => {
   await loadDomains();
   await loadValues();
   show(message, `${targets.length}건 저장했습니다.`);
-});
+}));
 
 field('closeValues').addEventListener('click', async () => {
   if (!confirmLeave()) {
