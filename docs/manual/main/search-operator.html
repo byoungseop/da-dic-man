@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>DA-DIC-MAN 통합검색 운영자 매뉴얼</title>
+<link rel="stylesheet" href="../manual.css">
+</head>
+<body>
+
+<h1>통합검색 운영자 매뉴얼</h1>
+<p class="meta">DA-DIC-MAN · 메뉴: 메인 &gt; 통합검색 (SC-20) · 대상: APPROVER, ADMIN · 2026-12-08</p>
+
+<h2>운영자가 이 화면으로 하는 일</h2>
+<table>
+  <tr><th>업무</th><th>방법</th></tr>
+  <tr><td>신청을 승인하기 전에 비슷한 표준이 있는지 확인</td><td>단어·용어·도메인 탭에서 이름 일부로 검색</td></tr>
+  <tr><td>표준을 바꾸거나 사용을 중지하기 전에 영향 범위 확인</td><td>행을 선택해 용어 사용처 → 테이블 사용처</td></tr>
+  <tr><td>표준 정의 보완, 사용 불가·폐기 처리</td><td>이름을 눌러 상세 팝업에서 처리</td></tr>
+  <tr><td>테이블의 비표준 컬럼 확인과 권고</td><td>테이블 상세 팝업의 비표준내용, 권고 작성</td></tr>
+</table>
+<h3>권한과 조회 범위</h3>
+<ul>
+  <li>검색 결과는 <b>작업 회사</b> 기준입니다. ADMIN도 소속 회사의 자료만 조회합니다.</li>
+  <li>APPROVER·ADMIN은 상세 팝업에서 저장하면 <b>승인 절차 없이 바로 반영</b>됩니다.</li>
+  <li>업무용어, 유효값은 승인 없이 소속 회사 사용자 누구나 저장합니다.</li>
+</ul>
+
+<div class="page">
+<h2>1. 검색과 탭</h2>
+<img src="../../screen-design/images/SC-20-01_v3.0.jpg" alt="검색" style="max-height:72mm">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>검색어</td><td>대소문자를 구분하지 않는 부분 검색입니다. 비우면 전체입니다.</td></tr>
+  <tr><td class="no">2</td><td>검색</td><td>다섯 탭의 결과와 건수가 함께 바뀝니다.</td></tr>
+  <tr><td class="no">3</td><td>탭</td><td>단어, 도메인, 용어, 테이블, 업무용어</td></tr>
+  <tr><td class="no">4</td><td>결과 목록</td><td>폐기한 표준, 삭제한 테이블·컬럼은 나오지 않습니다.</td></tr>
+</table>
+<table>
+  <tr><th>탭</th><th>검색하는 항목</th></tr>
+  <tr><td>단어</td><td>한글명, 영문약어, 영문정식명</td></tr>
+  <tr><td>도메인</td><td>도메인명</td></tr>
+  <tr><td>용어</td><td>용어명, 영문명</td></tr>
+  <tr><td>테이블</td><td>테이블명·영문명, 컬럼명·영문명 (등록한 것만)</td></tr>
+  <tr><td>업무용어</td><td>용어명, 영문 정식명, 별칭</td></tr>
+</table>
+</div>
+
+<div class="page">
+<h2>2. 영향 범위 확인 ① 단어 → 용어</h2>
+<p>예: 단어 "사용자"를 바꾸면 어디에 영향이 있는지 확인합니다. 검색 후 "사용자" 행에서 <b>이름이 아닌 칸</b>을 누릅니다.</p>
+<img src="../../screen-design/images/SC-20-06_v3.0.jpg" alt="용어 사용처">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>선택한 단어</td><td>결과 목록이 주요 열만 남기고 줄어듭니다.</td></tr>
+  <tr><td class="no">2</td><td>용어 사용처</td><td>이 단어를 쓰는 용어(폐기 제외)</td></tr>
+  <tr><td class="no">3</td><td>닫기</td><td>용어 사용처를 닫습니다.</td></tr>
+</table>
+<p>도메인 탭에서도 같은 방법으로 도메인을 쓰는 용어를 확인합니다.</p>
+</div>
+
+<div class="page">
+<h2>3. 영향 범위 확인 ② 용어 → 테이블</h2>
+<img src="../../screen-design/images/SC-20-07_v3.0.jpg" alt="테이블 사용처">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">4</td><td>테이블 사용처</td><td>"사용자명" 용어를 쓰는 컬럼. 시스템, 테이블, 컬럼, 도메인, 타입</td></tr>
+  <tr><td class="no">5</td><td>닫기</td><td>테이블 사용처만 닫습니다.</td></tr>
+  <tr><td class="no">6</td><td>테이블 이름</td><td>테이블 상세 팝업을 엽니다.</td></tr>
+</table>
+<p class="tip">테이블 이름 뒤의 "(수정)", "(신규)"는 임시저장 중인 자료입니다. 용어를 사용 불가로 바꿔도 임시저장본에는 자동 권고가 생기지 않으므로 사용처에서 확인해 작업자에게 알려 주세요.</p>
+</div>
+
+<div class="page">
+<h2>4. 표준 정비: 상세 팝업</h2>
+<p>용어의 <b>이름</b>을 누르면 상세 팝업이 열립니다.</p>
+<img src="../../screen-design/images/SC-25-03_v3.0.jpg" alt="용어 상세">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>제목</td><td>사용 중인 용어는 정의만 바꿀 수 있습니다.</td></tr>
+  <tr><td class="no">2</td><td>표준 점검</td><td>구성 단어, 영문명 일치, 금칙어, 분류어, 도메인을 점검해 결과만 보여 줍니다.</td></tr>
+  <tr><td class="no">3</td><td>정의</td><td>사용 중에도 수정합니다.</td></tr>
+  <tr><td class="no">4</td><td>도메인 형식</td><td>사용 중이면 도메인은 바꿀 수 없습니다.</td></tr>
+  <tr><td class="no">5</td><td>사용 불가</td><td>연결 컬럼이 있으면 "사용 불가", 없으면 "폐기". 사유를 입력합니다.</td></tr>
+  <tr><td class="no">6</td><td>저장</td><td>확인창을 거쳐 바로 반영합니다.</td></tr>
+</table>
+</div>
+
+<div class="page">
+<h2>5. 사용 불가·폐기 전에 확인할 것</h2>
+<ol>
+  <li>통합검색에서 사용처를 먼저 확인합니다.</li>
+  <li><b>용어를 "사용 불가"로 바꾸면</b> 그 용어를 쓰는 컬럼마다 "컬럼 변경" 권고가 자동으로 생깁니다(임시저장본 제외). 새 컬럼에는 연결할 수 없습니다.</li>
+  <li><b>단어·도메인</b>은 "사용 불가"가 없고, 사용처가 없을 때만 "폐기"할 수 있습니다.</li>
+  <li>폐기한 표준은 검색과 목록에 나오지 않습니다. 이력은 보존합니다.</li>
+  <li>대기 중인 변경 신청이 있는 표준은 직접 수정하거나 폐기할 수 없습니다. <b>결재 &gt; 내 승인</b>에서 신청을 먼저 처리합니다.</li>
+</ol>
+
+<h3>APPROVER가 바꿀 수 있는 사용 중인 표준</h3>
+<table>
+  <tr><th>대상</th><th>바꿀 수 있는 항목</th></tr>
+  <tr><td>단어</td><td>영문정식명, 정의, 금칙어, 우선순위</td></tr>
+  <tr><td>도메인</td><td>정의, 코드 유효값의 추가와 사용여부</td></tr>
+  <tr><td>용어</td><td>정의</td></tr>
+</table>
+</div>
+
+<div class="page">
+<h2>6. 테이블 점검과 권고</h2>
+<p>사용처나 테이블 탭에서 테이블 이름을 누릅니다.</p>
+<img src="../../screen-design/images/SC-40-02_v3.0.jpg" alt="테이블 상세">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>컬럼</td><td>논리명, 영문명, 도메인, 타입, PK, NN, 기본값, 설명, 비표준내용</td></tr>
+  <tr><td class="no">2</td><td>비표준내용</td><td>표준, 용어문제, 물리명문제, 타입문제</td></tr>
+  <tr><td class="no">3</td><td>권고 작성</td><td>테이블 또는 컬럼에 권고를 남깁니다(다음 쪽).</td></tr>
+  <tr><td class="no">4~8</td><td>삭제, 변경 이력, FK/인덱스, 닫기, 수정</td><td>삭제와 수정은 자료를 바꾸므로 확인 목적일 때는 누르지 않습니다.</td></tr>
+</table>
+</div>
+
+<div class="page">
+<h2>7. 권고 작성</h2>
+<img src="../../screen-design/images/SC-40-13_v3.0.jpg" alt="권고 작성">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>종류</td><td>컬럼 변경, 테이블 변경</td></tr>
+  <tr><td class="no">2</td><td>컬럼</td><td>컬럼 변경일 때 선택</td></tr>
+  <tr><td class="no">3</td><td>내용</td><td>필수. 무엇을 어떻게 바꿔야 하는지 적습니다.</td></tr>
+  <tr><td class="no">4</td><td>추가</td><td>"저장 전" 목록에 담습니다.</td></tr>
+  <tr><td class="no">5</td><td>닫기</td><td>저장 전 권고가 있으면 확인합니다.</td></tr>
+</table>
+<p>담은 권고는 <b>일괄 저장</b>해야 반영됩니다. 처리 상태는 <b>권고 &gt; 권고 관리</b>에서 확인합니다.</p>
+</div>
+
+</body>
+</html>

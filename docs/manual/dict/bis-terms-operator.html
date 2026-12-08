@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>DA-DIC-MAN 업무용어 운영자 매뉴얼</title>
+<link rel="stylesheet" href="../manual.css">
+</head>
+<body>
+
+<h1>업무용어 운영자 매뉴얼</h1>
+<p class="meta">DA-DIC-MAN · 메뉴: 사전 > 업무용어 (SC-31) · 대상: APPROVER, ADMIN · 2026-12-08</p>
+
+<h2>이 화면으로 하는 일</h2>
+<p>업무에서 쓰는 말의 뜻과 별칭을 관리합니다. 소속 회사 사용자 누구나 바로 저장합니다.</p>
+<table>
+  <tr><th>이럴 때</th><th>하는 방법</th></tr>
+  <tr><td>업무 말의 뜻 확인</td><td>검색어로 조회</td></tr>
+  <tr><td>새 업무용어 등록</td><td>신규 → 저장</td></tr>
+  <tr><td>뜻이나 별칭 보완</td><td>행 선택 → 저장</td></tr>
+</table>
+<h3>시작하기 전에</h3>
+<ul>
+  <li>화면의 자료는 위쪽 <b>작업 회사</b> 기준입니다. 원하는 회사가 선택되어 있는지 먼저 확인하세요.</li>
+  <li>왼쪽 메뉴의 <b>사전 &gt; 업무용어</b>를 누릅니다.</li>
+</ul>
+
+<div class="page">
+<h2>1. 업무용어 조회</h2>
+<img src="../../screen-design/images/SC-31-01_v3.0.jpg" alt="업무용어 조회" style="max-height:86mm">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>검색어</td><td>용어명, 영문 정식명, 별칭</td></tr>
+  <tr><td class="no">2</td><td>조회</td><td>조건으로 조회</td></tr>
+  <tr><td class="no">3</td><td>신규</td><td>빈 편집 영역</td></tr>
+  <tr><td class="no">4</td><td>엑셀 작업</td><td>다운로드·업로드</td></tr>
+  <tr><td class="no">5</td><td>행</td><td>편집 영역</td></tr>
+  <tr><td class="no">6</td><td>페이지 건수</td><td>20~500건</td></tr>
+</table>
+</div>
+
+<div class="page">
+<h2>2. 등록과 수정</h2>
+<img src="../../screen-design/images/SC-31-02_v3.0.jpg" alt="등록과 수정" style="max-height:48mm">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>용어명</td><td>필수</td></tr>
+  <tr><td class="no">2</td><td>영문 정식명</td><td>선택</td></tr>
+  <tr><td class="no">3</td><td>별칭</td><td>선택</td></tr>
+  <tr><td class="no">4</td><td>사용여부</td><td>사용</td></tr>
+  <tr><td class="no">5</td><td>정의</td><td>업무 정의</td></tr>
+  <tr><td class="no">6</td><td>저장</td><td>확인창을 거쳐 저장</td></tr>
+  <tr><td class="no">7</td><td>닫기</td><td>편집 영역을 닫습니다.</td></tr>
+</table>
+<ul>
+  <li>용어명은 대소문자만 다르면 같은 이름입니다. 삭제하지 않으며 쓰지 않는 용어는 사용여부를 해제합니다.</li>
+</ul>
+</div>
+
+<div class="page">
+<h2>3. 엑셀 작업</h2>
+<ul>
+  <li><b>엑셀 작업</b> 버튼을 누르면 엑셀 다운로드, 양식 다운로드, 엑셀 업로드가 나옵니다.</li>
+  <li><b>엑셀 다운로드</b>: 조회 결과를 받습니다. 다운로드 목적을 입력해야 하며 결과가 없으면 받지 않습니다.</li>
+  <li><b>업로드 순서</b>: 양식 다운로드 → 작성 → 파일(.xlsx) 선택 → 점검 → 업로드</li>
+  <li><b>업로드 열</b>: 양식 다운로드로 받은 파일의 열을 채웁니다.</li>
+  <li><b>저장</b>: 신청사유 없이 바로 저장합니다.</li>
+  <li>"점검"은 행별 상태(신규, 변경, 건너뜀, 오류)와 사유만 보여 주고 저장하지 않습니다.</li>
+  <li>업로드할 때 서버가 모든 행을 다시 점검하고 정상 행만 저장합니다. 파일 안의 중복 행은 뒤 행이 "중복" 오류입니다.</li>
+  <li>업로드 결과와 오류 행은 <b>권고 &gt; 엑셀 오류 검색</b>에서 확인합니다.</li>
+</ul>
+</div>
+
+</body>
+</html>

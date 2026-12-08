@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>DA-DIC-MAN 용어 사용자 매뉴얼</title>
+<link rel="stylesheet" href="../manual.css">
+</head>
+<body>
+
+<h1>용어 사용자 매뉴얼</h1>
+<p class="meta">DA-DIC-MAN · 메뉴: 사전 > 용어 (SC-25) · 대상: USER · 2026-12-08</p>
+
+<h2>이 화면으로 하는 일</h2>
+<p>단어를 조합한 표준 용어를 조회하고 새 용어의 등록을 신청합니다.</p>
+<table>
+  <tr><th>이럴 때</th><th>하는 방법</th></tr>
+  <tr><td>컬럼에 쓸 표준 이름 확인</td><td>용어명으로 조회</td></tr>
+  <tr><td>이 용어를 쓰는 테이블 확인</td><td>사용처</td></tr>
+  <tr><td>필요한 용어가 없다</td><td>용어 등록 → 신청</td></tr>
+</table>
+<h3>시작하기 전에</h3>
+<ul>
+  <li>화면의 자료는 위쪽 <b>작업 회사</b> 기준입니다. 원하는 회사가 선택되어 있는지 먼저 확인하세요.</li>
+  <li>왼쪽 메뉴의 <b>사전 &gt; 용어</b>를 누릅니다.</li>
+  <li>용어를 만들 단어는 먼저 등록(승인)되어 있어야 합니다.</li>
+</ul>
+
+<div class="page">
+<h2>1. 용어 조회</h2>
+<img src="images/terms-user-01.jpg" alt="용어 조회" style="max-height:93mm">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>용어명</td><td>한글명 또는 영문명의 일부. 도메인·상태로 좁힙니다.</td></tr>
+  <tr><td class="no">2</td><td>조회</td><td>폐기한 용어 제외</td></tr>
+  <tr><td class="no">3</td><td>용어 등록</td><td>새 용어 입력</td></tr>
+  <tr><td class="no">4</td><td>용어명</td><td>상세·편집 팝업</td></tr>
+  <tr><td class="no">5</td><td>사용처</td><td>쓰는 컬럼 수</td></tr>
+</table>
+</div>
+
+<div class="page">
+<h2>2. 용어 등록 신청</h2>
+<img src="../../screen-design/images/SC-25-06_v3.1.jpg" alt="용어 등록 신청" style="max-height:70mm">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>신청사유</td><td>필수</td></tr>
+  <tr><td class="no">2</td><td>신청</td><td>확인창을 거쳐 승인 요청</td></tr>
+</table>
+<ul>
+  <li><b>단어 입력</b>에 단어를 띄어 씁니다. 예: <b>사용자 명</b> → 용어명 "사용자명", 영문명 USER_NM</li>
+  <li>왼쪽에서 도메인을 검색해 고릅니다.</li>
+  <li>미등록 단어, 마지막 단어가 분류어가 아님, 중복, 도메인 누락을 점검합니다. 없는 단어는 먼저 단어 메뉴에서 등록합니다.</li>
+  <li>승인 전에는 목록과 검색에 반영되지 않습니다.</li>
+</ul>
+</div>
+
+<div class="page">
+<h2>3. 도메인 함께 저장</h2>
+<img src="../../screen-design/images/SC-25-05_v3.0.jpg" alt="도메인 함께 저장" style="max-height:95mm">
+<ul>
+  <li>맞는 도메인이 없으면 <b>도메인 함께 저장</b>(USER는 "함께 신청")을 체크합니다.</li>
+  <li>도메인명은 용어명과 같습니다.</li>
+  <li>도메인그룹, 데이터타입, 길이를 입력합니다. 저장 형식, 표현 형식, 단위, 허용값은 선택입니다.</li>
+  <li>도메인과 용어를 한 건으로 처리하며 도메인, 용어 순으로 반영합니다.</li>
+</ul>
+</div>
+
+<div class="page">
+<h2>4. 상세 보기와 변경 신청</h2>
+<ul>
+  <li><b>용어명</b>을 누르면 상세 팝업이 열립니다.</li>
+  <li><b>표준 점검</b>은 결과만 보여 주고 값을 바꾸지 않습니다.</li>
+  <li>사용 중인 용어는 정의만 바꿀 수 있습니다. 정의를 고치고 신청사유를 적은 뒤 <b>신청</b>합니다.</li>
+  <li>"사용 불가" 용어는 새 컬럼에 연결할 수 없습니다.</li>
+</ul>
+</div>
+
+<div class="page">
+<h2>5. 사용처 확인</h2>
+<img src="../../screen-design/images/SC-25-04_v3.0.jpg" alt="사용처 확인">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>용어</td><td>선택한 용어</td></tr>
+  <tr><td class="no">2</td><td>컬럼 목록</td><td>시스템, 테이블, 컬럼</td></tr>
+  <tr><td class="no">3</td><td>닫기</td><td>팝업을 닫습니다.</td></tr>
+</table>
+</div>
+
+<div class="page">
+<h2>6. 엑셀 작업</h2>
+<ul>
+  <li><b>엑셀 작업</b> 버튼을 누르면 엑셀 다운로드, 양식 다운로드, 엑셀 업로드가 나옵니다.</li>
+  <li><b>엑셀 다운로드</b>: 조회 결과를 받습니다. 다운로드 목적을 입력해야 하며 결과가 없으면 받지 않습니다.</li>
+  <li><b>업로드 순서</b>: 양식 다운로드 → 작성 → 파일(.xlsx) 선택 → 점검 → 업로드</li>
+  <li><b>업로드 열</b>: 단어분리(필수, 띄어 쓴 단어), 도메인(필수), 정의. 용어명·영문명은 단어분리로 만듭니다.</li>
+  <li><b>저장</b>: 신청사유 하나를 적고 <b>신청</b>합니다. 승인되어야 반영됩니다.</li>
+  <li>"점검"은 행별 상태(신규, 변경, 건너뜀, 오류)와 사유만 보여 주고 저장하지 않습니다.</li>
+  <li>업로드할 때 서버가 모든 행을 다시 점검하고 정상 행만 저장합니다. 파일 안의 중복 행은 뒤 행이 "중복" 오류입니다.</li>
+  <li>업로드 결과와 오류 행은 <b>권고 &gt; 엑셀 오류 검색</b>에서 확인합니다.</li>
+</ul>
+</div>
+
+</body>
+</html>
