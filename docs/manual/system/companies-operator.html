@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>DA-DIC-MAN 회사 관리 운영자 매뉴얼</title>
+<link rel="stylesheet" href="../manual.css">
+</head>
+<body>
+
+<h1>회사 관리 운영자 매뉴얼</h1>
+<p class="meta">DA-DIC-MAN · 메뉴: 시스템 > 회사 관리 (SC-72) · 대상: APPROVER, ADMIN · 2026-12-08</p>
+
+<h2>이 화면으로 하는 일</h2>
+<p>회사와 그 회사의 대상 시스템을 관리합니다.</p>
+<table>
+  <tr><th>이럴 때</th><th>하는 방법</th></tr>
+  <tr><td>새 프로젝트 회사 추가</td><td>ADMIN: 회사 등록</td></tr>
+  <tr><td>가입 메일 도메인 관리</td><td>ADMIN: 회사 수정</td></tr>
+  <tr><td>테이블을 관리할 시스템 추가</td><td>대상 시스템 등록</td></tr>
+</table>
+<h3>시작하기 전에</h3>
+<ul>
+  <li>왼쪽 메뉴의 <b>시스템 &gt; 회사 관리</b>를 누릅니다.</li>
+  <li>APPROVER는 같은 회사만 봅니다.</li>
+</ul>
+
+<div class="page">
+<h2>1. 회사와 대상 시스템</h2>
+<img src="../../screen-design/images/SC-72-01_v3.0.jpg" alt="회사와 대상 시스템" style="max-height:93mm">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>회사 등록</td><td>ADMIN만</td></tr>
+  <tr><td class="no">2</td><td>회사</td><td>선택하면 대상 시스템 표시</td></tr>
+  <tr><td class="no">3</td><td>수정</td><td>ADMIN만</td></tr>
+  <tr><td class="no">4</td><td>대상 시스템 등록</td><td>ADMIN과 해당 회사 APPROVER</td></tr>
+  <tr><td class="no">5</td><td>시스템명</td><td>수정 팝업</td></tr>
+</table>
+</div>
+
+<div class="page">
+<h2>2. 회사 등록·수정 (ADMIN)</h2>
+<img src="../../screen-design/images/SC-72-02_v3.0.jpg" alt="회사 등록·수정 (ADMIN)" style="max-height:79mm">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>회사아이디</td><td>필수. 중복 불가, 수정 불가</td></tr>
+  <tr><td class="no">2</td><td>회사명</td><td>필수</td></tr>
+  <tr><td class="no">3</td><td>메일 도메인</td><td>한 줄에 하나</td></tr>
+  <tr><td class="no">4</td><td>저장</td><td>확인 후 저장</td></tr>
+  <tr><td class="no">5</td><td>닫기</td><td>팝업을 닫습니다.</td></tr>
+</table>
+<ul>
+  <li>가입 아이디의 도메인이 메일 도메인 중 하나여야 합니다. 도메인이 없는 회사에는 가입할 수 없습니다.</li>
+  <li>회사 삭제 기능은 없습니다.</li>
+</ul>
+</div>
+
+<div class="page">
+<h2>3. 대상 시스템 등록·수정</h2>
+<img src="../../screen-design/images/SC-72-04_v3.0.jpg" alt="대상 시스템 등록·수정" style="max-height:93mm">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>시스템명</td><td>필수. 회사 안에서 중복 불가</td></tr>
+  <tr><td class="no">2</td><td>DBMS</td><td>Oracle, PostgreSQL, MySQL, MariaDB, MS-SQL</td></tr>
+  <tr><td class="no">3</td><td>삭제</td><td>테이블이 없는 시스템만</td></tr>
+  <tr><td class="no">4</td><td>저장</td><td>확인 후 저장</td></tr>
+  <tr><td class="no">5</td><td>닫기</td><td>팝업을 닫습니다.</td></tr>
+</table>
+</div>
+
+</body>
+</html>

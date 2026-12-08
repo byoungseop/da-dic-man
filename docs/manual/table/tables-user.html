@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>DA-DIC-MAN 테이블 관리 사용자 매뉴얼</title>
+<link rel="stylesheet" href="../manual.css">
+</head>
+<body>
+
+<h1>테이블 관리 사용자 매뉴얼</h1>
+<p class="meta">DA-DIC-MAN · 메뉴: 테이블 > 테이블 관리 (SC-40) · 대상: USER · 2026-12-08</p>
+
+<h2>이 화면으로 하는 일</h2>
+<p>대상 시스템의 테이블 정의를 등록·수정하고 표준을 지켰는지 확인합니다.</p>
+<table>
+  <tr><th>이럴 때</th><th>하는 방법</th></tr>
+  <tr><td>새 테이블 정의 등록</td><td>테이블 등록</td></tr>
+  <tr><td>기존 테이블 수정</td><td>테이블명 → 수정</td></tr>
+  <tr><td>작업을 나눠서 하기</td><td>임시저장</td></tr>
+  <tr><td>인덱스·외래키 관리</td><td>FK/인덱스</td></tr>
+</table>
+<h3>시작하기 전에</h3>
+<ul>
+  <li>화면의 자료는 위쪽 <b>작업 회사</b> 기준입니다. 원하는 회사가 선택되어 있는지 먼저 확인하세요.</li>
+  <li>왼쪽 메뉴의 <b>테이블 &gt; 테이블 관리</b>를 누릅니다.</li>
+  <li>대상 시스템을 먼저 선택해 조회합니다.</li>
+</ul>
+
+<div class="page">
+<h2>1. 테이블 조회</h2>
+<img src="../../screen-design/images/SC-40-14_v3.1.jpg" alt="테이블 조회" style="max-height:93mm">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>테이블 등록</td><td>편집 팝업을 엽니다.</td></tr>
+  <tr><td class="no">2</td><td>엑셀 작업</td><td>다운로드·업로드</td></tr>
+</table>
+<ul>
+  <li>대상 시스템(필수), 테이블명, 상태, 비표준 포함으로 조회합니다.</li>
+  <li><b>테이블명</b>을 누르면 상세, <b>FK/인덱스</b> 건수를 누르면 관리 화면입니다.</li>
+  <li>다른 사용자의 신규 임시저장본은 보이지 않습니다.</li>
+</ul>
+</div>
+
+<div class="page">
+<h2>2. 테이블 상세</h2>
+<img src="../../screen-design/images/SC-40-15_v3.1.jpg" alt="테이블 상세" style="max-height:62mm">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>삭제</td><td>삭제 표시만 하고 이력 보존</td></tr>
+  <tr><td class="no">2</td><td>변경 이력</td><td>변경 내역</td></tr>
+  <tr><td class="no">3</td><td>FK/인덱스</td><td>인덱스·외래키</td></tr>
+  <tr><td class="no">4</td><td>닫기</td><td>팝업을 닫습니다.</td></tr>
+  <tr><td class="no">5</td><td>수정</td><td>편집 팝업</td></tr>
+</table>
+<ul>
+  <li>비표준내용: 표준, 용어문제, 물리명문제, 타입문제</li>
+  <li>다른 사용자가 수정 중이면 수정·삭제할 수 없습니다. DA권고는 조회하고 처리합니다.</li>
+</ul>
+</div>
+
+<div class="page">
+<h2>3. 편집 화면</h2>
+<img src="../../screen-design/images/SC-40-16_v3.1.jpg" alt="편집 화면">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>표준 신청</td><td>용어 등록 화면을 새 탭으로</td></tr>
+  <tr><td class="no">2</td><td>표준 점검</td><td>용어에 맞춰 영문명·도메인·타입 채움</td></tr>
+  <tr><td class="no">3</td><td>임시저장</td><td>확인창 없이 저장</td></tr>
+  <tr><td class="no">4</td><td>등록</td><td>점검 후 확인창</td></tr>
+</table>
+</div>
+
+<div class="page">
+<h2>4. 용어가 없는 컬럼과 용어·도메인 검색</h2>
+<img src="../../screen-design/images/SC-40-09_v3.0.jpg" alt="용어가 없는 컬럼과 용어·도메인 검색" style="max-height:62mm">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>논리명</td><td>용어에 없는 이름</td></tr>
+  <tr><td class="no">2</td><td>비표준내용</td><td>"용어문제"</td></tr>
+  <tr><td class="no">3</td><td>표준 저장/신청</td><td>용어 등록 화면을 새 탭으로</td></tr>
+  <tr><td class="no">4</td><td>도메인 검색</td><td>도메인과 타입 선택</td></tr>
+</table>
+<ul>
+  <li>비표준 컬럼은 영문명·도메인·타입을 직접 입력해 그대로 등록할 수 있습니다.</li>
+  <li><b>용어 검색</b>에서 "선택"하면 컬럼에 적용하고 고정합니다.</li>
+</ul>
+</div>
+
+<div class="page">
+<h2>5. 등록 규칙</h2>
+<ul>
+  <li>테이블명·영문 테이블명은 필수이고 시스템 안에서 중복될 수 없습니다. 컬럼은 1개 이상입니다.</li>
+  <li>영문명은 임시저장에서는 비워 둘 수 있고 등록할 때 필수입니다.</li>
+  <li>PK를 체크하면 NOT NULL이 자동 적용됩니다.</li>
+  <li>입력값이 표준과 다르면 확인 후 덮어씁니다. 취소하면 빈 칸만 채웁니다.</li>
+  <li>"사용 불가" 용어를 새로 연결한 컬럼은 등록할 수 없습니다(임시저장은 가능).</li>
+  <li>테이블·컬럼 등록에는 승인 절차가 없습니다.</li>
+  <li>상태: <b>임시저장</b>(신규 작성 중), <b>등록</b>, <b>수정 중</b>(등록본의 수정본 임시저장)</li>
+</ul>
+</div>
+
+<div class="page">
+<h2>6. 변경 이력</h2>
+<img src="../../screen-design/images/SC-40-03_v3.0.jpg" alt="변경 이력">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>이력</td><td>대상, 항목, 변경 전, 변경자, 변경 일시</td></tr>
+  <tr><td class="no">2</td><td>닫기</td><td>팝업을 닫습니다.</td></tr>
+</table>
+</div>
+
+<div class="page">
+<h2>7. 인덱스와 외래키</h2>
+<img src="../../screen-design/images/SC-40-04_v3.0.jpg" alt="인덱스와 외래키" style="max-height:52mm">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>인덱스 탭</td><td>목록과 건수</td></tr>
+  <tr><td class="no">2</td><td>외래키 탭</td><td>목록과 건수</td></tr>
+  <tr><td class="no">3</td><td>추가</td><td>새 인덱스</td></tr>
+  <tr><td class="no">4</td><td>인덱스명</td><td>필수</td></tr>
+  <tr><td class="no">5</td><td>UNIQUE</td><td>유일 인덱스</td></tr>
+  <tr><td class="no">6~7</td><td>설명, 옵션 메모</td><td>선택</td></tr>
+  <tr><td class="no">8</td><td>저장</td><td>임시저장 없이 바로 저장</td></tr>
+  <tr><td class="no">9</td><td>컬럼 선택</td><td>선택한 순서가 구성 순서, 정렬 지정</td></tr>
+</table>
+<ul>
+  <li>외래키는 "참조 테이블"을 고르고 컬럼마다 참조 컬럼을 지정합니다.</li>
+  <li>등록한 테이블만 대상이며 수정 중인 테이블은 관리할 수 없습니다.</li>
+</ul>
+</div>
+
+<div class="page">
+<h2>8. 엑셀 업로드</h2>
+<img src="../../screen-design/images/SC-40-12_v3.0.jpg" alt="엑셀 업로드" style="max-height:52mm">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>대상 시스템</td><td>업로드할 시스템</td></tr>
+  <tr><td class="no">2</td><td>오류 항목 임시저장</td><td>오류가 있는 테이블을 임시저장</td></tr>
+  <tr><td class="no">3</td><td>파일</td><td>.xlsx</td></tr>
+  <tr><td class="no">4</td><td>점검</td><td>행별 상태와 사유</td></tr>
+  <tr><td class="no">5</td><td>닫기</td><td>팝업을 닫습니다.</td></tr>
+  <tr><td class="no">6</td><td>업로드</td><td>점검 후 활성화</td></tr>
+</table>
+<ul>
+  <li>작업구분: 신규테이블, 컬럼추가, 컬럼수정. 신청사유 없이 저장합니다.</li>
+  <li>한 테이블에 오류가 하나라도 있으면 그 테이블 전체를 제외합니다.</li>
+</ul>
+</div>
+
+</body>
+</html>

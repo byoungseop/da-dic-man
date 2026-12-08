@@ -19,14 +19,15 @@ Simple DB Data Dictionary Management (DA-DIC-MAN)
 | 영역 | 내용 |
 |---|---|
 | 계정 | 회사 이메일 아이디 가입(캡차, 회사 메일 도메인 제한), 로그인, 롤(USER, APPROVER, ADMIN)별 권한, 회사별 데이터 접근 제어 |
-| 사전 | 단어, 도메인(코드값 팝업 포함), 용어, 유효값(코드 도메인별 값과 상위 코드 관리), 통합검색 |
-| 테이블 | 테이블·컬럼 관리, 임시저장 |
+| 사전 | 단어, 도메인(코드값 팝업 포함), 용어, 유효값(코드 도메인별 값과 상위 코드 관리), 업무용어, 통합검색 |
+| 테이블 | 테이블·컬럼 관리, 임시저장, 인덱스·외래키 관리, DDL 생성(APPROVER 이상, Oracle·PostgreSQL·MySQL·MariaDB·MS-SQL) |
+| 공통 화면 | 작업 회사 선택과 확인 창, 중분류별로 접는 좌측 메뉴 |
 | 권고·결재 | 변경 신청과 승인·반려, 권고, 포털 |
 | 시스템 | 시스템, 회사, 사용자 관리 |
-| 엑셀 | 단어, 도메인, 용어, 스키마(테이블·컬럼), 유효값의 다운로드, 업로드 양식, 업로드(미리 검사 후 정상 행만 저장), 업로드 이력, 엑셀 오류 통합검색 |
+| 엑셀 | 단어, 도메인, 용어, 스키마(테이블·컬럼), 유효값, 업무용어의 다운로드, 업로드 양식, 업로드(미리 검사 후 정상 행만 저장), 업로드 이력, 엑셀 오류 통합검색 |
 | ADMIN 명령 | 첫 ADMIN 생성 등 명령줄 기능 |
 
-엑셀 검증 규칙은 [docs/excelform-design/xls-검증-규칙.md](docs/excelform-design/xls-검증-규칙.md), 양식은 `docs/excelform-design`에 있다. 업무용어(BIS-TERMS) 메뉴는 아직 개발하지 않았다.
+엑셀 검증 규칙은 [docs/excelform-design/xls-검증-규칙.md](docs/excelform-design/xls-검증-규칙.md), 양식은 `docs/excelform-design`에 있다.
 
 ## 패키지 구성
 
@@ -35,8 +36,8 @@ Simple DB Data Dictionary Management (DA-DIC-MAN)
 | 패키지 | 내용 |
 |---|---|
 | `auth`, `user` | 가입, 로그인, 계정, 회사·시스템·사용자 |
-| `dictionary` | 단어, 도메인, 용어, 유효값, 통합검색 |
-| `schema` | 테이블, 컬럼 |
+| `dictionary` | 단어, 도메인, 용어, 유효값, 업무용어, 통합검색 |
+| `schema` | 테이블, 컬럼, 인덱스·외래키, DDL 생성 |
 | `request`, `advice`, `portal` | 신청·승인, 권고, 포털 |
 | `command` | ADMIN 명령 |
 | `common` | 보안, 공통 코드·메뉴, 엑셀 양식·검증·이력 |
@@ -59,7 +60,7 @@ Simple DB Data Dictionary Management (DA-DIC-MAN)
 
 1. DB 준비: `docs/data-design/ddl`의 스크립트를 실행한다.
    - 새 DB: `01-create-tables.sql`, `02-initial-data.sql`
-   - 이미 만든 DB: 아직 적용하지 않은 `03`~`07` 변경 스크립트를 번호 순서대로 실행한다(`07`은 유효값 화면용 컬럼과 메뉴를 추가한다).
+   - 이미 만든 DB: 아직 적용하지 않은 `03`~`17` 변경 스크립트를 번호 순서대로 실행한다(각 파일 첫머리에 내용이 있다).
 2. `config/application-local.yml.example`을 `config/application-local.yml`로 복사해 DB 계정을 채운다. 이 파일은 저장소에 올리지 않는다. 비밀번호는 환경 변수 `SPRING_DATASOURCE_PASSWORD`로 줄 수도 있다.
 3. 실행: `./gradlew bootRun` (http://localhost:8080)
 4. 첫 ADMIN 만들기: 먼저 `./gradlew bootJar`로 jar를 만든 뒤, **저장소 루트에서** 대화형 터미널(PowerShell, 명령 프롬프트 등)에 `java -jar build/libs/dadic-0.1.0.jar admin 아이디(이메일)`을 실행한다. 비밀번호는 실행 중에 입력한다. `bootRun`으로는 실행할 수 없다(Gradle이 입출력을 가로채 대화형 터미널로 인식되지 않는다). 웹 서버가 켜져 있어도 된다(웹 포트를 쓰지 않는다).

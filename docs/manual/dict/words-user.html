@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>DA-DIC-MAN 단어 사용자 매뉴얼</title>
+<link rel="stylesheet" href="../manual.css">
+</head>
+<body>
+
+<h1>단어 사용자 매뉴얼</h1>
+<p class="meta">DA-DIC-MAN · 메뉴: 사전 > 단어 (SC-21) · 대상: USER · 2026-12-08</p>
+
+<h2>이 화면으로 하는 일</h2>
+<p>표준 단어를 조회하고 새 단어의 등록과 변경을 신청합니다.</p>
+<table>
+  <tr><th>이럴 때</th><th>하는 방법</th></tr>
+  <tr><td>쓰려는 말이 표준 단어에 있는지 확인</td><td>단어명으로 조회</td></tr>
+  <tr><td>영문약어가 무엇인지 확인</td><td>목록의 영문약어 열</td></tr>
+  <tr><td>없는 단어를 등록</td><td>단어 등록 → 신청</td></tr>
+</table>
+<h3>시작하기 전에</h3>
+<ul>
+  <li>화면의 자료는 위쪽 <b>작업 회사</b> 기준입니다. 원하는 회사가 선택되어 있는지 먼저 확인하세요.</li>
+  <li>왼쪽 메뉴의 <b>사전 &gt; 단어</b>를 누릅니다.</li>
+</ul>
+
+<div class="page">
+<h2>1. 단어 조회</h2>
+<img src="images/words-user-01.jpg" alt="단어 조회" style="max-height:93mm">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>단어명</td><td>한글명 또는 영문약어의 일부</td></tr>
+  <tr><td class="no">2</td><td>조회</td><td>폐기한 단어는 나오지 않습니다.</td></tr>
+  <tr><td class="no">3</td><td>단어 등록</td><td>새 단어 입력</td></tr>
+  <tr><td class="no">4</td><td>한글명</td><td>상세·편집 팝업</td></tr>
+  <tr><td class="no">5</td><td>사용처</td><td>이 단어를 쓰는 용어 수. 누르면 목록</td></tr>
+</table>
+</div>
+
+<div class="page">
+<h2>2. 단어 등록 신청</h2>
+<img src="../../screen-design/images/SC-21-05_v3.1.jpg" alt="단어 등록 신청" style="max-height:86mm">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>신청사유</td><td>필수. 승인자에게 보입니다.</td></tr>
+  <tr><td class="no">2</td><td>신청</td><td>확인창을 거쳐 승인 요청</td></tr>
+</table>
+<ul>
+  <li><b>한글명</b>과 <b>영문약어</b>는 필수입니다. 분류어는 "분류어여부"를 체크하고 도메인 분류를 고릅니다.</li>
+  <li>이미 등록했거나 승인 대기 중인 단어는 신청할 수 없습니다.</li>
+  <li>승인 전에는 목록과 검색에 반영되지 않습니다.</li>
+  <li>처리 상태는 <b>결재 &gt; 내 신청</b>에서 확인합니다. 반려되면 사유를 보고 재신청합니다.</li>
+</ul>
+</div>
+
+<div class="page">
+<h2>3. 상세 보기와 변경 신청</h2>
+<ul>
+  <li><b>한글명</b>을 누르면 상세 팝업이 열립니다.</li>
+  <li>사용 중인 단어는 한글명, 영문약어, 분류어여부를 바꿀 수 없습니다.</li>
+  <li>영문정식명, 정의, 금칙어는 고친 뒤 신청사유를 적고 <b>신청</b>합니다.</li>
+  <li>잘못 등록한 단어의 폐기는 DA(APPROVER)에게 요청하세요.</li>
+</ul>
+</div>
+
+<div class="page">
+<h2>4. 사용처 확인</h2>
+<img src="../../screen-design/images/SC-21-04_v3.0.jpg" alt="사용처 확인">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>단어</td><td>선택한 단어</td></tr>
+  <tr><td class="no">2</td><td>용어 목록</td><td>용어명, 영문명, 상태(폐기 제외)</td></tr>
+  <tr><td class="no">3</td><td>닫기</td><td>팝업을 닫습니다.</td></tr>
+</table>
+</div>
+
+<div class="page">
+<h2>5. 엑셀 작업</h2>
+<ul>
+  <li><b>엑셀 작업</b> 버튼을 누르면 엑셀 다운로드, 양식 다운로드, 엑셀 업로드가 나옵니다.</li>
+  <li><b>엑셀 다운로드</b>: 조회 결과를 받습니다. 다운로드 목적을 입력해야 하며 결과가 없으면 받지 않습니다.</li>
+  <li><b>업로드 순서</b>: 양식 다운로드 → 작성 → 파일(.xlsx) 선택 → 점검 → 업로드</li>
+  <li><b>업로드 열</b>: 한글명, 영문약어(필수), 영문정식명, 분류어여부(Y/N), 정의, 금칙어</li>
+  <li><b>저장</b>: 신청사유 하나를 적고 <b>신청</b>합니다. 승인되어야 반영됩니다.</li>
+  <li>"점검"은 행별 상태(신규, 변경, 건너뜀, 오류)와 사유만 보여 주고 저장하지 않습니다.</li>
+  <li>업로드할 때 서버가 모든 행을 다시 점검하고 정상 행만 저장합니다. 파일 안의 중복 행은 뒤 행이 "중복" 오류입니다.</li>
+  <li>업로드 결과와 오류 행은 <b>권고 &gt; 엑셀 오류 검색</b>에서 확인합니다.</li>
+</ul>
+</div>
+
+</body>
+</html>

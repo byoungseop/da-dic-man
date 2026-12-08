@@ -126,3 +126,49 @@ import { companyPopup } from './company-popup.js';
       .forEach((change) => addClose(change.target));
   }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
 })();
+
+(() => {
+  const title = document.querySelector('main > h1');
+  if (!title) {
+    return;
+  }
+  // 화면 경로별 설명서 주소. 설명서가 생기면 여기에 추가한다
+  const MANUALS = {
+    '/portal': '/manuals/portal',
+    '/search': '/manuals/search',
+    '/words': '/manuals/words',
+    '/domains': '/manuals/domains',
+    '/terms': '/manuals/terms',
+    '/code-values': '/manuals/code-values',
+    '/bis-terms': '/manuals/bis-terms',
+    '/tables': '/manuals/tables',
+    '/drafts': '/manuals/drafts',
+    '/advices': '/manuals/advices',
+    '/excel-errors': '/manuals/excel-errors',
+    '/my-requests': '/manuals/my-requests',
+    '/approvals': '/manuals/approvals',
+    '/users': '/manuals/users',
+    '/companies': '/manuals/companies',
+    '/profile': '/manuals/profile',
+  };
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'help-button';
+  button.title = '도움말';
+  button.setAttribute('aria-label', '도움말');
+  const icon = document.createElement('img');
+  icon.src = '/img/icon-help.svg';
+  icon.alt = '';
+  icon.width = 20;
+  icon.height = 20;
+  button.append(icon);
+  button.addEventListener('click', () => {
+    const manual = MANUALS[location.pathname];
+    if (manual) {
+      window.open(manual, '_blank', 'noopener');
+      return;
+    }
+    window.alert('설명서 준비 중입니다.');
+  });
+  title.append(button);
+})();

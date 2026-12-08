@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>DA-DIC-MAN 단어 운영자 매뉴얼</title>
+<link rel="stylesheet" href="../manual.css">
+</head>
+<body>
+
+<h1>단어 운영자 매뉴얼</h1>
+<p class="meta">DA-DIC-MAN · 메뉴: 사전 > 단어 (SC-21) · 대상: APPROVER, ADMIN · 2026-12-08</p>
+
+<h2>이 화면으로 하는 일</h2>
+<p>표준 단어를 조회·등록·수정·폐기합니다. 저장은 승인 절차 없이 바로 반영됩니다.</p>
+<table>
+  <tr><th>이럴 때</th><th>하는 방법</th></tr>
+  <tr><td>표준 단어를 직접 등록</td><td>단어 등록 → 저장</td></tr>
+  <tr><td>정의·금칙어 보완</td><td>한글명 → 상세 팝업</td></tr>
+  <tr><td>잘못 만든 단어 정리</td><td>사용처 확인 후 폐기</td></tr>
+  <tr><td>여러 단어를 한 번에 등록</td><td>엑셀 업로드</td></tr>
+</table>
+<h3>시작하기 전에</h3>
+<ul>
+  <li>화면의 자료는 위쪽 <b>작업 회사</b> 기준입니다. 원하는 회사가 선택되어 있는지 먼저 확인하세요.</li>
+  <li>왼쪽 메뉴의 <b>사전 &gt; 단어</b>를 누릅니다.</li>
+</ul>
+
+<div class="page">
+<h2>1. 단어 조회</h2>
+<img src="../../screen-design/images/SC-21-01_v3.0.jpg" alt="단어 조회" style="max-height:72mm">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>단어명</td><td>한글명 또는 영문약어</td></tr>
+  <tr><td class="no">2</td><td>영문정식명</td><td>부분 검색</td></tr>
+  <tr><td class="no">3</td><td>조회</td><td>폐기 제외</td></tr>
+  <tr><td class="no">4</td><td>단어 등록</td><td>등록 팝업</td></tr>
+  <tr><td class="no">5</td><td>엑셀 작업</td><td>다운로드·업로드</td></tr>
+  <tr><td class="no">6</td><td>한글명</td><td>상세·편집</td></tr>
+  <tr><td class="no">7</td><td>사용처</td><td>쓰는 용어 수</td></tr>
+  <tr><td class="no">8</td><td>페이지 건수</td><td>20~500건</td></tr>
+</table>
+</div>
+
+<div class="page">
+<h2>2. 단어 등록</h2>
+<img src="../../screen-design/images/SC-21-02_v3.0.jpg" alt="단어 등록" style="max-height:48mm">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>한글명</td><td>필수. 등록 후에는 바꿀 수 없습니다.</td></tr>
+  <tr><td class="no">2</td><td>영문약어</td><td>필수. 같은 약어의 단어를 이음동의어에 보여 줍니다.</td></tr>
+  <tr><td class="no">3</td><td>영문정식명</td><td>선택</td></tr>
+  <tr><td class="no">4</td><td>분류어여부</td><td>분류어만 용어의 마지막에 올 수 있습니다. 체크하면 도메인 분류 필수</td></tr>
+  <tr><td class="no">5</td><td>정의</td><td>선택</td></tr>
+  <tr><td class="no">6</td><td>금칙어</td><td>여러 개는 ","로 구분</td></tr>
+  <tr><td class="no">7</td><td>이음동의어</td><td>영문약어가 같은 단어</td></tr>
+  <tr><td class="no">8</td><td>저장</td><td>확인창을 거쳐 바로 반영</td></tr>
+  <tr><td class="no">9</td><td>닫기</td><td>저장하지 않은 변경이 있으면 확인</td></tr>
+</table>
+<ul>
+  <li>필수 누락, 중복(승인 대기 포함), 분류어의 도메인 분류 누락을 점검합니다.</li>
+</ul>
+</div>
+
+<div class="page">
+<h2>3. 사용 중인 단어 수정과 폐기</h2>
+<img src="../../screen-design/images/SC-21-03_v3.0.jpg" alt="사용 중인 단어 수정과 폐기" style="max-height:60mm">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>안내</td><td>사용 중이면 한글명, 영문약어, 분류어여부 변경 불가</td></tr>
+  <tr><td class="no">2</td><td>영문약어</td><td>사용 중이면 비활성</td></tr>
+  <tr><td class="no">3</td><td>분류어여부</td><td>사용 중이면 비활성</td></tr>
+  <tr><td class="no">4</td><td>저장</td><td>영문정식명, 정의, 금칙어는 사용 중에도 변경</td></tr>
+  <tr><td class="no">5</td><td>닫기</td><td>팝업을 닫습니다.</td></tr>
+</table>
+<ul>
+  <li>같은 약어의 <b>우선순위</b>는 APPROVER·ADMIN이 바꿉니다.</li>
+  <li>사용처가 없을 때만 <b>폐기</b>할 수 있습니다. 사유를 입력하며 되돌릴 수 없습니다.</li>
+  <li>대기 중인 변경 신청이 있는 표준은 직접 수정하거나 폐기할 수 없습니다. <b>결재 &gt; 내 승인</b>에서 신청을 먼저 처리합니다.</li>
+</ul>
+</div>
+
+<div class="page">
+<h2>4. 사용처 확인</h2>
+<img src="../../screen-design/images/SC-21-04_v3.0.jpg" alt="사용처 확인">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>단어</td><td>선택한 단어</td></tr>
+  <tr><td class="no">2</td><td>용어 목록</td><td>용어명, 영문명, 상태(폐기 제외)</td></tr>
+  <tr><td class="no">3</td><td>닫기</td><td>팝업을 닫습니다.</td></tr>
+</table>
+</div>
+
+<div class="page">
+<h2>5. 엑셀 작업</h2>
+<img src="../../screen-design/images/SC-00-04_v3.0.jpg" alt="엑셀 작업">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>엑셀 작업</td><td>아래 세 항목을 펼칩니다.</td></tr>
+  <tr><td class="no">2</td><td>엑셀 다운로드</td><td>조회 결과를 받습니다. 목적 입력 필수</td></tr>
+  <tr><td class="no">3</td><td>양식 다운로드</td><td>업로드 양식을 받습니다.</td></tr>
+  <tr><td class="no">4</td><td>엑셀 업로드</td><td>업로드 팝업을 엽니다.</td></tr>
+</table>
+</div>
+
+<div class="page">
+<h2>6. 엑셀 업로드</h2>
+<img src="../../screen-design/images/SC-00-06_v3.0.jpg" alt="엑셀 업로드" style="max-height:62mm">
+<table>
+  <tr><th class="no">번호</th><th>항목</th><th>설명</th></tr>
+  <tr><td class="no">1</td><td>파일</td><td>.xlsx 파일</td></tr>
+  <tr><td class="no">2</td><td>점검</td><td>행별 상태와 사유를 보여 줍니다.</td></tr>
+  <tr><td class="no">3</td><td>업로드</td><td>점검한 뒤에 활성화됩니다.</td></tr>
+  <tr><td class="no">4</td><td>닫기</td><td>저장하지 않고 닫습니다.</td></tr>
+</table>
+<ul>
+  <li><b>업로드 열</b>: 한글명, 영문약어(필수), 영문정식명, 분류어여부(Y/N), 정의, 금칙어</li>
+  <li>승인 절차 없이 바로 저장합니다.</li>
+  <li>"점검"은 행별 상태(신규, 변경, 건너뜀, 오류)와 사유만 보여 주고 저장하지 않습니다.</li>
+  <li>업로드할 때 서버가 모든 행을 다시 점검하고 정상 행만 저장합니다. 파일 안의 중복 행은 뒤 행이 "중복" 오류입니다.</li>
+  <li>업로드 결과와 오류 행은 <b>권고 &gt; 엑셀 오류 검색</b>에서 확인합니다.</li>
+</ul>
+</div>
+
+</body>
+</html>
