@@ -104,15 +104,15 @@
 | PATCH | `/api/companies/{회사ID}/{종류}/{번호}` | 상태 변경: 폐기(전체), 사용 불가(용어만) | A | 상태와 사유만. 폐기는 사용처 없을 때, 사용 불가는 자동 권고(R-T-6) |
 | GET | `/api/companies/{회사ID}/{종류}/{번호}/usages` | 사용처(SC-29, 통합검색) | U | LR-18, R-S-25 |
 | GET | `/api/companies/{회사ID}/words/synonyms?abbr=` | 영문약어가 같은 단어(SC-22 이음동의어) | U | 폐기 제외, 우선순위 순 |
-| POST | `/api/companies/{회사ID}/domains/{번호}/code-values` | 코드 유효값 추가 | U | 소속이면 누구나(R-S-10) |
-| PATCH | `/api/companies/{회사ID}/domains/{번호}/code-values/{코드값}` | 코드명, 사용여부 변경 | U | 두 항목만 |
+| POST | `/api/companies/{회사ID}/domains/{번호}/code-values` | 코드 유효값 추가 | U | 작업 회사 소속이면 누구나(R-S-10) |
+| PATCH | `/api/companies/{회사ID}/domains/{번호}/code-values/{코드값}` | 코드명, 사용여부 변경 | U | 작업 회사 소속, 두 항목만 |
 | GET | `/api/companies/{회사ID}/code-domains`, `/code-domains/options`, `/code-domains/{번호}/values`, `/code-domains/{번호}/values/all` | 유효값 화면(SC-27): 코드 도메인 목록(keyword로 도메인명·코드값·코드명·약어·영문 통합 조회), 상위 도메인 선택 목록, 유효값 목록(쪽 나눔), 상위 코드 선택용 전체 목록 | U | 소속이면 누구나 |
 | POST | `/api/companies/{회사ID}/code-domains/{번호}/values` | 유효값 추가(코드값 포함) | U | 작업 회사 소속, 바로 반영(R-S-10) |
 | PUT | `/api/companies/{회사ID}/code-domains/{번호}/values/{코드값}` | 유효값 변경(코드값 제외 전 항목) | U | 코드명·사용여부·상위 변경은 표준변경이력에 남김 |
 | POST | `/api/companies/{회사ID}/code-values.xlsx` | 유효값 엑셀 다운로드 | U | keyword. 본문 purpose(목적, 필수. 500자를 넘으면 490자로 잘라 저장), 다운로드 이력 저장 |
 | POST | `/api/companies/{회사ID}/code-values/upload`, `/upload/check` | 유효값 엑셀 업로드 | U | 신청사유 없음, 바로 저장 |
 | GET | `/api/companies/{회사ID}/bis-terms` | 업무용어 목록(keyword로 용어명·영문 정식명·별칭) | U | 소속이면 누구나 |
-| POST·PUT | `/api/companies/{회사ID}/bis-terms[/{번호}]` | 업무용어 등록·수정 | U | 작업 회사 소속, 바로 저장, 삭제 없음 |
+| POST·PUT | `/api/companies/{회사ID}/bis-terms[/{번호}]` | 업무용어 등록·수정 | U | 작업 회사 소속, 바로 저장, 삭제 없음. 수정은 version이 다르면 409(R-M-19) |
 | POST | `/api/companies/{회사ID}/bis-terms.xlsx` | 업무용어 엑셀 다운로드 | U | keyword. 본문 purpose, 다운로드 이력 저장 |
 | POST | `/api/companies/{회사ID}/bis-terms/upload`, `/upload/check` | 업무용어 엑셀 업로드 | U | 신청사유 없음, 바로 저장 |
 | GET | `/api/companies/{회사ID}/domains?usable=true&keyword=` | 도메인 검색(SC-48) | U | 사용 상태 |
@@ -141,7 +141,7 @@
 | GET | `/api/companies/{회사ID}/tables/{번호}/keys`, `/key-columns` | FK/인덱스 팝업, 참조 컬럼 목록 | U | 수정 중인 테이블의 팝업은 409 |
 | POST, PUT, DELETE | `/api/companies/{회사ID}/tables/{번호}/indexes[/{번호}]` | 인덱스 저장·삭제 | U | 작업 회사, 등록한 테이블만 |
 | POST, PUT, DELETE | `/api/companies/{회사ID}/tables/{번호}/foreign-keys[/{번호}]` | 외래키 저장·삭제 | U | 작업 회사, 등록한 테이블만 |
-| POST | `/api/companies/{회사ID}/column-validations` | 편집 화면 표준 점검(채움 값 반환) | U | 저장하지 않음 |
+| POST | `/api/companies/{회사ID}/column-validations` | 편집 화면 표준 점검(채움 값 반환) | U | 저장하지 않음. 한 번에 컬럼 1,000개까지. 테이블 저장·임시저장도 테이블당 1,000개까지(삭제 표시한 컬럼 제외) |
 | POST | `/api/companies/{회사ID}/standard-marks` | 목록·상세 표준 점검(표시 갱신) | U | LR-33 |
 | GET | `/api/companies/{회사ID}/drafts` | 임시저장 관리 목록(SC-47) | A |  |
 | GET | `/api/companies/{회사ID}/drafts/{임시번호}` | 임시저장 내용 | U | 작업 사용자·A |
