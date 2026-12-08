@@ -54,8 +54,10 @@ nav a:hover { background: #fff; color: var(--c-danger); text-decoration: none; }
 nav span { color: var(--c-text-mute); }
 nav a.on { background: var(--c-primary-soft); color: var(--c-primary-dark); font-weight: bold; }
 main { flex: 1; min-width: 0; padding: 0 12px 16px; }
-h1 { margin: 0 -12px 12px; padding: 9px 12px; font-size: 13px; background: var(--c-bg-title); }
+h1 { display: flex; align-items: baseline; margin: 0 -12px 12px; padding: 9px 12px; font-size: 13px; background: var(--c-bg-title); }
 h1 small { margin-left: 8px; font-size: 11px; font-weight: normal; color: var(--c-text-mute); }
+h1 .help-button { align-self: center; height: 20px; min-height: 0; margin: -1px 0 -1px auto; padding: 0; border: 0; background: none; cursor: pointer; }
+h1 .help-button img { display: block; }
 h2 { margin: 0 0 8px; font-size: 13px; }
 
 /* 카드 */
