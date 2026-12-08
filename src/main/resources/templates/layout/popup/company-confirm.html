@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="companyDialog">
+  <dialog id="companyDialog">
+    <div>
+      <h2 id="companyDialogTitle"></h2>
+      <p id="companyDialogMessage"></p>
+    </div>
+    <footer>
+      <button id="companyDialogCancel">취소</button>
+      <button class="primary" id="companyDialogOk"></button>
+    </footer>
+  </dialog>
+</th:block>
+</body>
+</html>

@@ -14,6 +14,9 @@
     notice.hidden = false;
   });
   reload.addEventListener('click', refresh);
+  document.getElementById('loginForm').addEventListener('submit', () => {
+    sessionStorage.setItem('dadic.coNotice', '1');
+  });
 
   const focusStart = () => (userId.value ? password : userId).focus();
   focusStart();

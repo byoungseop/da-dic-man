@@ -1385,19 +1385,22 @@ class FlowIT {
                 + ",\"deleteRule\":\"CASCADE\",\"columns\":[{\"columnNo\":" + childKey + ",\"refColumnNo\":" + parentKey
                 + "}]}").getResponse().getStatus());
 
+        MockHttpSession admin = loginAs(ADMIN_ID);
         String api = "/api/companies/ITM";
         String filter = "?sysNo=9001&name=TB_G&status=&nonStandard=false";
-        String summary = body(reader, api + "/ddl-summary" + filter);
+        String summary = body(admin, api + "/ddl-summary" + filter);
         assertTrue(has(summary, "\"tableCount\":2,\"columnCount\":16,\"indexCount\":1,\"foreignKeyCount\":1")
                 && summary.contains("\"supported\":true"), summary);
 
         String all = api + "/ddl.sql" + filter + "&tables=true&indexes=true&foreignKeys=true";
+        mvc.perform(get(api + "/ddl-summary" + filter).session(reader)).andExpect(status().isForbidden());
+        mvc.perform(post(all).with(csrf()).session(reader).param("purpose", "통합 테스트")).andExpect(status().isForbidden());
         int before = count("tb_ad_file_dnld where trgt_sp_cd = 'DDL'");
-        mvc.perform(post(all).with(csrf()).session(reader)).andExpect(status().isBadRequest());
-        mvc.perform(post(api + "/ddl.sql" + filter).with(csrf()).session(reader).param("purpose", "통합 테스트"))
+        mvc.perform(post(all).with(csrf()).session(admin)).andExpect(status().isBadRequest());
+        mvc.perform(post(api + "/ddl.sql" + filter).with(csrf()).session(admin).param("purpose", "통합 테스트"))
                 .andExpect(status().isBadRequest());
         assertEquals(before, count("tb_ad_file_dnld where trgt_sp_cd = 'DDL'"));
-        var response = mvc.perform(post(all).with(csrf()).session(reader).param("purpose", "통합 테스트"))
+        var response = mvc.perform(post(all).with(csrf()).session(admin).param("purpose", "통합 테스트"))
                 .andExpect(status().isOk()).andReturn().getResponse();
         String sql = new String(response.getContentAsByteArray(), java.nio.charset.StandardCharsets.UTF_8);
         java.nio.file.Files.writeString(java.nio.file.Path.of("build", "ddl-it.sql"), sql);
@@ -1409,31 +1412,31 @@ class FlowIT {
         assertEquals(before + 1, count("tb_ad_file_dnld where trgt_sp_cd = 'DDL' and tot_cnt = 4"));
 
         assertTrue(sql.contains("-- 생성 대상: 테이블 2개(컬럼 16개), 인덱스 1개, FK 1개"), sql);
-        mvc.perform(post(all).with(csrf()).session(reader).param("purpose", "가".repeat(501))).andExpect(status().isOk());
+        mvc.perform(post(all).with(csrf()).session(admin).param("purpose", "가".repeat(501))).andExpect(status().isOk());
         assertEquals(1, count("tb_ad_file_dnld where trgt_sp_cd = 'DDL' and prps_cnts = repeat('가', 490)"));
 
-        var onlyKeys = mvc.perform(post(api + "/ddl.sql" + filter + "&foreignKeys=true").with(csrf()).session(reader)
+        var onlyKeys = mvc.perform(post(api + "/ddl.sql" + filter + "&foreignKeys=true").with(csrf()).session(admin)
                 .param("purpose", "통합 테스트")).andExpect(status().isOk()).andReturn().getResponse();
         String keys = new String(onlyKeys.getContentAsByteArray(), java.nio.charset.StandardCharsets.UTF_8);
         assertTrue(keys.contains("ALTER TABLE TB_GCHILD") && !keys.contains("CREATE ")
                 && keys.contains("-- 생성 대상: FK 1개\n"), keys);
 
-        mvc.perform(get("/api/companies/ITM/ddl-summary?sysNo=999999&nonStandard=false").session(reader))
+        mvc.perform(get("/api/companies/ITM/ddl-summary?sysNo=999999&nonStandard=false").session(admin))
                 .andExpect(status().isNotFound());
         jdbc.update("update tb_us_sbj_sys set dbms_cd = 'ORACLE' where sys_no = 9001");
-        assertTrue(body(reader, api + "/ddl-summary" + filter).contains("\"supported\":true"));
-        String oracle = ddl(reader, all);
+        assertTrue(body(admin, api + "/ddl-summary" + filter).contains("\"supported\":true"));
+        String oracle = ddl(admin, all);
         assertTrue(oracle.contains("GEN_NO VARCHAR2(20 CHAR) NOT NULL") && oracle.contains("VAL_0 NUMBER(4) DEFAULT 0")
                 && oracle.contains("VAL_4 NUMBER(12,2)") && oracle.contains("VAL_6 CLOB") && oracle.contains("VAL_8 DATE")
                 && oracle.contains("VAL_10 BLOB") && oracle.contains("VAL_12 CHAR(1)")
                 && oracle.contains("COMMENT ON COLUMN TB_GPARENT.VAL_0 IS '생성값0 - 작은따옴표 '' 와 \\ 와 두 번째 줄';")
                 && oracle.contains("REFERENCES TB_GPARENT (GEN_NO) ON DELETE CASCADE") && !oracle.contains("SET DEFINE"), oracle);
         jdbc.update("update tb_sc_column set column_desc = 'A&B' where tbl_no = ? and column_nm = '생성값1'", parent);
-        assertTrue(ddl(reader, all).contains("\nSET DEFINE OFF\n"));
+        assertTrue(ddl(admin, all).contains("\nSET DEFINE OFF\n"));
         jdbc.update("update tb_sc_column set base_val_cnts = '''a\\''' where tbl_no = ? and column_nm = '생성값1'", parent);
         for (String dbms : new String[] { "MYSQL", "MARIADB" }) {
             jdbc.update("update tb_us_sbj_sys set dbms_cd = ? where sys_no = 9001", dbms);
-            String mysql = ddl(reader, all);
+            String mysql = ddl(admin, all);
             assertTrue(mysql.contains("GEN_NO VARCHAR(20) NOT NULL COMMENT '생성번호'") && mysql.contains("VAL_0 SMALLINT DEFAULT 0")
                     && mysql.contains("VAL_1 INT COMMENT") && mysql.contains("-- 기본값 확인 필요 VAL_1: 'a\\'")
                     && mysql.contains("VAL_3 DECIMAL(20)") && mysql.contains("VAL_9 DATETIME(6) DEFAULT now()")
@@ -1442,15 +1445,15 @@ class FlowIT {
                     && !mysql.contains("COMMENT ON"), mysql);
         }
         jdbc.update("update tb_us_sbj_sys set dbms_cd = 'MSSQL' where sys_no = 9001");
-        String mssql = ddl(reader, all);
+        String mssql = ddl(admin, all);
         assertTrue(mssql.contains("GEN_NO NVARCHAR(20) NOT NULL") && mssql.contains("VAL_1 INT") && mssql.contains("VAL_5 NCHAR(1) DEFAULT 'N'")
                 && mssql.contains("VAL_6 NVARCHAR(MAX)") && mssql.contains("VAL_9 DATETIME2(6)") && mssql.contains("VAL_10 VARBINARY(MAX)")
                 && mssql.contains("VAL_12 BIT")
                 && mssql.contains("EXEC sp_addextendedproperty N'MS_Description', N'생성값0 - 작은따옴표 '' 와 \\ 와 두 번째 줄', N'SCHEMA', N'dbo', N'TABLE', N'TB_GPARENT', N'COLUMN', N'VAL_0';")
                 && mssql.contains("REFERENCES TB_GPARENT (GEN_NO) ON DELETE CASCADE") && !mssql.contains("COMMENT ON"), mssql);
         jdbc.update("update tb_us_sbj_sys set dbms_cd = 'UNKNOWN' where sys_no = 9001");
-        assertTrue(body(reader, api + "/ddl-summary" + filter).contains("\"supported\":false"));
-        mvc.perform(post(all).with(csrf()).session(reader).param("purpose", "통합 테스트")).andExpect(status().isBadRequest());
+        assertTrue(body(admin, api + "/ddl-summary" + filter).contains("\"supported\":false"));
+        mvc.perform(post(all).with(csrf()).session(admin).param("purpose", "통합 테스트")).andExpect(status().isBadRequest());
         jdbc.update("update tb_us_sbj_sys set dbms_cd = 'POSTGRESQL' where sys_no = 9001");
     }
 

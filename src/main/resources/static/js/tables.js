@@ -124,7 +124,7 @@ menuButton(field('excelMenu'), {
   ],
 });
 
-field('ddlButton').addEventListener('click', () => {
+field('ddlButton')?.addEventListener('click', () => {
   if (!condition.sysNo) {
     requireSystem();
     return;

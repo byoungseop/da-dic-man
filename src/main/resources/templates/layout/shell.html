@@ -8,7 +8,7 @@
   <title th:text="'DA-DIC ' + ${title}">DA-DIC</title>
   <link rel="stylesheet" th:href="@{/css/common.css}">
   <link rel="stylesheet" th:href="@{/css/app.css}">
-  <script th:src="@{/js/shell.js}" defer></script>
+  <script type="module" th:src="@{/js/shell.js}"></script>
 </head>
 <body>
   <header>
@@ -23,13 +23,17 @@
   </header>
   <div class="shell">
     <nav th:if="${!ctx.menus.isEmpty()}">
-      <th:block th:each="group : ${ctx.menus}">
-        <h4 th:text="${group.menuNm}">대메뉴</h4>
-        <a th:each="item : ${group.children}" th:href="@{${item.menuPath}}" th:text="${item.menuNm}"
-           th:classappend="${item.menuPath == ctx.currentPath} ? 'on'"></a>
-      </th:block>
+      <div class="menu-group" th:each="group : ${ctx.menus}" th:data-menu="${group.menuNm}"
+           th:classappend="${group.menuNm == '메인' || group.menuNm == '사전'} ? '' : 'closed'">
+        <h4><button type="button" th:text="${group.menuNm}">대메뉴</button></h4>
+        <div>
+          <a th:each="item : ${group.children}" th:href="@{${item.menuPath}}" th:text="${item.menuNm}"
+             th:classappend="${item.menuPath == ctx.currentPath} ? 'on'"></a>
+        </div>
+      </div>
     </nav>
     <th:block th:replace="${content}"></th:block>
   </div>
+  <th:block th:replace="~{layout/popup/company-confirm :: companyDialog}"></th:block>
 </body>
 </html>
