@@ -1,3 +1,28 @@
+import { companyPopup } from './company-popup.js';
+
+(() => {
+  const STORAGE_KEY = 'dadic.menuOpen';
+  const opened = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+  document.querySelectorAll('nav .menu-group').forEach((group) => {
+    const button = group.querySelector('h4 button');
+    const current = group.querySelector('a.on') !== null;
+    const name = group.dataset.menu;
+    if (name in opened) {
+      group.classList.toggle('closed', !opened[name]);
+    }
+    const mark = () => button.setAttribute('aria-expanded', String(current || !group.classList.contains('closed')));
+    mark();
+    button.addEventListener('click', () => {
+      if (current) {
+        return;
+      }
+      opened[name] = !group.classList.toggle('closed');
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(opened));
+      mark();
+    });
+  });
+})();
+
 (() => {
   const select = document.getElementById('workCompany');
   if (!select) {
@@ -18,7 +43,18 @@
   };
 
   const applied = select.value;
+  const nameOf = (coId) => [...select.options].find((option) => option.value === coId).text;
   select.addEventListener('change', async () => {
+    const confirmed = await companyPopup({
+      title: '작업 회사 변경',
+      message: `작업 회사를 '${nameOf(applied)}'에서 '${nameOf(select.value)}'(으)로 변경할까요?`,
+      okLabel: '변경',
+      cancellable: true,
+    });
+    if (!confirmed) {
+      select.value = applied;
+      return;
+    }
     if (await changeCompany(select.value).catch(() => false)) {
       localStorage.setItem(STORAGE_KEY, select.value);
       location.reload();
@@ -28,6 +64,14 @@
     window.alert('작업 회사를 변경하지 못했습니다. 새로고침한 뒤 다시 시도하세요.');
   });
 
+  // 로그인 화면이 남긴 표시가 있으면 포털에서 한 번만 현재 작업 회사를 알린다
+  const notifyCompany = () => {
+    if (document.getElementById('portalPage') && sessionStorage.getItem('dadic.coNotice')) {
+      sessionStorage.removeItem('dadic.coNotice');
+      companyPopup({ title: '작업 회사 확인', message: `현재 작업 회사는 '${nameOf(select.value)}'입니다.` });
+    }
+  };
+
   // 로그인 직후에는 이 브라우저에서 마지막에 쓴 회사를 한 번 적용한다(R-M-33)
   const saved = localStorage.getItem(STORAGE_KEY);
   const known = [...select.options].some((option) => option.value === saved);
@@ -36,10 +80,13 @@
     changeCompany(saved).then((ok) => {
       if (ok) {
         location.reload();
+        return;
       }
+      notifyCompany();
     });
   } else {
     localStorage.setItem(STORAGE_KEY, select.value);
+    notifyCompany();
   }
 })();
 

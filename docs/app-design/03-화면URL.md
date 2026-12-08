@@ -151,8 +151,8 @@
 | GET | `/api/companies/{회사ID}/drafts/{임시번호}/worker-candidates` | 새 작업 사용자 후보 | A | RC-15 |
 | PUT | `/api/companies/{회사ID}/drafts/{임시번호}/worker` | 작업 사용자 변경 | A | 사유 필수(R-T-18) |
 | POST | `/api/companies/{회사ID}/tables.xlsx` | 목록 다운로드 | U | 본문 purpose(목적, 필수. 500자를 넘으면 490자로 잘라 저장), 다운로드 이력 저장 |
-| GET | `/api/companies/{회사ID}/ddl-summary` | DDL 생성 팝업의 정보·건수 | U | 목록 조회 조건, sysNo 필수 |
-| POST | `/api/companies/{회사ID}/ddl.sql` | DDL 파일 다운로드 | U | 조회 조건 + tables·indexes·foreignKeys(하나 이상), 본문 purpose(500자를 넘으면 490자로 잘라 저장), 이력 저장 |
+| GET | `/api/companies/{회사ID}/ddl-summary` | DDL 생성 팝업의 정보·건수 | A | 목록 조회 조건, sysNo 필수 |
+| POST | `/api/companies/{회사ID}/ddl.sql` | DDL 파일 다운로드 | A | 조회 조건 + tables·indexes·foreignKeys(하나 이상), 본문 purpose(500자를 넘으면 490자로 잘라 저장), 이력 저장 |
 | GET | `/api/companies/{회사ID}/table-uploads/template` | 업로드 양식 | U |  |
 | POST | `/api/companies/{회사ID}/table-uploads/validations` | 점검(SC-45) | U | 저장하지 않음 |
 | POST | `/api/companies/{회사ID}/table-uploads` | 등록 또는 임시저장 | U | 신규 테이블만(R-T-17) |

@@ -3,7 +3,7 @@ package dadic.schema.service;
 import static dadic.dictionary.service.StandardRules.likeKey;
 import static dadic.schema.service.SchemaRules.notFound;
 import static dadic.schema.service.SchemaRules.privileged;
-import static dadic.schema.service.SchemaRules.requireMember;
+import static dadic.schema.service.SchemaRules.requireWriter;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import dadic.common.mapper.CodeMapper;
+import dadic.common.security.Access;
 import dadic.common.security.ViewContext;
 import dadic.schema.ddl.DdlDialect;
 import dadic.schema.ddl.MsSqlDialect;
@@ -75,7 +76,8 @@ public class DdlService {
 
     @Transactional(readOnly = true)
     public Summary summary(ViewContext context, String coId, Condition condition) {
-        requireMember(context, coId);
+        requireWriter(context, coId);
+        Access.requireApprover(context);
         SystemRow system = system(coId, condition.sysNo());
         List<TableRow> tables = targets(context, coId, condition);
         int columns = 0;
@@ -92,7 +94,8 @@ public class DdlService {
 
     @Transactional(readOnly = true)
     public DdlFile generate(ViewContext context, String coId, Condition condition, Parts parts) {
-        requireMember(context, coId);
+        requireWriter(context, coId);
+        Access.requireApprover(context);
         if (!parts.tables() && !parts.indexes() && !parts.foreignKeys()) {
             throw badRequest("생성 대상을 하나 이상 선택하세요.");
         }
