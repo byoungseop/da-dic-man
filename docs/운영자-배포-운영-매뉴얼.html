@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>DA-DIC-MAN 운영자 배포·운영 매뉴얼</title>
+<link rel="stylesheet" href="manual/manual.css">
+<style>
+  @page { size: A4 portrait; margin: 14mm 14mm 16mm; }
+  h2 { margin-top: 7mm; break-after: avoid; }
+  h3 { break-after: avoid; }
+  tr, pre, .tip { break-inside: avoid; }
+  pre { margin: 0 0 3mm; padding: 2.5mm 3mm; background: #f4f6f6; border: 1px solid #d8dede; font: 8.8pt/1.45 Consolas, "Malgun Gothic", monospace; white-space: pre-wrap; word-break: break-all; }
+  code { font-family: Consolas, "Malgun Gothic", monospace; }
+</style>
+</head>
+<body>
+
+<h1>DA-DIC-MAN 시스템은?</h1>
+<p class="meta">Data Dictionary Management · 데이터 사전 관리 웹 시스템</p>
+
+<h2>의의</h2>
+<p>데이터 모델링에 필요한 표준(단어·도메인·용어·코드)을 한곳에서 관리하고, 테이블 정의가 그 표준을 지키는지 확인합니다. 조직 실무에 도입해 쓰는 것이 목적입니다.</p>
+<table>
+  <tr><th>이런 문제를</th><th>이렇게 풉니다</th></tr>
+  <tr><td>같은 뜻의 컬럼을 사람마다 다른 이름과 타입으로 만든다</td><td>표준 용어를 고르면 영문명, 타입, 길이가 자동으로 채워집니다.</td></tr>
+  <tr><td>표준이 엑셀 파일에 흩어져 최신본을 알기 어렵다</td><td>회사별 표준을 DB에 두고 신청·승인과 이력으로 관리합니다.</td></tr>
+  <tr><td>표준을 바꾸면 어디에 영향이 있는지 모른다</td><td>단어 → 용어 → 테이블·컬럼의 사용처를 따라가 확인합니다.</td></tr>
+  <tr><td>표준을 지키지 않은 테이블을 찾기 어렵다</td><td>비표준 컬럼을 표시하고 DA가 권고를 남깁니다.</td></tr>
+</table>
+
+<h2>특징</h2>
+<ul>
+  <li><b>회사 단위 분리</b>: 표준, 테이블, 권고는 회사별로 나뉘며 소속 유효 기간 안의 회사만 볼 수 있습니다.</li>
+  <li><b>표준은 승인, 테이블은 권고</b>: USER의 표준 등록·변경은 승인을 거칩니다. 테이블 정의는 승인 없이 등록하고 DA가 권고로 바로잡습니다.</li>
+  <li><b>사용 중인 표준 보호</b>: 이름 등 핵심 항목은 바꿀 수 없고, 폐기·사용 불가는 사용처를 확인해 처리합니다.</li>
+  <li><b>비표준도 기록</b>: 표준에 없는 컬럼도 저장할 수 있으며 비표준 사유를 함께 보여 줍니다.</li>
+  <li><b>엑셀 연계</b>: 점검 후 정상 행만 저장하고 오류 행과 사유를 남깁니다.</li>
+  <li><b>폐쇄망 운영</b>: 외부 접속 없이 jar 하나와 PostgreSQL로 동작합니다.</li>
+</ul>
+<p><b>범위 밖</b>: 실제 DB 스키마 수집·비교, DDL 가져오기, 모델링 도구(ERwin, DA# 등) 연계</p>
+<p><b>기준 규모</b>: 사용자 50명 이내, 용어 10,000개, 테이블 1,000개</p>
+
+<h2>기능 요약</h2>
+<table>
+  <tr><th>메뉴</th><th>하는 일</th></tr>
+  <tr><td>메인</td><td>포털(내 신청, 내 승인, DA권고, 변경 중 테이블), 통합검색과 사용처 확인</td></tr>
+  <tr><td>사전</td><td>단어, 도메인, 용어, 코드 유효값, 업무용어 관리와 엑셀 작업</td></tr>
+  <tr><td>테이블</td><td>테이블·컬럼 정의, 임시저장, 인덱스·외래키, 표준 점검, DDL 생성(Oracle, PostgreSQL, MySQL, MariaDB, MS-SQL)</td></tr>
+  <tr><td>권고</td><td>DA권고 작성·처리, 엑셀 오류 검색</td></tr>
+  <tr><td>결재</td><td>내 신청, 내 승인(표준, 가입, 회사 추가, 기간 연장)</td></tr>
+  <tr><td>시스템</td><td>사용자, 회사, 대상 시스템 관리</td></tr>
+  <tr><td>내 정보</td><td>프로필, 비밀번호 변경, 회사 추가·기간 연장 신청</td></tr>
+</table>
+
+<h2>회사와 시스템</h2>
+<table>
+  <tr><th>개념</th><th>설명</th></tr>
+  <tr><td>회사</td><td>모델을 소유한 단위입니다. 표준은 회사마다 하나씩 두며 시스템별 예외는 없습니다. 가입을 허용할 메일 도메인을 회사에 등록합니다.</td></tr>
+  <tr><td>대상 시스템</td><td>회사 아래의 시스템이며 DBMS를 지정합니다. 테이블 정의는 대상 시스템에 속합니다. "회사 - 대상 시스템"을 하나의 프로젝트로 봅니다.</td></tr>
+  <tr><td>소속</td><td>(사용자, 회사, 롤, 시작일, 종료일)입니다. 한 사람이 여러 회사에 소속될 수 있고 롤은 회사마다 다를 수 있습니다.</td></tr>
+  <tr><td>작업 회사</td><td>화면 위쪽에서 선택합니다. 선택한 회사의 자료만 보입니다. 내 신청과 포털의 DA권고는 여러 회사를 함께 보여 줍니다.</td></tr>
+  <tr><td>본사</td><td>회사ID <code>ITM</code>. ADMIN이 소속되며, 본사도 대상 시스템을 두고 일반 사용자를 둘 수 있습니다.</td></tr>
+</table>
+<p>등록 권한: 회사는 ADMIN, 대상 시스템은 ADMIN과 해당 회사 APPROVER가 등록합니다. 회사 삭제 기능은 없습니다.</p>
+
+<h2>계정에 따른 역할과 한계</h2>
+<table>
+  <tr><th>롤</th><th>대상</th><th>할 수 있는 일</th><th>할 수 없는 일</th></tr>
+  <tr><td><b>USER</b></td><td>모델러, 개발자, DBA</td><td>조회, 표준 신청, 테이블 등록·수정, 권고 처리, 코드 유효값·업무용어 저장</td><td>표준 직접 저장·폐기, 승인, 권고 작성, DDL 생성, 임시저장 관리, 사용자·회사 관리</td></tr>
+  <tr><td><b>APPROVER</b></td><td>DA(표준 관리자)</td><td>USER의 모든 일, 표준 직접 저장·폐기·사용 불가, 같은 회사 신청 승인, 권고 작성, DDL 생성, 임시저장 관리, 대상 시스템 등록, 같은 회사 USER의 기간 연장·연결 해제</td><td>본인 신청 승인, APPROVER 롤 요청 승인, 사용자 추가, 비밀번호 초기화·잠금 해제, 회사 등록·수정, 다른 회사 처리</td></tr>
+  <tr><td><b>ADMIN</b></td><td>운영자</td><td>유효한 소속이 있는 회사에서 APPROVER의 일, 모든 회사의 사용자·회사·대상 시스템·가입 계열 신청 처리, 사용자 추가, 비밀번호 초기화·잠금 해제, 본인 신청 승인</td><td>유효한 소속이 없는 회사의 표준·테이블·권고 처리, 가입·신청으로 ADMIN 권한 받기</td></tr>
+</table>
+<ul>
+  <li>롤은 3개로 고정이며 롤별 메뉴도 고정입니다. 롤·권한을 편집하는 화면은 없습니다.</li>
+  <li>기존 소속의 롤은 바꾸지 않습니다. 연결 해제 후 회사 추가로 새 소속을 만듭니다.</li>
+  <li>유효한 소속이 하나도 없으면 프로필만 쓸 수 있습니다.</li>
+  <li>ADMIN의 해제는 다른 ADMIN만 할 수 있고 ADMIN은 1명 이상 남아야 합니다.</li>
+  <li>같은 계정은 마지막에 로그인한 곳만 유지됩니다.</li>
+</ul>
+
+<h1 class="page">DA-DIC-MAN 운영자 배포·운영 매뉴얼</h1>
+<p class="meta">대상: 서버를 설치·배포·운영하는 담당자 · 버전 0.1.0 · 2026-12-08</p>
+<p>화면 사용법은 각 화면의 도움말(?) 매뉴얼을 봅니다. 이 문서는 설치, 배포, 백업, 계정 복구, 장애 대응을 다룹니다.</p>
+<p class="tip">명령 예의 <code>&lt;...&gt;</code> 부분은 환경에 맞게 바꿉니다. <b>비밀번호는 문서, 명령 인자, 저장소, 스크립트에 적지 않습니다.</b></p>
+
+<h2>1. 구성과 전제</h2>
+<table>
+  <tr><th>항목</th><th>내용</th></tr>
+  <tr><td>실행 환경</td><td>Java 21(Eclipse Temurin 21), PostgreSQL 18</td></tr>
+  <tr><td>배포물</td><td>실행 가능한 jar 하나(<code>dadic-0.1.0.jar</code>, 내장 톰캣). 화면 매뉴얼 PDF도 jar 안에 있습니다.</td></tr>
+  <tr><td>네트워크</td><td>폐쇄망 전제. CDN 등 외부 접속이 필요 없습니다.</td></tr>
+  <tr><td>서버 대수</td><td><b>애플리케이션은 1대만 운영합니다.</b> 세션과 동시 로그인 제한을 서버 메모리에 둡니다.</td></tr>
+  <tr><td>포트</td><td>8080(변경 가능)</td></tr>
+  <tr><td>HTTP 메서드</td><td>GET, POST 외에 PUT, PATCH, DELETE를 씁니다. 보안 장비·웹 서버에서 막지 않는지 확인합니다.</td></tr>
+  <tr><td>글꼴</td><td>캡차 이미지를 그리려면 서버에 글꼴이 필요합니다. 리눅스·컨테이너는 fontconfig와 글꼴 패키지를 확인합니다.</td></tr>
+  <tr><td>시간대</td><td>프로그램이 <code>Asia/Seoul</code>로 고정합니다.</td></tr>
+  <tr><td>서버 구축</td><td>운영체제와 서비스 등록 방식은 배포 팀이 정합니다.</td></tr>
+</table>
+
+<h2>2. 배포 파일 만들기</h2>
+<p>의존 라이브러리를 받을 수 있는 PC에서 저장소 루트에서 만들고, jar를 서버로 옮깁니다.</p>
+<pre>./gradlew test
+./gradlew bootJar</pre>
+<p>결과: <code>build/libs/dadic-0.1.0.jar</code></p>
+<h3>서버 폴더 구성</h3>
+<pre>&lt;설치 폴더&gt;/
+  dadic-0.1.0.jar
+  config/application-local.yml    # 접속 정보(직접 작성)
+  logs/                           # 실행하면 생김
+  backup/                         # 이전 jar, DB 백업</pre>
+<p class="tip">설정 파일과 로그 경로는 <b>실행할 때의 현재 폴더</b> 기준입니다. 항상 설치 폴더에서 실행하고, 서비스로 등록할 때도 작업 폴더를 설치 폴더로 지정합니다.</p>
+
+<h2>3. 환경 설정</h2>
+<p><code>config/application-local.yml</code>을 만듭니다. 이 파일은 저장소에 올리지 않으며, 서비스 실행 계정만 읽을 수 있게 권한을 둡니다.</p>
+<pre>spring:
+  datasource:
+    url: jdbc:postgresql://&lt;DB 서버&gt;:5432/dadic
+    username: &lt;DB 계정&gt;
+    password: &lt;DB 비밀번호&gt;</pre>
+<p>개발용 예시 파일의 <code>thymeleaf.cache: false</code>는 운영에 넣지 않습니다.</p>
+<table>
+  <tr><th>환경 변수</th><th>용도</th></tr>
+  <tr><td><code>SPRING_DATASOURCE_URL</code>, <code>SPRING_DATASOURCE_USERNAME</code></td><td>DB 접속 정보를 파일 대신 지정</td></tr>
+  <tr><td><code>SPRING_DATASOURCE_PASSWORD</code></td><td>DB 비밀번호를 파일에 두지 않을 때</td></tr>
+  <tr><td><code>SERVER_PORT</code></td><td>포트 변경</td></tr>
+  <tr><td><code>DADIC_COOKIE_SECURE</code></td><td>HTTPS로 접속하면 <code>true</code></td></tr>
+</table>
+<h3>접속 방식</h3>
+<ul>
+  <li><b>HTTPS를 권장합니다.</b> HTTP는 폐쇄망에서도 비밀번호가 평문으로 전송됩니다.</li>
+  <li>HTTPS면 <code>DADIC_COOKIE_SECURE=true</code>로 둡니다. HTTP인데 <code>true</code>이면 로그인이 유지되지 않습니다.</li>
+  <li>앞에 프록시를 두면 로그의 접속 주소가 프록시 주소로 남을 수 있으니 설치 때 확인합니다.</li>
+</ul>
+<h3>고정 값</h3>
+<p>업로드 파일은 10MB까지, 세션은 마지막 요청 후 60분입니다. 본사 회사ID <code>ITM</code>은 프로그램에 고정되어 있습니다.</p>
+
+<h2>4. 최초 설치</h2>
+<p>순서: <b>DB 생성 → 테이블 → 초기 데이터 → 최초 ADMIN → 웹 실행</b></p>
+
+<h3>4.1 DB와 계정 만들기</h3>
+<p>PostgreSQL 관리 계정으로 접속합니다. 비밀번호는 <code>\password</code>에서 입력합니다.</p>
+<pre>psql -U postgres -h &lt;DB 서버&gt;
+CREATE ROLE dadic_app LOGIN;
+\password dadic_app
+CREATE DATABASE dadic OWNER dadic_app ENCODING 'UTF8' TEMPLATE template0;
+\q</pre>
+
+<h3>4.2 테이블과 초기 데이터</h3>
+<p>저장소의 <code>docs/data-design/ddl</code> 폴더를 가져옵니다. 새 DB에는 <b>01, 02만</b> 실행합니다(03 이후는 이미 반영돼 있습니다).</p>
+<pre>$env:PGCLIENTENCODING = 'UTF8'
+psql -h &lt;DB 서버&gt; -U dadic_app -d dadic -v ON_ERROR_STOP=1 -f 01-create-tables.sql
+psql -h &lt;DB 서버&gt; -U dadic_app -d dadic -v ON_ERROR_STOP=1 -f 02-initial-data.sql</pre>
+<ul>
+  <li>01은 빈 DB에서 <b>한 번만</b> 실행합니다.</li>
+  <li>02는 롤, 공통코드, DBMS 타입 매핑, 메뉴, 메뉴 권한을 넣습니다. 다시 실행해도 같은 행을 넣지 않습니다.</li>
+  <li>본사 회사와 ADMIN은 스크립트에 없고 다음 단계의 명령이 만듭니다.</li>
+  <li>리눅스 셸에서는 첫 줄을 <code>export PGCLIENTENCODING=UTF8</code>로 바꿉니다.</li>
+</ul>
+
+<h3>4.3 최초 ADMIN 만들기</h3>
+<p>설치 폴더에서 <b>대화형 터미널</b>(PowerShell, 명령 프롬프트, 서버의 일반 터미널)로 실행합니다. Git Bash나 입력을 파이프로 넘기는 방식은 거부합니다.</p>
+<pre>java -jar dadic-0.1.0.jar admin &lt;ADMIN 아이디(회사 이메일)&gt;</pre>
+<p>계속 여부(y), 이름, 비밀번호(2회)를 입력합니다. 본사(ITM) 회사와 ADMIN 소속(종료일 9999-12-31)이 함께 만들어집니다. 첫 로그인 때 변경을 강제하지 않습니다.</p>
+
+<h3>4.4 웹 애플리케이션 실행</h3>
+<pre>java -jar dadic-0.1.0.jar</pre>
+<p><code>http://&lt;서버&gt;:8080/login</code>이 열리고 캡차 이미지가 보이면 정상입니다. 서비스로 등록할 때는 작업 폴더, 실행 계정, 자동 재시작, 환경 변수를 지정합니다.</p>
+
+<h3>4.5 설치 후 운영 준비</h3>
+<ol>
+  <li>ADMIN으로 로그인해 <b>시스템 &gt; 회사 관리</b>에서 회사, 가입 허용 메일 도메인, 대상 시스템을 등록합니다.</li>
+  <li><b>시스템 &gt; 사용자 관리</b>의 "사용자 추가"로 <b>ADMIN을 1명 더</b> 만듭니다(2명 이상 권장).</li>
+  <li>회사별 DA(APPROVER)를 추가하거나 가입 신청을 승인합니다.</li>
+</ol>
+
+<h3>4.6 기존 엑셀 표준 이행</h3>
+<p>ADMIN·APPROVER가 <b>단어 → 도메인 → 용어 → 테이블</b> 순으로 엑셀 업로드합니다(승인 없이 등록). 올리기 전에 원본을 정리합니다.</p>
+<ul>
+  <li>일시 타입 표기는 <code>DATE&amp;TIME(6)</code>를 씁니다.</li>
+  <li>중복 컬럼(예: 한 테이블 안의 "원가", "매가" 중복)을 없앱니다.</li>
+  <li>도메인 길이 오류(예: <code>여부_B</code>)를 고칩니다.</li>
+  <li>점검 결과의 오류 행은 <b>권고 &gt; 엑셀 오류 검색</b>에서 확인합니다.</li>
+</ul>
+
+<h2>5. 새 버전 배포</h2>
+<ol>
+  <li>사용자에게 중단 시간을 알립니다. 재시작하면 <b>모든 로그인 세션이 끊깁니다.</b> 작성 중인 테이블은 임시저장하도록 안내합니다.</li>
+  <li>적용할 DB 변경 스크립트가 있는지 확인합니다.</li>
+  <li>애플리케이션을 중지합니다.</li>
+  <li><b>DB를 백업</b>하고(7절), 현재 jar를 <code>backup/</code>에 날짜를 붙여 보관합니다.</li>
+  <li>DB 변경 스크립트를 번호 순서대로 실행합니다.</li>
+  <li>새 jar를 놓고 애플리케이션을 실행합니다.</li>
+  <li>6절의 점검표를 확인합니다.</li>
+</ol>
+
+<h3>DB 변경 스크립트</h3>
+<ul>
+  <li><code>docs/data-design/ddl</code>의 <code>03</code>부터 번호가 붙은 파일입니다. <b>아직 적용하지 않은 것만</b> 번호 순서대로 한 번 실행합니다. 각 파일 첫머리에 내용과 선행 조건이 있습니다.</li>
+  <li>자동 적용 도구나 적용 이력 테이블은 없습니다. <b>적용한 번호, 일시, 담당자를 운영 기록에 남깁니다.</b></li>
+</ul>
+<pre>psql -h &lt;DB 서버&gt; -U dadic_app -d dadic -v ON_ERROR_STOP=1 -f &lt;NN-alter-YYYYMMDD.sql&gt;</pre>
+
+<h3>되돌리기(권장 절차)</h3>
+<p>되돌리는 기준: 애플리케이션이 시작되지 않거나, 로그인·조회·저장이 실패하고 정해 둔 중단 시간 안에 해결할 수 없을 때.</p>
+<ol>
+  <li>애플리케이션을 중지합니다.</li>
+  <li>DB 변경이 없었으면 이전 jar로 바꿔 실행합니다.</li>
+  <li>DB 변경이 있었으면 되돌리는 스크립트가 없으므로, 배포 직전 백업을 <b>새 이름의 DB</b>에 복원(7절)하고 접속 URL을 바꾼 뒤 이전 jar를 실행합니다.</li>
+  <li>배포 뒤에 입력된 자료는 복원한 DB에 없습니다. 사용을 다시 열기 전에 되돌릴지 판단합니다.</li>
+</ol>
+
+<h2>6. 설치·배포 후 점검표</h2>
+<table>
+  <tr><th class="no">확인</th><th>항목</th></tr>
+  <tr><td class="no">□</td><td>로그인 화면과 캡차 이미지가 표시된다</td></tr>
+  <tr><td class="no">□</td><td>최초 ADMIN이 로그인할 수 있다</td></tr>
+  <tr><td class="no">□</td><td>본사 회사 행(ITM)이 있다</td></tr>
+  <tr><td class="no">□</td><td>ADMIN이 1명 이상(권장 2명)이고 모두 ITM 소속, 종료일 99991231이다</td></tr>
+  <tr><td class="no">□</td><td>초기 데이터 건수가 기준과 같다</td></tr>
+  <tr><td class="no">□</td><td>ADMIN 명령을 실행할 수 있는 서버 계정이 확인됐다</td></tr>
+  <tr><td class="no">□</td><td>화면의 도움말(?)에서 매뉴얼 PDF가 열린다</td></tr>
+  <tr><td class="no">□</td><td><code>logs/dadic.log</code>에 오류가 없다</td></tr>
+</table>
+<h3>본사와 ADMIN 확인</h3>
+<pre>SELECT co_id, co_nm FROM tb_us_co WHERE co_id = 'ITM';
+
+SELECT u.user_id, b.co_id, b.end_dt, u.user_stat_cd, u.lck_yn
+  FROM tb_us_belon b JOIN tb_us_user u ON u.user_no = b.user_no
+ WHERE b.role_cd = 'ADMIN' AND b.reles_yn = 'N';</pre>
+<p><code>user_stat_cd</code>가 <code>ACTIVE</code>이고 <code>lck_yn</code>이 <code>N</code>이면 사용할 수 있는 ADMIN입니다.</p>
+<h3>초기 데이터 건수</h3>
+<pre>SELECT 'role', count(*) FROM tb_us_role
+UNION ALL SELECT 'code_group', count(*) FROM tb_cm_comm_cd_grp
+UNION ALL SELECT 'code', count(*) FROM tb_cm_comm_cd
+UNION ALL SELECT 'type_map', count(*) FROM tb_cm_dbms_type_mapng
+UNION ALL SELECT 'menu', count(*) FROM tb_cm_menu
+UNION ALL SELECT 'menu_role', count(*) FROM tb_cm_menu_role;</pre>
+<p>새로 설치한 DB의 기준(2026-12-08): 롤 3, 코드그룹 19, 코드 139, 타입 매핑 45, 메뉴 23, 메뉴 권한 64. 스크립트가 바뀌면 이 기준도 갱신합니다.</p>
+
+<h2>7. 백업과 복원</h2>
+<p>업무 자료와 이력은 모두 DB에 있습니다. 서버에서 따로 보관할 것은 <code>config/</code>와 jar입니다.</p>
+<h3>백업</h3>
+<pre>pg_dump -h &lt;DB 서버&gt; -U dadic_app -d dadic -Fc -f backup/dadic-&lt;YYYYMMDD&gt;.dump</pre>
+<p>권장: 매일 1회와 배포 직전. 백업 파일에는 계정 정보가 들어 있으므로 접근 권한을 제한하고 서버 밖에도 보관합니다. 보관 기간은 배포 팀이 정합니다.</p>
+<h3>복원</h3>
+<p>운영 DB를 덮어쓰지 않고 새 DB에 복원해 확인한 뒤 접속 URL을 바꿉니다.</p>
+<pre>psql -U postgres -h &lt;DB 서버&gt; -c "CREATE DATABASE dadic_restore OWNER dadic_app ENCODING 'UTF8' TEMPLATE template0"
+pg_restore -h &lt;DB 서버&gt; -U dadic_app -d dadic_restore --exit-on-error backup/dadic-&lt;YYYYMMDD&gt;.dump</pre>
+<p>복원 절차는 정기적으로 연습해 둡니다.</p>
+
+<h2>8. 로그</h2>
+<table>
+  <tr><th>파일</th><th>내용</th></tr>
+  <tr><td><code>logs/dadic.log</code></td><td>웹 애플리케이션. 로그인 성공·실패, 가입 거부, 권한 거부, 처리하지 못한 예외</td></tr>
+  <tr><td><code>logs/dadic-admin.log</code></td><td>ADMIN 명령 실행(작업, 아이디, 결과)</td></tr>
+</table>
+<ul>
+  <li>감사 로그 예: <code>kind=LOGIN result=FAIL reason=BAD_PASSWORD ip=... id=...</code></li>
+  <li>기본값은 날짜별 또는 10MB마다 나눠 압축하고 7일 보관합니다. 늘리려면 설정에 <code>logging.logback.rollingpolicy.max-history</code>를 지정합니다.</li>
+  <li>비밀번호, 해시, 세션 ID는 로그에 남기지 않습니다. SQL 파라미터 로그(DEBUG)는 운영에서 켜지 않습니다.</li>
+</ul>
+
+<h2>9. 일상 운영</h2>
+<h3>9.1 계정</h3>
+<table>
+  <tr><th>상황</th><th>처리</th></tr>
+  <tr><td>가입·회사 추가·기간 연장 신청</td><td><b>결재 &gt; 내 승인</b>. APPROVER 롤 요청은 ADMIN만 처리합니다.</td></tr>
+  <tr><td>로그인 5회 실패로 잠김</td><td>ADMIN이 <b>시스템 &gt; 사용자 관리</b>에서 잠금 해제 또는 비밀번호 초기화</td></tr>
+  <tr><td>비밀번호 분실</td><td>ADMIN이 초기화. 임시 비밀번호는 한 번만 표시되며 별도 수단으로 전달합니다. 첫 로그인 때 변경해야 합니다.</td></tr>
+  <tr><td>사용 기간 만료 예정</td><td>사용자가 프로필에서 연장 신청하거나, 사용자 관리에서 기간 연장</td></tr>
+  <tr><td>이미 만료된 사용자의 롤 변경</td><td>롤 변경은 지원하지 않습니다. 연결 해제 후 회사 추가로 새 소속을 만듭니다.</td></tr>
+  <tr><td>프로젝트 이탈</td><td>연결 해제(계정과 이력은 보존). 임시저장 중인 작업은 <b>테이블 &gt; 임시저장 관리</b>에서 사용자 변경 또는 취소</td></tr>
+</table>
+
+<h3>9.2 ADMIN을 모두 쓸 수 없을 때(복구)</h3>
+<p>모든 ADMIN이 잠겼거나 로그인할 수 없으면 서버에서 ADMIN 명령을 실행합니다.</p>
+<pre>java -jar dadic-0.1.0.jar admin &lt;기존 ADMIN 아이디&gt;</pre>
+<ul>
+  <li><b>사용할 수 있는 ADMIN이 0명</b>이고 입력한 아이디가 해제되지 않은 ADMIN 계정일 때만 비밀번호를 바꾸고 잠금·실패 횟수를 풉니다.</li>
+  <li>그 밖에는 아무것도 바꾸지 않습니다. 사용할 수 있는 ADMIN이 있으면 그 ADMIN이 화면에서 처리합니다.</li>
+  <li>ADMIN 소속이 한 건도 없으면 최초 생성으로 동작합니다.</li>
+  <li>웹 애플리케이션이 실행 중이어도 됩니다.</li>
+  <li>종료 코드: 0 성공, 1 거부·취소, 2 사전 조건 불충족·오류</li>
+</ul>
+<p class="tip"><b>서버에서 이 명령을 실행할 수 있는 사람은 ADMIN을 만들고 복구할 수 있습니다.</b> 서버 접속 계정과 설치 폴더 권한을 지정한 담당자로 제한하고, 접속 기록을 남기며, 담당자가 바뀌면 권한을 회수합니다.</p>
+
+<h3>9.3 표준 정비</h3>
+<ul>
+  <li>폐기·사용 불가 전에 <b>메인 &gt; 통합검색</b>에서 사용처를 확인합니다.</li>
+  <li>용어를 사용 불가로 바꾸면 그 용어를 쓰는 컬럼(임시저장본 제외)에 "컬럼 변경" 권고가 자동으로 생깁니다.</li>
+  <li>단어·도메인은 사용처가 0건일 때만 폐기합니다.</li>
+</ul>
+
+<h3>9.4 처리 이력 확인</h3>
+<p>업무 이력은 로그 파일이 아니라 DB 이력 테이블에 남습니다. 조회만 하고 고치거나 지우지 않습니다.</p>
+<table>
+  <tr><th>이력</th><th>테이블</th></tr>
+  <tr><td>비밀번호 초기화·잠금 해제·관리자 복구(대상, 처리자, 일시)</td><td><code>tb_us_user_proc_hist</code></td></tr>
+  <tr><td>소속 변경</td><td><code>tb_us_belon_chg_hist</code></td></tr>
+  <tr><td>임시저장 삭제·수정 취소(작업 사용자, 처리자)</td><td><code>tb_sc_temp_tbl_proc_hist</code></td></tr>
+  <tr><td>작업 사용자 변경</td><td><code>tb_sc_wrk_user_chg_hist</code></td></tr>
+  <tr><td>엑셀 업로드</td><td><code>tb_ad_xls_upld</code></td></tr>
+  <tr><td>파일 다운로드(목적 포함)</td><td><code>tb_ad_file_dnld</code></td></tr>
+</table>
+
+<h2>10. 장애 대응</h2>
+<table>
+  <tr><th>증상</th><th>확인과 조치</th></tr>
+  <tr><td>시작하자마자 종료</td><td><code>logs/dadic.log</code> 확인. DB 접속 정보, DB 서비스 상태, 8080 포트 사용 여부</td></tr>
+  <tr><td>설정이 적용되지 않음</td><td>설치 폴더에서 실행했는지, <code>config/application-local.yml</code> 이름과 위치</td></tr>
+  <tr><td>캡차 이미지가 안 보임</td><td>서버 글꼴 설치 여부</td></tr>
+  <tr><td>로그인해도 다시 로그인 화면</td><td>HTTP인데 <code>DADIC_COOKIE_SECURE=true</code>인지 확인</td></tr>
+  <tr><td>저장·삭제만 실패</td><td>보안 장비가 PUT, PATCH, DELETE를 막는지 확인. 다른 탭에서 로그인했다면 새로 고침</td></tr>
+  <tr><td>사용 중에 갑자기 로그아웃</td><td>60분 미사용, 같은 계정의 다른 곳 로그인, 비밀번호 변경·초기화, 서버 재시작</td></tr>
+  <tr><td>화면에 일반 오류만 표시</td><td>상세 원인은 <code>logs/dadic.log</code>에 있습니다.</td></tr>
+  <tr><td>ADMIN 명령이 "대화형 터미널에서 실행하세요"</td><td>PowerShell, 명령 프롬프트, 서버 일반 터미널에서 실행</td></tr>
+  <tr><td>"초기 데이터를 먼저 실행하세요"</td><td><code>02-initial-data.sql</code> 실행</td></tr>
+  <tr><td>스크립트 실행 시 한글 깨짐·인코딩 오류</td><td><code>PGCLIENTENCODING=UTF8</code> 지정</td></tr>
+</table>
+<p>장애 때는 발생 시각, 화면, 계정 아이디, 해당 시각의 로그를 기록합니다. 로그나 설정 파일을 전달할 때 접속 정보와 비밀번호가 포함되지 않았는지 확인합니다.</p>
+
+</body>
+</html>
