@@ -87,13 +87,17 @@ public class ExcelHistoryService {
         if (message.contains("작업구분") || message.contains("함께 쓸 수 없습니다")) {
             return ExcelErrorRow.REASON_WORK;
         }
-        if (containsAny(message, "필수", "수식", "Y 또는 N", "입력하세요", "까지 입력", "정수여야")) {
+        // "수정할 …이 없습니다" 뒤에 붙는 "비슷한 이름" 안내가 중복으로 분류되지 않게 먼저 본다
+        if (message.startsWith("수정할 ")) {
+            return ExcelErrorRow.REASON_REFERENCE;
+        }
+        if (containsAny(message, "필수", "수식", "Y 또는 N", "입력하세요", "까지 입력", "정수여야", "형식이 올바르지 않", "중 하나여야", "제한 초과")) {
             return ExcelErrorRow.REASON_REQUIRED;
         }
         if (containsAny(message, "이미 있", "같은", "비슷한", "만 다른")) {
             return ExcelErrorRow.REASON_DUPLICATE;
         }
-        if (containsAny(message, "없는 ", "없거나", "찾을 수 없", "이 없습니다", "가 없습니다", "이 아닙니다")) {
+        if (containsAny(message, "없는 ", "없거나", "찾을 수 없", "이 없습니다", "가 없습니다", "이 아닙니다", "등록되지 않은")) {
             return ExcelErrorRow.REASON_REFERENCE;
         }
         return ExcelErrorRow.REASON_STANDARD;

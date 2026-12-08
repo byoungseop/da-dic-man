@@ -53,11 +53,13 @@ public class BisTermUploadService {
         }
         List<Checked<BisTermForm>> checked = ruleService.checkBisTerms(coId, file.content().lines());
         for (Checked<BisTermForm> item : checked) {
-            if (ExcelRuleService.NEW.equals(item.status())) {
-                bisTermService.create(context, coId, item.form());
-            } else if (ExcelRuleService.CHANGE.equals(item.status())) {
-                bisTermService.update(context, coId, item.targetNo(), item.form());
-            }
+            ExcelUploadResult.saveRow(item.rowNo(), () -> {
+                if (ExcelRuleService.NEW.equals(item.status())) {
+                    bisTermService.create(context, coId, item.form());
+                } else if (ExcelRuleService.CHANGE.equals(item.status())) {
+                    bisTermService.update(context, coId, item.targetNo(), item.form());
+                }
+            });
         }
         Result result = ExcelUploadResult.summarize(fileName, checked, true);
         Long uploadNo = historyService.record(coId, ExcelHistoryService.TARGET_BIS_TERM, fileName, false,

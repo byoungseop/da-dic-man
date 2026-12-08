@@ -9,6 +9,8 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,12 +35,14 @@ public class LoginController {
     private final LoginService loginService;
     private final SecurityContextRepository securityContextRepository;
     private final SingleLoginRegistry singleLogin;
+    private final CsrfTokenRepository csrfTokenRepository;
 
     public LoginController(LoginService loginService, SecurityContextRepository securityContextRepository,
-            SingleLoginRegistry singleLogin) {
+            SingleLoginRegistry singleLogin, CsrfTokenRepository csrfTokenRepository) {
         this.loginService = loginService;
         this.securityContextRepository = securityContextRepository;
         this.singleLogin = singleLogin;
+        this.csrfTokenRepository = csrfTokenRepository;
     }
 
     @GetMapping("/login")
@@ -84,6 +88,7 @@ public class LoginController {
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
         securityContextRepository.saveContext(context, request, response);
+        new CsrfAuthenticationStrategy(csrfTokenRepository).onAuthentication(authentication, request, response);
         return "redirect:/portal";
     }
 }

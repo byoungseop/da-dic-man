@@ -29,6 +29,7 @@ import dadic.schema.row.ColumnDefRow;
 import dadic.schema.row.KeyUsageRow;
 import dadic.schema.row.TableRow;
 import dadic.schema.service.TableKeyService;
+import dadic.schema.service.TableService;
 import dadic.schema.service.TableService.ColumnForm;
 import dadic.schema.service.TableService.TableForm;
 
@@ -343,6 +344,9 @@ public class ExcelSchemaRuleService {
                 throw new Fail("수정할 컬럼이 없습니다.");
             }
             base = same.copy();
+        }
+        if (columns.size() + (base == null ? 1 : 0) > TableService.MAX_COLUMNS) {
+            throw new Fail("컬럼수 제한 초과(1,000)");
         }
         if (row.column.length() > 100) {
             throw new Fail("컬럼 논리명은 100자 이하로 입력하세요.");

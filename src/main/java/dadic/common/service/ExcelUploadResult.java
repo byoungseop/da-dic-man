@@ -3,6 +3,8 @@ package dadic.common.service;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.web.server.ResponseStatusException;
+
 import dadic.common.row.ExcelErrorRow;
 import dadic.common.service.ExcelHistoryService.Entry;
 import dadic.common.service.ExcelRuleService.Checked;
@@ -23,6 +25,15 @@ public final class ExcelUploadResult {
     }
 
     private ExcelUploadResult() {
+    }
+
+    /** 저장 중에 난 업무 오류에 행 번호를 붙여 다시 던진다. 트랜잭션은 그대로 전체 취소된다 */
+    public static void saveRow(int rowNo, Runnable save) {
+        try {
+            save.run();
+        } catch (ResponseStatusException e) {
+            throw new ResponseStatusException(e.getStatusCode(), rowNo + "행: " + e.getReason(), e);
+        }
     }
 
     public static Result rejected(String fileName, String reason) {

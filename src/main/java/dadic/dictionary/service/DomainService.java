@@ -322,7 +322,7 @@ public class DomainService {
 
     @Transactional
     public DomainDetail addCodeValue(ViewContext context, String coId, Long domainNo, CodeValue form) {
-        requireMember(context, coId);
+        requireRequester(context, coId);
         CodeValueRow value = codeValue(form);
         StdDomainRow domain = lockCodeDomain(coId, domainNo);
         if (domainMapper.findCodeValues(domainNo).stream().anyMatch(v -> v.cdVal.equals(value.cdVal))) {
@@ -335,7 +335,7 @@ public class DomainService {
     @Transactional
     public DomainDetail changeCodeValue(ViewContext context, String coId, Long domainNo, String cdVal,
             CodeValue form) {
-        requireMember(context, coId);
+        requireRequester(context, coId);
         StdDomainRow domain = lockCodeDomain(coId, domainNo);
         CodeValueRow before = domainMapper.findCodeValues(domainNo).stream().filter(v -> v.cdVal.equals(cdVal))
                 .findFirst().orElseThrow(() -> notFound("없는 코드값입니다."));

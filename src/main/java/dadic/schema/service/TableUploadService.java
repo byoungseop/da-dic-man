@@ -45,7 +45,9 @@ public class TableUploadService {
     public Result check(ViewContext context, String coId, Long sysNo, boolean errorTempSave, String fileName,
             long size, InputStream in) {
         requireWriter(context, coId);
-        lockSystem(coId, sysNo);
+        if (systemMapper.findByCompany(coId).stream().noneMatch(system -> system.sysNo.equals(sysNo))) {
+            throw badRequest("대상 시스템을 선택하세요.");
+        }
         FileResult file = ruleService.readFile("SCHEMA", fileName, size, in);
         if (file.rejectReason() != null) {
             return rejected(context, coId, errorTempSave, fileName, file.rejectReason());
@@ -70,11 +72,13 @@ public class TableUploadService {
             if (item.form() == null) {
                 continue;
             }
-            if (ExcelRuleService.TEMP.equals(item.status())) {
-                tableService.saveDraft(context, coId, item.form());
-            } else {
-                tableService.register(context, coId, item.form());
-            }
+            ExcelUploadResult.saveRow(item.rowNo(), () -> {
+                if (ExcelRuleService.TEMP.equals(item.status())) {
+                    tableService.saveDraft(context, coId, item.form());
+                } else {
+                    tableService.register(context, coId, item.form());
+                }
+            });
         }
         Result result = ExcelUploadResult.summarize(fileName, checked, true);
         Long uploadNo = historyService.record(coId, ExcelHistoryService.TARGET_TABLE, fileName, errorTempSave,

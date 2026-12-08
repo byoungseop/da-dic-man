@@ -18,7 +18,7 @@ public interface BisTermMapper {
 
     List<BisTermRow> findExport(@Param("coId") String coId, @Param("keyword") String keyword);
 
-    BisTermRow findByNo(@Param("coId") String coId, @Param("bisTrmNo") Long bisTrmNo);
+    BisTermRow lockByNo(@Param("coId") String coId, @Param("bisTrmNo") Long bisTrmNo);
 
     BisTermRow findByName(@Param("coId") String coId, @Param("name") String name);
 

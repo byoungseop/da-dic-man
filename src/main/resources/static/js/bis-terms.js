@@ -89,8 +89,11 @@ field('saveTerm').addEventListener('click', async () => {
   }
   const result = editing.bisTermNo === null
     ? await api('POST', base, form)
-    : await api('PUT', `${base}/${editing.bisTermNo}`, form);
+    : await api('PUT', `${base}/${editing.bisTermNo}`, { ...form, version: editing.version });
   if (!result.ok) {
+    if (result.status === 409) {
+      await load();
+    }
     show(message, messageOf(result, '저장하지 못했습니다.'));
     return;
   }

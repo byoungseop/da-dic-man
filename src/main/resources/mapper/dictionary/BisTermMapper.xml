@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="dadic.dictionary.mapper.BisTermMapper">
 
-    <sql id="columns">bis_trm_no, co_id, bis_trm_nm, eng_full_nm, alias_nm, use_yn, defin_cnts</sql>
+    <sql id="columns">bis_trm_no, co_id, bis_trm_nm, eng_full_nm, alias_nm, use_yn, defin_cnts, reg_dttm, mod_dttm</sql>
 
     <sql id="where">
           from tb_st_bis_trm
@@ -29,8 +29,9 @@
          order by bis_trm_nm, bis_trm_no
     </select>
 
-    <select id="findByNo" resultType="dadic.dictionary.row.BisTermRow">
+    <select id="lockByNo" resultType="dadic.dictionary.row.BisTermRow">
         select <include refid="columns"/> from tb_st_bis_trm where co_id = #{coId} and bis_trm_no = #{bisTrmNo}
+           for update
     </select>
 
     <select id="findByName" resultType="dadic.dictionary.row.BisTermRow">

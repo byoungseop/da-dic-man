@@ -89,6 +89,10 @@ export const excelUploadPopup = ({ base, title, nameHead, isApprover, onChanged,
       show(message, '파일을 선택하세요.');
       return null;
     }
+    if (file.size > 10 * 1024 * 1024) {
+      show(message, '파일은 10MB 이하만 올릴 수 있습니다.');
+      return null;
+    }
     const form = new FormData();
     form.append('file', file);
     for (const [key, value] of Object.entries(extra)) {
