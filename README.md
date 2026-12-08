@@ -68,3 +68,4 @@ Simple DB Data Dictionary Management (DA-DIC-MAN)
 
 - 단위 테스트: `./gradlew test`
 - 통합 테스트(`FlowIT`)는 데이터를 만들기 때문에 **이름이 `dadic_it`인 일회용 DB에서만** 실행되며, 환경 변수 `DADIC_IT_URL`(끝이 `/dadic_it`), `DADIC_IT_USER`, `DADIC_IT_PASSWORD`가 있을 때만 돈다.
+- 전체 테스트(통합 포함): `powershell -ExecutionPolicy Bypass -File scripts\test-it.ps1`. 일회용 DB를 만들어 `01`, `02` DDL을 적용하고 테스트한 뒤 지운다. 설치된 PostgreSQL 서비스와 `dadic`은 쓰지 않는다. `pg_ctl`이 PATH에 없으면 `-PgBin "…\PostgreSQL\18\bin"`, 55433 포트가 사용 중이면 `-Port`를 붙인다.
