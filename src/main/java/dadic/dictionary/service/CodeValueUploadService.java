@@ -54,11 +54,13 @@ public class CodeValueUploadService {
         }
         List<Checked<ValueForm>> checked = ruleService.checkCodes(coId, file.content().lines());
         for (Checked<ValueForm> item : checked) {
-            if (ExcelRuleService.NEW.equals(item.status())) {
-                codeValueService.add(context, coId, item.targetNo(), item.form());
-            } else if (ExcelRuleService.CHANGE.equals(item.status())) {
-                codeValueService.update(context, coId, item.targetNo(), item.form().cdVal(), item.form());
-            }
+            ExcelUploadResult.saveRow(item.rowNo(), () -> {
+                if (ExcelRuleService.NEW.equals(item.status())) {
+                    codeValueService.add(context, coId, item.targetNo(), item.form());
+                } else if (ExcelRuleService.CHANGE.equals(item.status())) {
+                    codeValueService.update(context, coId, item.targetNo(), item.form().cdVal(), item.form());
+                }
+            });
         }
         Result result = ExcelUploadResult.summarize(fileName, checked, true);
         Long uploadNo = historyService.record(coId, ExcelHistoryService.TARGET_CODE, fileName, false,

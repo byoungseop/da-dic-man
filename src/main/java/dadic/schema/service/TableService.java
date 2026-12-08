@@ -47,6 +47,8 @@ import dadic.user.row.SystemRow;
 @Service
 public class TableService {
 
+    public static final int MAX_COLUMNS = 1000;
+
     public record ColumnForm(Long columnNo, Long tempColumnNo, String columnNm, String columnEngNm, Long trmNo, Long domainNo,
             String dataTypeCd, Integer length, Integer scale, String pkYn, String nnYn, String defaultValue,
             String description, String deleteYn) {
@@ -304,6 +306,11 @@ public class TableService {
             if (row.columnNo != null) {
                 byOriginal.put(row.columnNo, row);
             }
+        }
+        if (form.columns() != null && form.columns().stream()
+                .filter(input -> !"Y".equals(input.deleteYn()) && !NamePolicy.normalize(input.columnNm()).isEmpty())
+                .count() > MAX_COLUMNS) {
+            throw badRequest(SchemaRules.TOO_MANY_COLUMNS);
         }
         List<ColumnDefRow> columns = new ArrayList<>();
         Set<Long> seenOriginal = new HashSet<>();

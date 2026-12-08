@@ -14,6 +14,7 @@ final class SchemaRules {
 
     static final String NO_TERM = "용어문제";
     static final String UNUSABLE_TERM = "사용 불가 용어";
+    static final String TOO_MANY_COLUMNS = "컬럼은 1,000개 이하여야 합니다.";
 
     private SchemaRules() {
     }

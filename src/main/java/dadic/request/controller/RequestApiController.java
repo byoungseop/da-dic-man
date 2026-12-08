@@ -6,7 +6,6 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
-import org.springframework.dao.DataAccessException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -66,7 +65,7 @@ public class RequestApiController {
                 success++;
             } catch (ResponseStatusException e) {
                 failures.add(new Failure(rqtNo, e.getReason()));
-            } catch (DataAccessException e) {
+            } catch (RuntimeException e) {
                 LOG.warn("bulk decision failed rqtNo={}", rqtNo, e);
                 failures.add(new Failure(rqtNo, "처리하지 못했습니다. 다시 시도하세요."));
             }

@@ -809,6 +809,14 @@ CREATE INDEX ix_ad_recm_tbl_no ON tb_ad_recm (tbl_no);
 CREATE INDEX ix_ad_recm_column_no ON tb_ad_recm (column_no);
 CREATE INDEX ix_ad_recm_temp_tbl_no ON tb_ad_recm (temp_tbl_no);
 CREATE INDEX ix_ad_recm_temp_column_no ON tb_ad_recm (temp_column_no);
+CREATE INDEX ix_st_word_fbword_fbword_nm ON tb_st_word_fbword (fbword_nm);
+CREATE INDEX ix_st_std_chg_hist_rqt_no ON tb_st_std_chg_hist (rqt_no);
+CREATE INDEX ix_rq_word_rqt_word_kornm ON tb_rq_word_rqt (word_kornm);
+CREATE INDEX ix_rq_word_rqt_word_no ON tb_rq_word_rqt (word_no);
+CREATE INDEX ix_rq_domain_rqt_domain_nm ON tb_rq_domain_rqt (domain_nm);
+CREATE INDEX ix_rq_domain_rqt_domain_no ON tb_rq_domain_rqt (domain_no);
+CREATE INDEX ix_rq_trm_rqt_trm_nm ON tb_rq_trm_rqt (trm_nm);
+CREATE INDEX ix_rq_trm_rqt_trm_no ON tb_rq_trm_rqt (trm_no);
 
 -- ===== 설명(논리명) =====
 COMMENT ON COLUMN tb_us_co.co_id IS '회사ID';

@@ -227,6 +227,9 @@ public class TableQueryService {
     @Transactional(readOnly = true)
     public List<CheckResult> check(ViewContext context, String coId, CheckForm form) {
         requireWriter(context, coId);
+        if (form.columns() != null && form.columns().size() > TableService.MAX_COLUMNS) {
+            throw SchemaRules.badRequest(SchemaRules.TOO_MANY_COLUMNS);
+        }
         List<CheckResult> results = new ArrayList<>();
         for (CheckColumn column : form.columns() == null ? List.<CheckColumn>of() : form.columns()) {
             results.add(check(coId, column));

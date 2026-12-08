@@ -1,5 +1,7 @@
 package dadic.dictionary.service;
 
+import static dadic.dictionary.service.StandardRules.STALE;
+import static dadic.dictionary.service.StandardRules.conflict;
 import static dadic.dictionary.service.StandardRules.likeKey;
 import static dadic.dictionary.service.StandardRules.pageSize;
 import static dadic.dictionary.service.StandardRules.requireMember;
@@ -25,10 +27,12 @@ import dadic.dictionary.row.BisTermRow;
 @Service
 public class BisTermService {
 
-    public record BisTermForm(String name, String engName, String alias, String useYn, String definition) {
+    public record BisTermForm(String name, String engName, String alias, String useYn, String definition,
+            String version) {
     }
 
-    public record BisTerm(Long bisTermNo, String name, String engName, String alias, String useYn, String definition) {
+    public record BisTerm(Long bisTermNo, String name, String engName, String alias, String useYn, String definition,
+            String version) {
     }
 
     public record BisTermPage(List<BisTerm> items, int total, int page, int size) {
@@ -73,14 +77,18 @@ public class BisTermService {
         } catch (DuplicateKeyException e) {
             throw duplicate();
         }
-        return view(row);
+        return view(mapper.lockByNo(coId, row.bisTrmNo));
     }
 
     @Transactional
     public BisTerm update(ViewContext context, String coId, Long bisTermNo, BisTermForm form) {
         requireRequester(context, coId);
-        if (mapper.findByNo(coId, bisTermNo) == null) {
+        BisTermRow before = mapper.lockByNo(coId, bisTermNo);
+        if (before == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "없는 업무용어입니다.");
+        }
+        if (!before.version().equals(form.version())) {
+            throw conflict(STALE);
         }
         BisTermRow row = validate(coId, bisTermNo, form);
         try {
@@ -88,7 +96,7 @@ public class BisTermService {
         } catch (DuplicateKeyException e) {
             throw duplicate();
         }
-        return view(row);
+        return view(mapper.lockByNo(coId, bisTermNo));
     }
 
     /** 화면과 엑셀 업로드가 함께 쓰는 값 검증. 용어명만 필수다 */
@@ -131,6 +139,7 @@ public class BisTermService {
     }
 
     private static BisTerm view(BisTermRow row) {
-        return new BisTerm(row.bisTrmNo, row.bisTrmNm, row.engFullNm, row.aliasNm, row.useYn, row.definCnts);
+        return new BisTerm(row.bisTrmNo, row.bisTrmNm, row.engFullNm, row.aliasNm, row.useYn, row.definCnts,
+                row.version());
     }
 }

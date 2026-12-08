@@ -65,21 +65,23 @@ public class WordUploadService {
         companyMapper.lockById(coId);
         List<Checked<WordForm>> checked = ruleService.checkWords(coId, file.content().lines());
         for (Checked<WordForm> item : checked) {
-            if (ExcelRuleService.NEW.equals(item.status())) {
-                WordForm form = withReason(item.form(), null, requestReason);
-                if (approver) {
-                    wordService.create(context, coId, form);
-                } else {
-                    wordService.requestCreate(context, coId, form);
+            ExcelUploadResult.saveRow(item.rowNo(), () -> {
+                if (ExcelRuleService.NEW.equals(item.status())) {
+                    WordForm form = withReason(item.form(), null, requestReason);
+                    if (approver) {
+                        wordService.create(context, coId, form);
+                    } else {
+                        wordService.requestCreate(context, coId, form);
+                    }
+                } else if (ExcelRuleService.CHANGE.equals(item.status())) {
+                    WordForm form = withReason(item.form(), wordMapper.findById(item.targetNo()).version(), requestReason);
+                    if (approver) {
+                        wordService.update(context, coId, item.targetNo(), form);
+                    } else {
+                        wordService.requestUpdate(context, coId, item.targetNo(), form);
+                    }
                 }
-            } else if (ExcelRuleService.CHANGE.equals(item.status())) {
-                WordForm form = withReason(item.form(), wordMapper.findById(item.targetNo()).version(), requestReason);
-                if (approver) {
-                    wordService.update(context, coId, item.targetNo(), form);
-                } else {
-                    wordService.requestUpdate(context, coId, item.targetNo(), form);
-                }
-            }
+            });
         }
         Result result = ExcelUploadResult.summarize(fileName, checked, true);
         Long uploadNo = historyService.record(coId, ExcelHistoryService.TARGET_WORD, fileName, false,

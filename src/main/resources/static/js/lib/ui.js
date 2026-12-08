@@ -72,8 +72,12 @@ const busyRun = async (text, work) => {
   }
 };
 
+const OFFLINE = { ok: false, status: 0, data: { message: '서버와 연결하지 못했습니다. 처리됐는지 확인한 뒤 다시 시도하세요.' } };
+const EXPIRED = { ok: false, status: 401, data: { message: '로그인이 만료됐습니다. 입력한 내용을 복사해 둔 뒤 다시 로그인하세요.' } };
+
 export const api = (method, url, body) =>
-  busyRun(method === 'GET' ? '불러오는 중입니다.' : '저장 중입니다.', () => apiCall(method, url, body));
+  busyRun(method === 'GET' ? '불러오는 중입니다.' : '저장 중입니다.',
+    () => apiCall(method, url, body).catch(() => OFFLINE));
 
 const apiCall = async (method, url, body) => {
   const headers = { Accept: 'application/json' };
@@ -89,13 +93,17 @@ const apiCall = async (method, url, body) => {
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+  if (response.status === 401) {
+    return EXPIRED;
+  }
   const type = response.headers.get('Content-Type') || '';
   const data = type.includes('application/json') && response.status !== 204 ? await response.json() : null;
   return { ok: response.ok, status: response.status, data };
 };
 
 export const upload = (url, formData) =>
-  busyRun(url.endsWith('/check') ? '점검 중입니다.' : '저장 중입니다. 창을 닫지 마세요.', () => uploadCall(url, formData));
+  busyRun(url.endsWith('/check') ? '점검 중입니다.' : '저장 중입니다. 창을 닫지 마세요.',
+    () => uploadCall(url, formData).catch(() => OFFLINE));
 
 const uploadCall = async (url, formData) => {
   const { token, header } = csrf();
@@ -104,6 +112,9 @@ const uploadCall = async (url, formData) => {
     headers[header.content] = token.content;
   }
   const response = await fetch(url, { method: 'POST', headers, body: formData });
+  if (response.status === 401) {
+    return EXPIRED;
+  }
   const type = response.headers.get('Content-Type') || '';
   const data = type.includes('application/json') ? await response.json() : null;
   return { ok: response.ok, status: response.status, data };

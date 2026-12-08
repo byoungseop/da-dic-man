@@ -536,7 +536,7 @@ public class ExcelRuleService {
                 pick(values.get("영문 정식명"), isNew, isNew ? null : before.engFullNm),
                 pick(values.get("별칭"), isNew, isNew ? null : before.aliasNm),
                 pick(values.get("사용여부").toUpperCase(Locale.ROOT), isNew, isNew ? null : before.useYn),
-                pick(values.get("정의"), isNew, isNew ? null : before.definCnts));
+                pick(values.get("정의"), isNew, isNew ? null : before.definCnts), isNew ? null : before.version());
         BisTermRow after;
         try {
             after = bisTermService.validate(coId, isNew ? null : before.bisTrmNo, form);

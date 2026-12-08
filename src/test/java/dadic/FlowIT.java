@@ -181,6 +181,8 @@ class FlowIT {
         MvcResult anonymous = mvc.perform(get("/portal")).andReturn();
         assertTrue(anonymous.getResponse().getRedirectedUrl().endsWith("/login"));
         mvc.perform(get("/api/session/company")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/session/extensions").header("X-CSRF-TOKEN", "stale")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/session/extensions")).andExpect(status().isUnauthorized());
         mvc.perform(get("/login")).andExpect(status().isOk());
 
         // ADMIN 명령: 최초 생성은 한 번만
@@ -229,8 +231,15 @@ class FlowIT {
 
         // 성공하면 실패 횟수가 0이 되고 포털로 간다
         String answer = issue(session);
+        String beforeLogin = body(session, "/login").replaceAll("(?s).*name=\"_csrf\" value=\"([^\"]+)\".*", "$1");
         MvcResult success = login(session, "  ADMIN@Company.com ", PASSWORD, answer);
         assertEquals("/portal", success.getResponse().getRedirectedUrl());
+        // 로그인 전에 받은 CSRF 토큰은 로그인 뒤에 통하지 않는다
+        assertEquals(403, mvc.perform(post("/api/session/extensions").session(session).header("X-CSRF-TOKEN", beforeLogin))
+                .andReturn().getResponse().getStatus());
+        String afterLogin = body(session, "/portal").replaceAll("(?s).*name=\"_csrf\" content=\"([^\"]+)\".*", "$1");
+        mvc.perform(post("/api/session/extensions").session(session).header("X-CSRF-TOKEN", afterLogin))
+                .andExpect(status().is2xxSuccessful());
         assertEquals(0, failCount(ADMIN_ID));
         assertNotNull(jdbc.queryForObject("select last_login_dttm from tb_us_user where user_id = ?",
                 java.sql.Timestamp.class, ADMIN_ID));
@@ -655,6 +664,14 @@ class FlowIT {
         assertEquals(201, sendJson(post(domains), admin, code).getResponse().getStatus());
         long codeNo = no("domain_no", "tb_st_domain", "domain_nm", "결재상태코드");
         String values = domains + "/" + codeNo + "/code-values";
+        jdbc.update("insert into tb_us_belon (user_no, co_id, role_cd, begin_dt, end_dt, reles_yn, reg_dttm, reg_user_no, mod_dttm, mod_user_no)"
+                + " select user_no, 'ACME', 'USER', '20260101', '99991231', 'N', now(), user_no, now(), user_no from tb_us_user"
+                + " where user_id = 'reader@company.com'");
+        assertEquals(204, sendJson(put("/api/session/company"), user, "{\"coId\":\"ACME\"}").getResponse().getStatus());
+        assertEquals(403, sendJson(post(values), user, "{\"cdVal\":\"X\",\"cdNm\":\"차단\"}").getResponse().getStatus());
+        assertEquals(403, sendJson(patch(values + "/1"), user, "{\"cdNm\":\"차단\",\"useYn\":\"Y\"}").getResponse().getStatus());
+        jdbc.update("delete from tb_us_belon where co_id = 'ACME' and user_no = (select user_no from tb_us_user where user_id = 'reader@company.com')");
+        assertEquals(204, sendJson(put("/api/session/company"), user, "{\"coId\":\"ITM\"}").getResponse().getStatus());
         assertEquals(201, sendJson(post(values), user, "{\"cdVal\":\"A.1\",\"cdNm\":\"승인\"}").getResponse().getStatus());
         assertEquals(409, sendJson(post(values), user, "{\"cdVal\":\"1\",\"cdNm\":\"중복\"}").getResponse().getStatus());
         assertEquals(200, sendJson(patch(values + "/A.1"), user, "{\"cdNm\":\"승인됨\",\"useYn\":\"N\"}").getResponse().getStatus());
@@ -789,6 +806,15 @@ class FlowIT {
         assertTrue(checked.contains("\"differs\":true"));
         assertTrue(checked.contains("용어문제,사용 불가 용어"));
         assertTrue(body(reader, company + "/terms?usable=true&keyword=고객").contains("VARCHAR(20)"));
+        String[] many = java.util.stream.IntStream.rangeClosed(1, 1001)
+                .mapToObj(i -> column(null, "컬럼" + i, "C" + i, null, null, "VARCHAR(20)", "N", "N")).toArray(String[]::new);
+        assertEquals(400, sendJson(post(company + "/column-validations"), reader,
+                "{\"columns\":[" + String.join(",", many) + "]}").getResponse().getStatus());
+        assertEquals(200, sendJson(post(company + "/column-validations"), reader,
+                "{\"columns\":[" + String.join(",", java.util.Arrays.copyOf(many, 1000)) + "]}").getResponse().getStatus());
+        var tooMany = sendJson(post(tables), reader, table(null, "컬럼초과", "too_many", null, null, many)).getResponse();
+        assertEquals(400, tooMany.getStatus());
+        assertTrue(tooMany.getContentAsString(java.nio.charset.StandardCharsets.UTF_8).contains("1,000개 이하"));
 
         String key = column(null, "고객번호", "CUST_NO", trm, domainNo, "VARCHAR(20)", "Y", "N");
         String memo = column(null, "메모", "memo", null, null, "varchar(100)", "N", "N");
@@ -1443,9 +1469,16 @@ class FlowIT {
         assertEquals(201, sendJson(post(url), reader, "{\"name\":\"응용 표준 프로파일\",\"alias\":\"ASP\"}").getResponse()
                 .getStatus());
         long no = jdbc.queryForObject("select bis_trm_no from tb_st_bis_trm where bis_trm_nm = '개구'", Long.class);
-        assertEquals(409, sendJson(put(url + "/" + no), reader, "{\"name\":\"응용 표준 프로파일\"}").getResponse().getStatus());
-        assertEquals(200, sendJson(put(url + "/" + no), reader, form.replace("\"useYn\":\"Y\"", "\"useYn\":\"N\""))
+        String opened = bisTermVersion(reader, url);
+        assertEquals(409, sendJson(put(url + "/" + no), reader, "{\"name\":\"응용 표준 프로파일\"," + opened + "}")
                 .getResponse().getStatus());
+        String changed = form.replace("\"useYn\":\"Y\"", "\"useYn\":\"N\"").replace("}", "," + opened + "}");
+        assertEquals(200, sendJson(put(url + "/" + no), reader, changed).getResponse().getStatus());
+        assertEquals(409, sendJson(put(url + "/" + no), reader, changed.replace("방사 통로", "덮어쓰기")).getResponse().getStatus());
+        assertEquals(409, sendJson(put(url + "/" + no), reader, form).getResponse().getStatus());
+        assertEquals(0, count("tb_st_bis_trm where defin_cnts = '덮어쓰기'"));
+        assertEquals(200, sendJson(put(url + "/" + no), reader,
+                changed.replace(opened, bisTermVersion(reader, url))).getResponse().getStatus());
         assertEquals(404, sendJson(put(url + "/999999"), reader, form).getResponse().getStatus());
         assertTrue(body(reader, url + "?keyword=APER").contains("\"total\":1"));
         assertTrue(body(reader, url + "?keyword=asp").contains("응용 표준 프로파일"));
@@ -1477,6 +1510,12 @@ class FlowIT {
         assertEquals(1, count("tb_ad_file_dnld where trgt_sp_cd = 'BIS_TERM'"));
         assertTrue(sheet(reader, "/api/forms/bis-terms.xlsx").startsWith("작업구분|용어명|영문 정식명|별칭|사용여부|정의|"));
         assertTrue(body(reader, api + "/excel-errors/bis-terms").contains("\"total\":5"));
+    }
+
+    private String bisTermVersion(MockHttpSession session, String url) throws Exception {
+        var found = java.util.regex.Pattern.compile("\"version\":\"[^\"]+\"").matcher(body(session, url + "?keyword=APER"));
+        assertTrue(found.find());
+        return found.group();
     }
 
     private String ddl(MockHttpSession session, String path) throws Exception {
@@ -1780,6 +1819,12 @@ class FlowIT {
         String withTemp = upload(admin, url + "/check?sysNo=9101&errorTempSave=true", "schema.xlsx", file, null);
         assertTrue(withTemp.contains("\"tempSaved\":1") && withTemp.contains("\"errors\":2"), withTemp);
 
+        String[][] wide = java.util.stream.IntStream.rangeClosed(1, 1001)
+                .mapToObj(i -> new String[] { "신규테이블", "컬럼많은테이블", "UPT_WIDE", "", "넓은컬럼" + i, "W" + i, "", "VARCHAR(5)", "", "", "", "" })
+                .toArray(String[][]::new);
+        String tooWide = upload(admin, url + "/check?sysNo=9101&errorTempSave=true", "schema.xlsx", xlsx(head, wide), null);
+        assertTrue(tooWide.contains("\"errors\":1001") && tooWide.contains("컬럼수 제한 초과(1,000)"), tooWide.substring(0, 300));
+
         String saved = upload(admin, url + "?sysNo=9101&errorTempSave=true", "schema.xlsx", file, null);
         assertTrue(saved.contains("\"saved\":true") && saved.contains("\"registered\":2") && saved.contains("\"tempSaved\":1"), saved);
         assertEquals(1, jdbc.queryForObject("select count(*) from tb_sc_tbl where sys_no = 9101 and tbl_nm = '업로드테이블A'", Integer.class));
@@ -1805,7 +1850,11 @@ class FlowIT {
                 {"수식이 들어 있는 셀은 사용할 수 없습니다.", "REQUIRED"}, {"이미 있는 단어입니다.", "DUPLICATE"},
                 {"3행에 같은 한글명이 있습니다.", "DUPLICATE"}, {"없는 도메인 분류입니다: A", "REFERENCE"},
                 {"수정할 단어가 없습니다.", "REFERENCE"}, {"바뀐 값이 없습니다.", "NO_CHANGE"},
-                {"영문 약어는 업로드로 바꿀 수 없습니다. 화면에서 변경하세요.", "STANDARD"}};
+                {"영문 약어는 업로드로 바꿀 수 없습니다. 화면에서 변경하세요.", "STANDARD"},
+                {"수정할 도메인이 없습니다. 비슷한 이름: 율_N5.2", "REFERENCE"},
+                {"데이터 타입 형식이 올바르지 않습니다. 예: VARCHAR(50), NUMERIC(9,2)", "REQUIRED"},
+                {"PK는 Y/N, true/false, 1/0 중 하나여야 합니다.", "REQUIRED"}, {"등록되지 않은 단어입니다: 손님", "REFERENCE"},
+                {"컬럼수 제한 초과(1,000)", "REQUIRED"}};
         for (String[] pair : reasons) {
             assertEquals(pair[1], dadic.common.service.ExcelHistoryService.reasonOf(pair[0]), pair[0]);
         }

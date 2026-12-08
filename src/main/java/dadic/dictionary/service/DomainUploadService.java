@@ -65,22 +65,24 @@ public class DomainUploadService {
         companyMapper.lockById(coId);
         List<Checked<DomainForm>> checked = ruleService.checkDomains(coId, file.content().lines());
         for (Checked<DomainForm> item : checked) {
-            if (ExcelRuleService.NEW.equals(item.status())) {
-                DomainForm form = withReason(item.form(), null, requestReason);
-                if (approver) {
-                    domainService.create(context, coId, form);
-                } else {
-                    domainService.requestCreate(context, coId, form);
+            ExcelUploadResult.saveRow(item.rowNo(), () -> {
+                if (ExcelRuleService.NEW.equals(item.status())) {
+                    DomainForm form = withReason(item.form(), null, requestReason);
+                    if (approver) {
+                        domainService.create(context, coId, form);
+                    } else {
+                        domainService.requestCreate(context, coId, form);
+                    }
+                } else if (ExcelRuleService.CHANGE.equals(item.status())) {
+                    DomainForm form = withReason(item.form(), domainMapper.findById(item.targetNo()).version(),
+                            requestReason);
+                    if (approver) {
+                        domainService.update(context, coId, item.targetNo(), form);
+                    } else {
+                        domainService.requestUpdate(context, coId, item.targetNo(), form);
+                    }
                 }
-            } else if (ExcelRuleService.CHANGE.equals(item.status())) {
-                DomainForm form = withReason(item.form(), domainMapper.findById(item.targetNo()).version(),
-                        requestReason);
-                if (approver) {
-                    domainService.update(context, coId, item.targetNo(), form);
-                } else {
-                    domainService.requestUpdate(context, coId, item.targetNo(), form);
-                }
-            }
+            });
         }
         Result result = ExcelUploadResult.summarize(fileName, checked, true);
         Long uploadNo = historyService.record(coId, ExcelHistoryService.TARGET_DOMAIN, fileName, false,

@@ -65,22 +65,24 @@ public class TermUploadService {
         companyMapper.lockById(coId);
         List<Checked<TermForm>> checked = ruleService.checkTerms(coId, file.content().lines());
         for (Checked<TermForm> item : checked) {
-            if (ExcelRuleService.NEW.equals(item.status())) {
-                TermForm form = withReason(item.form(), null, requestReason);
-                if (approver) {
-                    termService.create(context, coId, form);
-                } else {
-                    termService.requestCreate(context, coId, form);
+            ExcelUploadResult.saveRow(item.rowNo(), () -> {
+                if (ExcelRuleService.NEW.equals(item.status())) {
+                    TermForm form = withReason(item.form(), null, requestReason);
+                    if (approver) {
+                        termService.create(context, coId, form);
+                    } else {
+                        termService.requestCreate(context, coId, form);
+                    }
+                } else if (ExcelRuleService.CHANGE.equals(item.status())) {
+                    TermForm form = withReason(item.form(), termMapper.findById(item.targetNo()).version(),
+                            requestReason);
+                    if (approver) {
+                        termService.update(context, coId, item.targetNo(), form);
+                    } else {
+                        termService.requestUpdate(context, coId, item.targetNo(), form);
+                    }
                 }
-            } else if (ExcelRuleService.CHANGE.equals(item.status())) {
-                TermForm form = withReason(item.form(), termMapper.findById(item.targetNo()).version(),
-                        requestReason);
-                if (approver) {
-                    termService.update(context, coId, item.targetNo(), form);
-                } else {
-                    termService.requestUpdate(context, coId, item.targetNo(), form);
-                }
-            }
+            });
         }
         Result result = ExcelUploadResult.summarize(fileName, checked, true);
         Long uploadNo = historyService.record(coId, ExcelHistoryService.TARGET_TERM, fileName, false,
