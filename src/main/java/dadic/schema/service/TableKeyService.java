@@ -220,6 +220,18 @@ public class TableKeyService {
                 throw badRequest(BROKEN);
             }
         }
+        // Oracle은 PK나 다른 인덱스와 컬럼·순서·정렬이 같은 인덱스를 만들지 못한다(ORA-01408)
+        List<String> order = columns.stream().map(column -> column.columnNo() + " " + column.sort()).toList();
+        if (order.equals(tableMapper.findColumns(tblNo).stream().filter(column -> "Y".equals(column.pkYn))
+                .map(column -> column.columnNo + " ASC").toList())) {
+            throw conflict("PK와 컬럼 구성이 같은 인덱스는 만들 수 없습니다.");
+        }
+        if (keyMapper.findIndexColumns(tblNo).stream().filter(row -> !row.keyNo.equals(idxNo))
+                .collect(Collectors.groupingBy(row -> row.keyNo,
+                        Collectors.mapping(row -> row.columnNo + " " + row.sortDrctCd, Collectors.toList())))
+                .containsValue(order)) {
+            throw conflict("컬럼 구성이 같은 인덱스가 이미 있습니다.");
+        }
         if (idxNo != null) {
             Map<Long, Set<Long>> after = uniqueIndexes(tblNo);
             after.remove(idxNo);

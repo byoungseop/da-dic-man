@@ -967,6 +967,10 @@ class FlowIT {
         long idxNo = jdbc.queryForObject("select idx_no from tb_sc_idx where tbl_no = ?", Long.class, child);
         assertEquals(204, sendJson(put(url + "/indexes/" + idxNo), reader, index).getResponse().getStatus());
         assertEquals(2, count("tb_sc_idx_column where idx_no = " + idxNo));
+        assertEquals(409, sendJson(post(url + "/indexes"), reader, index.replace("ix_kchild_01", "ix_kchild_02"))
+                .getResponse().getStatus());
+        assertEquals(409, sendJson(post(url + "/indexes"), reader, "{\"name\":\"IX_KCHILD_PK\",\"columns\":[{\"columnNo\":"
+                + cNo + ",\"sort\":\"ASC\"}]}").getResponse().getStatus());
 
         String head = "{\"name\":\"FK_KCHILD_01\",\"refTableNo\":" + parent + ",\"deleteRule\":";
         String pair = ",\"columns\":[{\"columnNo\":" + cRef + ",\"refColumnNo\":";
