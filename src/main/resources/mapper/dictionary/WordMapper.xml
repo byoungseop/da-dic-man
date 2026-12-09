@@ -14,11 +14,11 @@
     <sql id="synonymNames">(select string_agg(s.word_kornm, ',' order by s.frst_seqno, s.word_no)
           from tb_st_word s
          where s.co_id = w.co_id and s.eng_abbr_nm = w.eng_abbr_nm
-           and s.std_stat_cd &lt;&gt; 'DISCARDED' and s.word_no &lt;&gt; w.word_no)</sql>
+           and s.std_stat_cd = 'ACTIVE' and s.word_no &lt;&gt; w.word_no)</sql>
 
     <sql id="listWhere">
         where w.co_id = #{coId}
-          and w.std_stat_cd &lt;&gt; 'DISCARDED'
+          and w.std_stat_cd = 'ACTIVE'
         <if test="name != null">
           and (w.word_kornm ilike '%' || #{name} || '%' escape '\' or w.eng_abbr_nm ilike '%' || #{name} || '%' escape '\')
         </if>
@@ -59,7 +59,7 @@
         select <include refid="wordColumns"/>
           from tb_st_word w
          where w.co_id = #{coId}
-           and w.std_stat_cd &lt;&gt; 'DISCARDED'
+           and w.std_stat_cd in ('ACTIVE', 'WAIT')
            and w.word_kornm in
         <foreach collection="names" item="name" open="(" separator="," close=")">#{name}</foreach>
          order by w.word_kornm
@@ -69,7 +69,7 @@
         /* 상태 조건을 안에 두면 통계가 없을 때 이름 인덱스를 골라 회사의 단어를 모두 훑는다. offset 0을 지우지 않는다 */
         select <include refid="wordColumns"/>
           from (select * from tb_st_word where co_id = #{coId} and eng_abbr_nm = #{engAbbrNm} offset 0) w
-         where w.std_stat_cd &lt;&gt; 'DISCARDED'
+         where w.std_stat_cd = 'ACTIVE'
          order by w.frst_seqno, w.word_no
     </select>
 
@@ -87,7 +87,7 @@
         select f.word_no, f.fbword_nm
           from tb_st_word_fbword f
           join tb_st_word w on w.word_no = f.word_no
-         where w.co_id = #{coId} and w.std_stat_cd &lt;&gt; 'DISCARDED'
+         where w.co_id = #{coId} and w.std_stat_cd = 'ACTIVE'
          order by f.word_no, f.fbword_nm
     </select>
 
@@ -100,7 +100,7 @@
         select f.fbword_nm, w.word_no, w.word_kornm
           from tb_st_word_fbword f
          cross join lateral (select word_no, word_kornm from tb_st_word
-                              where word_no = f.word_no and co_id = #{coId} and std_stat_cd &lt;&gt; 'DISCARDED'
+                              where word_no = f.word_no and co_id = #{coId} and std_stat_cd in ('ACTIVE', 'WAIT')
                              offset 0) w
          where f.fbword_nm in
         <foreach collection="names" item="name" open="(" separator="," close=")">#{name}</foreach>
@@ -142,6 +142,16 @@
 
     <update id="discard">
         update tb_st_word set std_stat_cd = 'DISCARDED', mod_dttm = #{now}, mod_user_no = #{modUserNo} where word_no = #{wordNo}
+    </update>
+
+    <update id="activate">
+        update tb_st_word set std_stat_cd = 'ACTIVE', frst_seqno = #{frstSeqno}, mod_dttm = #{now}, mod_user_no = #{modUserNo}
+         where word_no = #{wordNo} and std_stat_cd = 'WAIT'
+    </update>
+
+    <update id="discardWaiting">
+        update tb_st_word set std_stat_cd = 'DISCARDED', mod_dttm = #{now}, mod_user_no = #{modUserNo}
+         where word_no = #{wordNo} and std_stat_cd = 'WAIT'
     </update>
 
     <insert id="insertForbidden">

@@ -185,7 +185,9 @@ public class RequestService {
         if (!RequestRow.STAT_WAIT.equals(request.rqtStatCd)) {
             throw conflict("이미 처리된 신청입니다. 목록을 다시 불러오세요.");
         }
-        requestMapper.markProcessed(rqtNo, RequestRow.STAT_CANCELED, context.userNo, LocalDateTime.now(clock), null);
+        LocalDateTime now = LocalDateTime.now(clock);
+        requestMapper.markProcessed(rqtNo, RequestRow.STAT_CANCELED, context.userNo, now, null);
+        standardService.discardCreated(request, context.userNo, now);
         return view(context, requestMapper.findDetail(rqtNo));
     }
 
@@ -234,6 +236,7 @@ public class RequestService {
             }
         }
         requestMapper.markProcessed(request.rqtNo, RequestRow.STAT_REJECTED, context.userNo, now, text);
+        standardService.discardCreated(request, context.userNo, now);
     }
 
     private String requireReason(String reason) {

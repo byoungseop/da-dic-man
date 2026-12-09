@@ -213,7 +213,7 @@ public class TermService {
         requireOneDomain(form);
         List<Long> wordNos = requireWords(form.wordNos());
         companyMapper.lockById(coId);
-        TermRow term = newTerm(coId, wordNos, form);
+        TermRow term = newTerm(coId, wordNos, form, false);
         LocalDateTime now = LocalDateTime.now(clock);
         term.domainNo = form.newDomain() == null
                 ? lockUsableDomain(coId, form.domainNo()).domainNo
@@ -267,7 +267,7 @@ public class TermService {
         requireOneDomain(form);
         List<Long> wordNos = requireWords(form.wordNos());
         companyMapper.lockById(coId);
-        return saveRequest(context, coId, false, newTerm(coId, wordNos, form), wordNos, form);
+        return saveRequest(context, coId, false, newTerm(coId, wordNos, form, true), wordNos, form);
     }
 
     @Transactional
@@ -327,7 +327,7 @@ public class TermService {
         List<WordRow> words = new ArrayList<>();
         for (Long wordNo : wordNos) {
             WordRow word = wordMapper.findById(wordNo);
-            if (word == null || !word.coId.equals(coId) || !WordRow.STAT_ACTIVE.equals(word.stdStatCd)) {
+            if (word == null || !word.coId.equals(coId) || WordRow.STAT_DISCARDED.equals(word.stdStatCd)) {
                 throw badRequest("사용할 수 없는 단어가 있습니다.");
             }
             words.add(word);
@@ -374,12 +374,12 @@ public class TermService {
         return request.rqtNo;
     }
 
-    private TermRow newTerm(String coId, List<Long> wordNos, TermForm form) {
+    private TermRow newTerm(String coId, List<Long> wordNos, TermForm form, boolean allowWaitingWord) {
         TermRow term = new TermRow();
         term.coId = coId;
         term.definCnts = optional(form.definition(), 4000, "정의는 4000자 이하로 입력하세요.");
         term.stdStatCd = TermRow.STAT_ACTIVE;
-        List<WordRow> words = lockWords(coId, wordNos);
+        List<WordRow> words = lockWords(coId, wordNos, allowWaitingWord);
         term.trmNm = termName(words);
         term.trmEngNm = checkedEnglishName(words);
         if (termMapper.findByName(coId, term.trmNm) != null) {
@@ -400,7 +400,7 @@ public class TermService {
         boolean domainChanged = form.newDomain() != null || !form.domainNo().equals(current.domainNo);
 
         // 잠금 순서는 단어, 도메인, 용어다(LR-02)
-        List<WordRow> words = wordsChanged ? lockWords(coId, wordNos) : oldWords;
+        List<WordRow> words = wordsChanged ? lockWords(coId, wordNos, false) : oldWords;
         if (domainChanged && form.newDomain() == null) {
             lockUsableDomain(coId, form.domainNo());
         }
@@ -486,15 +486,22 @@ public class TermService {
         return wordNos;
     }
 
-    private List<WordRow> lockWords(String coId, List<Long> wordNos) {
+    private List<WordRow> lockWords(String coId, List<Long> wordNos, boolean allowWaitingWord) {
         Map<Long, WordRow> locked = new TreeMap<>();
         for (Long wordNo : wordNos) {
             locked.put(wordNo, null);
         }
         for (Map.Entry<Long, WordRow> entry : locked.entrySet()) {
             WordRow word = wordMapper.lockShare(entry.getKey());
-            if (word == null || !word.coId.equals(coId) || !WordRow.STAT_ACTIVE.equals(word.stdStatCd)) {
+            if (word == null || !word.coId.equals(coId)) {
                 throw badRequest("사용할 수 없는 단어가 있습니다.");
+            }
+            boolean waiting = WordRow.STAT_WAIT.equals(word.stdStatCd);
+            if (waiting && !allowWaitingWord) {
+                throw badRequest("구성 단어 '" + word.wordKornm + "'이(가) 승인 대기 중입니다. 단어를 먼저 승인하세요.");
+            }
+            if (!waiting && !WordRow.STAT_ACTIVE.equals(word.stdStatCd)) {
+                throw badRequest("구성 단어 '" + word.wordKornm + "'이(가) 반려되어 승인할 수 없습니다.");
             }
             entry.setValue(word);
         }

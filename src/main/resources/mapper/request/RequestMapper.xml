@@ -254,7 +254,7 @@
     </select>
 
     <select id="findTermRqtWords" resultType="dadic.dictionary.row.WordRow">
-        select w.word_no, w.word_kornm, w.eng_abbr_nm
+        select w.word_no, w.word_kornm, w.eng_abbr_nm, w.std_stat_cd
           from tb_rq_trm_rqt_compo_word c
           join tb_st_word w on w.word_no = c.word_no
          where c.rqt_no = #{rqtNo}

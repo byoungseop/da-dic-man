@@ -6,6 +6,7 @@ public class WordRow {
 
     public static final String STAT_ACTIVE = "ACTIVE";
     public static final String STAT_DISCARDED = "DISCARDED";
+    public static final String STAT_WAIT = "WAIT";
 
     public Long wordNo;
     public String coId;

@@ -60,7 +60,8 @@ ON CONFLICT DO NOTHING;
 INSERT INTO tb_cm_comm_cd (cd_grp_id, cd_val, cd_nm, higher_cd_grp_id, higher_cd_val, sort_seqno, use_yn) VALUES
     ('STD_STAT_CD', 'ACTIVE', '사용', NULL, NULL, 1, 'Y'),
     ('STD_STAT_CD', 'UNUSABLE', '사용 불가', NULL, NULL, 2, 'Y'),
-    ('STD_STAT_CD', 'DISCARDED', '폐기', NULL, NULL, 3, 'Y')
+    ('STD_STAT_CD', 'DISCARDED', '폐기', NULL, NULL, 3, 'Y'),
+    ('STD_STAT_CD', 'WAIT', '승인대기', NULL, NULL, 4, 'Y')
 ON CONFLICT DO NOTHING;
 INSERT INTO tb_cm_comm_cd (cd_grp_id, cd_val, cd_nm, higher_cd_grp_id, higher_cd_val, sort_seqno, use_yn) VALUES
     ('DOMAIN_GRP_CD', 'NO', '번호', null,null,1,'Y'),
