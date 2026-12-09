@@ -56,3 +56,4 @@ table.wrap td { white-space: normal; word-break: break-all; }
 .key-off { display: none !important; }
 .key-warn { color: var(--c-danger); }
 .req { color: var(--c-danger); }
+#bulkDialog { width: min(1100px, 96vw); }

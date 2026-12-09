@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="bulkCheckDialog">
+  <dialog id="bulkDialog" data-no-confirm>
+    <div>
+      <h2>표준 일괄 점검</h2>
+      <div class="row">
+        <label>대상 시스템<span class="req">*</span><select id="bulkSystem" aria-required="true"></select></label>
+        <button class="primary" id="bulkStart">점검 시작</button>
+        <span id="bulkProgress" class="hint"></span>
+      </div>
+      <div class="hint">등록 상태의 테이블만 점검하며, 점검만으로는 저장하지 않습니다.</div>
+      <div id="bulkResult" hidden>
+        <div class="row">
+          <span id="bulkSummary"></span>
+          <label class="right">구분<select id="bulkKind"></select></label>
+        </div>
+        <div class="vscroll">
+          <table>
+            <thead><tr><th><input type="checkbox" id="bulkAll" aria-label="연결 가능한 항목 전체 선택"></th><th>테이블</th><th>컬럼</th><th>구분</th><th>현재</th><th>점검 결과</th></tr></thead>
+            <tbody id="bulkRows"></tbody>
+          </table>
+        </div>
+        <div class="row">
+          <span class="hint">"연결가능"은 같은 이름의 사용 용어를 컬럼에 연결합니다. 영문명·도메인·타입은 바꾸지 않습니다.</span>
+        </div>
+      </div>
+      <div id="bulkMessage" class="msg" hidden></div>
+    </div>
+    <footer>
+      <button data-close>닫기</button>
+      <button class="primary" id="bulkApply" disabled>선택 항목 적용</button>
+    </footer>
+  </dialog>
+</th:block>
+</body>
+</html>

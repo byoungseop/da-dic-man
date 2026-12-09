@@ -32,6 +32,8 @@ public interface TableMapper {
             @Param("privileged") boolean privileged, @Param("sysNo") Long sysNo, @Param("name") String name,
             @Param("status") String status, @Param("nonStandard") boolean nonStandard);
 
+    List<TableRow> findSystemTables(@Param("sysNo") Long sysNo);
+
     List<TableRow> findEditing(@Param("coId") String coId, @Param("userNo") Long userNo,
             @Param("privileged") boolean privileged, @Param("limit") int limit);
 

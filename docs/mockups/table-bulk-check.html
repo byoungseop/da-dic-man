@@ -26,8 +26,8 @@
       <h1>표준 일괄 점검<small>SC-46</small></h1>
       <div class="card">
         <div class="row">
-          <!-- 2026-12-09 대상 시스템은 테이블 관리에서 조회한 시스템으로 고정 -->
-          <label>대상 시스템<select id="system" disabled><option>상생협업포털</option></select></label>
+          <!-- 2026-12-09 대상 시스템은 조회한 시스템이 기본값, 조회하지 않았으면 "선택" -->
+          <label>대상 시스템<select id="system"><option value="">선택</option><option>상생협업포털</option></select></label>
           <button class="primary" id="start">점검 시작</button>
           <span id="progress" class="hint"></span>
         </div>

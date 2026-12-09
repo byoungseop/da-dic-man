@@ -41,7 +41,7 @@
         <div class="row">
           <span id="count" class="hint"></span>
           <button class="right" id="check">표준 점검</button>
-          <!-- 2026-12-09 선택한 시스템 전체를 점검하는 팝업, 조회한 시스템이 없으면 안내 -->
+          <!-- 2026-12-09 선택한 시스템 전체를 점검하는 팝업, 조회한 시스템을 기본값으로 -->
           <button class="needs-system" data-popup="table-bulk-check.html">표준 일괄 점검</button>
           <!-- 2026-11-29 09:00 테이블 등록을 팝업으로 분리 -->
           <button class="primary needs-system" data-popup="table-edit.html">테이블 등록</button>
@@ -65,7 +65,7 @@
     <div>
       <h2>테이블 엑셀 업로드</h2>
       <!-- 2026-11-29 18:22 대상 시스템 선택과 기존 시트의 열 -->
-      <div class="row"><label>대상 시스템<select id="uploadSystem" disabled><option>상생협업포털</option></select></label></div>
+      <div class="row"><label>대상 시스템<select id="uploadSystem"><option value="">선택</option><option>상생협업포털</option></select></label></div>
       <!-- 2026-11-29 18:34 점검 후 오류 목록 내려받기 -->
       <div class="row"><input type="file" accept=".xlsx"><button id="checkUpload">점검 (예시 데이터)</button><button data-notice="테이블 업로드 양식을 내려받습니다.">양식 받기</button><button id="downloadErrors" disabled>오류 목록 다운받기</button></div>
       <div id="uploadResult" hidden>

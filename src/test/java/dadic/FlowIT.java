@@ -1635,6 +1635,65 @@ class FlowIT {
         return new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
     }
 
+    @Test
+    @Order(19)
+    void bulkCheckFlow() throws Exception {
+        Assumptions.assumeTrue(adminCommandService.roleCount() == 3, "seed data is required");
+        MockHttpSession reader = loginAs("reader@company.com");
+        MockHttpSession admin = loginAs(ADMIN_ID);
+        String tables = "/api/companies/ITM/tables";
+        String check = "/api/companies/ITM/table-bulk-check";
+        long termNo = jdbc.queryForObject(
+                "select trm_no from tb_st_trm where co_id = 'ITM' and std_stat_cd = 'ACTIVE' order by trm_no limit 1", Long.class);
+        String termName = jdbc.queryForObject("select trm_nm from tb_st_trm where trm_no = ?", String.class, termNo);
+        assertEquals(201, sendJson(post(tables), reader, table(null, "일괄점검A", "TB_BULK_A", null, null,
+                column(null, "일괄번호", "BULK_NO", null, null, "VARCHAR(20)", "Y", "N"),
+                column(null, termName, "TERM_COL", null, null, "VARCHAR(20)", "N", "N"),
+                column(null, "일괄없음", "NO_TERM", null, null, "VARCHAR(20)", "N", "N"))).getResponse().getStatus());
+        assertEquals(201, sendJson(post(tables), reader, table(null, "일괄점검B", "TB_BULK_B", null, null,
+                column(null, "일괄번호", "BULK_NO", null, null, "VARCHAR(20)", "Y", "N"),
+                column(null, termName, "TERM_COL", null, null, "VARCHAR(20)", "N", "N"))).getResponse().getStatus());
+        long tableA = jdbc.queryForObject("select tbl_no from tb_sc_tbl where tbl_nm = '일괄점검A'", Long.class);
+        long tableB = jdbc.queryForObject("select tbl_no from tb_sc_tbl where tbl_nm = '일괄점검B'", Long.class);
+        long keyB = columnNo(tableB, "일괄번호");
+        long termB = columnNo(tableB, termName);
+        assertEquals(201, sendJson(post("/api/companies/ITM/drafts"), reader, table(tableB, null, null, 1L, null,
+                column(keyB, "일괄번호", "BULK_NO", null, null, "VARCHAR(20)", "Y", "N"),
+                column(termB, termName, "TERM_COL", null, null, "VARCHAR(20)", "N", "N"))).getResponse().getStatus());
+
+        mvc.perform(get(check + "?sysNo=9001").session(reader)).andExpect(status().isForbidden());
+        assertEquals(403, sendJson(post(check + "/links"), reader, "{\"sysNo\":9001,\"links\":[]}").getResponse().getStatus());
+        mvc.perform(get("/api/companies/NONE/table-bulk-check?sysNo=9001").session(admin)).andExpect(status().isForbidden());
+        mvc.perform(get(check + "?sysNo=999999").session(admin)).andExpect(status().isBadRequest());
+        String result = body(admin, check + "?sysNo=9001");
+        assertTrue(result.contains("\"tableNm\":\"일괄점검A\"") && !result.contains("\"tableNm\":\"일괄점검B\"")
+                && result.contains("\"trmNm\":\"" + termName + "\"") && result.contains("\"editingCount\":" + count("tb_sc_temp_tbl where sys_no = 9001 and tbl_no is not null") + ","),
+                result);
+
+        long termA = columnNo(tableA, termName);
+        long noneA = columnNo(tableA, "일괄없음");
+        String links = "{\"sysNo\":9001,\"links\":[{\"tableNo\":" + tableA + ",\"columnNo\":" + noneA + ",\"trmNo\":" + termNo
+                + "},{\"tableNo\":" + tableB + ",\"columnNo\":" + termB + ",\"trmNo\":" + termNo + "}]}";
+        assertTrue(sendJson(post(check + "/links"), admin, links).getResponse().getContentAsString()
+                .contains("\"applied\":0,\"skipped\":2"));
+        assertEquals(1, version(tableA));
+
+        links = "{\"sysNo\":9001,\"links\":[{\"tableNo\":" + tableA + ",\"columnNo\":" + termA + ",\"trmNo\":" + termNo + "}]}";
+        assertTrue(sendJson(post(check + "/links"), admin, links).getResponse().getContentAsString()
+                .contains("\"applied\":1,\"skipped\":0"));
+        assertEquals(termNo, jdbc.queryForObject("select trm_no from tb_sc_column where column_no = ?", Long.class, termA));
+        assertEquals(2, version(tableA));
+        assertEquals(1, count("tb_sc_column_chg_log where column_no = " + termA + " and chg_itm_nm = '용어'"));
+        assertTrue(sendJson(post(check + "/links"), admin, links).getResponse().getContentAsString()
+                .contains("\"applied\":0,\"skipped\":1"));
+        assertEquals(2, version(tableA));
+        assertEquals(400, sendJson(post(check + "/links"), admin, "{\"sysNo\":9001,\"links\":[]}").getResponse().getStatus());
+        String after = body(admin, check + "?sysNo=9001");
+        int linked = after.indexOf("\"columnNo\":" + termA + ",");
+        assertTrue(linked > 0 && after.substring(linked, after.indexOf('}', linked)).contains("표준 불일치")
+                && after.substring(linked, after.indexOf('}', linked)).contains("\"trmNo\":null"), after);
+    }
+
     private static String column(Long columnNo, String name, String eng, Long trmNo, Long domainNo, String type, String pk,
             String nn) {
         return "{\"columnNo\":" + columnNo + ",\"columnNm\":" + quoted(name) + ",\"columnEngNm\":" + quoted(eng)

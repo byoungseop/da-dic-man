@@ -193,6 +193,8 @@
   };
 
   const save = (action) => {
+    /* 2026-12-09 대상 시스템을 고르지 않으면 저장하지 않음 */
+    if (!$("#system").value) return show("대상 시스템을 선택하세요.");
     if (!$("#tableName").value.trim() || !$("#tableEng").value.trim()) return show("테이블명과 영문 테이블명을 입력하세요.");
     if (nameProblem()) return show(nameProblem());
     /* 2026-11-29 17:15 영문 테이블명 중복 차단, PK는 저장 때도 NOT NULL */
@@ -225,10 +227,9 @@
     $("#tableDef").value = editing ? "고객 주문 정보" : "";
     $("#tableName").disabled = editing;
     $("#tableEng").disabled = editing;
-    /* 2026-12-09 대상 시스템은 편집 불가, 테이블 관리에서 조회한 시스템으로 설정 */
-    const system = new URLSearchParams(location.search).get("system");
-    if (system) $("#system").replaceChildren(new Option(system));
-    $("#system").disabled = true;
+    /* 2026-12-09 신규는 조회한 시스템이 기본값(없으면 "선택"), 등록 테이블 수정은 편집 불가 */
+    $("#system").value = editing ? "상생협업포털" : new URLSearchParams(location.search).get("system") || "";
+    $("#system").disabled = editing;
     $("#remove").hidden = !editing;
     columns = editing
       ? [

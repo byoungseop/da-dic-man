@@ -1,3 +1,4 @@
+import { bulkCheckPopup } from './bulk-check-popup.js';
 import { ddlPopup } from './ddl-popup.js';
 import { excelDownloadPopup } from './excel-download-popup.js';
 import { menuButton } from './lib/menu-button.js';
@@ -122,6 +123,10 @@ menuButton(field('excelMenu'), {
     { name: '양식 다운로드', onSelect: () => downloadForm('tables') },
     { name: '엑셀 업로드', onSelect: () => uploadPopup.open() },
   ],
+});
+
+field('bulkCheckButton')?.addEventListener('click', () => {
+  bulkCheckPopup({ company, systems, sysNo: condition.sysNo, onChanged: load });
 });
 
 field('ddlButton')?.addEventListener('click', () => {

@@ -104,7 +104,7 @@
       if (!found.length) emptyRow($("#tableRows"), "조회 결과가 없습니다.", 7);
     };
     /* 2026-11-28 21:02 조회하면 1페이지부터, 이전·다음 이동 */
-    /* 2026-12-09 조회한 시스템을 기억해 일괄 점검·등록·업로드 팝업의 대상 시스템으로 쓴다 */
+    /* 2026-12-09 조회한 시스템을 기억한다 */
     let searchedSystem = "";
     $("#search").addEventListener("click", () => {
       if (!$("#listSystem").value) {
@@ -115,20 +115,15 @@
       page = 1;
       render();
     });
+    /* 2026-12-09 조회한 시스템을 팝업의 기본값으로 넘김(조회하지 않았으면 "선택") */
     document.addEventListener("click", (event) => {
       const opener = event.target.closest(".needs-system");
       if (!opener) return;
-      if (!searchedSystem) {
-        event.preventDefault();
-        event.stopPropagation();
-        alert("대상 시스템을 선택하세요.");
-        return;
-      }
       if (opener.dataset.popup) {
         const base = opener.dataset.popup.split("?")[0];
         opener.dataset.popup = `${base}?system=${encodeURIComponent(searchedSystem)}`;
       } else {
-        $("#uploadSystem").replaceChildren(new Option(searchedSystem));
+        $("#uploadSystem").value = searchedSystem;
       }
     }, true);
     $("#pageSize").addEventListener("change", () => { page = 1; render(); });

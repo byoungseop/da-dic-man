@@ -92,6 +92,14 @@
          order by t.tbl_eng_nm
     </select>
 
+    <select id="findSystemTables" resultType="dadic.schema.row.TableRow">
+        select t.tbl_no, t.sys_no, t.tbl_nm, t.tbl_defin_cnts,
+               case when exists (select 1 from tb_sc_temp_tbl tt where tt.tbl_no = t.tbl_no) then 'EDITING' else 'REGISTERED' end as status
+          from tb_sc_tbl t
+         where t.sys_no = #{sysNo} and t.del_yn = 'N'
+         order by t.tbl_nm, t.tbl_no
+    </select>
+
     <select id="findEditing" resultType="dadic.schema.row.TableRow">
         select tt.tbl_no, tt.temp_tbl_no, s.sys_nm, tt.tbl_nm,
                case when tt.tbl_no is null then 'NEW_DRAFT' else 'EDITING' end as status,

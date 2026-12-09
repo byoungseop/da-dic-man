@@ -46,9 +46,18 @@
   };
 
   const system = new URLSearchParams(location.search).get("system");
-  if (system) $("#system").replaceChildren(new Option(system));
+  $("#system").value = system || "";
+  $("#system").addEventListener("change", () => {
+    $("#result").hidden = true;
+    $("#progress").textContent = "";
+    $("#message").hidden = true;
+  });
 
   $("#start").addEventListener("click", () => {
+    if (!$("#system").value) {
+      alert("대상 시스템을 선택하세요.");
+      return;
+    }
     $("#start").disabled = true;
     $("#result").hidden = true;
     $("#message").hidden = true;
