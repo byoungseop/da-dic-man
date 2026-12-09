@@ -131,6 +131,10 @@ public class StandardRequestService {
         TermRow rqt = requestMapper.findTermRqt(request.rqtNo);
         List<Long> wordNos = requestMapper.findTermRqtWords(request.rqtNo).stream().map(w -> w.wordNo).toList();
         StdDomainRow domain = requestMapper.findDomainRqt(request.rqtNo);
+        if (rqt.trmNo != null && !RequestRow.SP_CHANGE.equals(request.rqtSpCd)) {
+            termService.activate(context, request.coId, rqt.trmNo, domain != null);
+            return;
+        }
         DomainForm newDomain = domain == null ? null
                 : domainForm(domain, requestMapper.findCodeValueRqt(request.rqtNo), null, null);
         Long domainNo = domain == null ? rqt.domainNo : null;
@@ -167,6 +171,15 @@ public class StandardRequestService {
             StdDomainRow rqt = requestMapper.findDomainRqt(request.rqtNo);
             if (rqt.domainNo != null) {
                 domainMapper.discardWaiting(rqt.domainNo, userNo, now);
+            }
+        } else if (RequestRow.KIND_TERM.equals(request.rqtKindCd)) {
+            TermRow rqt = requestMapper.findTermRqt(request.rqtNo);
+            StdDomainRow domain = requestMapper.findDomainRqt(request.rqtNo);
+            if (rqt.trmNo != null) {
+                termMapper.discardWaiting(rqt.trmNo, userNo, now);
+            }
+            if (domain != null && domain.domainNo != null) {
+                domainMapper.discardWaiting(domain.domainNo, userNo, now);
             }
         }
     }
@@ -351,7 +364,8 @@ public class StandardRequestService {
                         : domainForm(domain, requestMapper.findCodeValueRqt(request.rqtNo), null, null);
                 TermForm form = new TermForm(words.stream().map(w -> w.wordNo).toList(),
                         domain == null ? rqt.domainNo : null, newDomain, rqt.definCnts, null, request.rqtResnCnts);
-                return new Resubmit(rqt.trmNo, form,
+                Long targetNo = RequestRow.SP_CHANGE.equals(request.rqtSpCd) ? rqt.trmNo : null;
+                return new Resubmit(targetNo, form,
                         String.join(" ", words.stream().map(w -> w.wordKornm).toList()));
             }
         }

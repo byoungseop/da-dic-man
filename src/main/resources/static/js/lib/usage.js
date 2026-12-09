@@ -1,6 +1,11 @@
 import { api, el, messageOf } from './ui.js';
 
-export const statusName = (status) => (status === 'ACTIVE' ? '사용' : '사용 불가');
+export const statusName = (status) => {
+  if (status === 'ACTIVE') {
+    return '사용';
+  }
+  return status === 'WAIT' ? '승인대기' : '사용 불가';
+};
 
 export const usageButton = (count, onclick) => el('button', { type: 'button', text: `${count}건`, onclick });
 

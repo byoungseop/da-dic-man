@@ -7,6 +7,7 @@ public class TermRow {
     public static final String STAT_ACTIVE = "ACTIVE";
     public static final String STAT_UNUSABLE = "UNUSABLE";
     public static final String STAT_DISCARDED = "DISCARDED";
+    public static final String STAT_WAIT = "WAIT";
 
     public Long trmNo;
     public String coId;

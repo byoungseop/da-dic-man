@@ -1205,6 +1205,8 @@ class FlowIT {
         assertEquals(409, sendJson(post(words), reader, asked(word("대기액", "WAITAMT", ""))).getResponse().getStatus());
         long waitingTerm = requested(reader, terms, asked("{\"wordNos\":[" + waitingWord + "],\"domainNo\":"
                 + no("domain_no", "tb_st_domain", "domain_nm", "수량번호") + "}"));
+        assertEquals("WAIT", jdbc.queryForObject("select std_stat_cd from tb_st_trm where trm_nm = '대기액'", String.class));
+        assertTrue(!body(reader, terms).contains("대기액"));
         assertEquals(409, handle(admin, waitingTerm, approve));
         assertEquals(200, handle(admin, waitingRqt, reject));
         assertEquals("DISCARDED", jdbc.queryForObject("select std_stat_cd from tb_st_word where word_no = ?", String.class,
@@ -1213,6 +1215,7 @@ class FlowIT {
         assertEquals(409, handle(admin, waitingTerm, approve));
         assertEquals("WAIT", requestStatus(waitingTerm));
         assertEquals(200, handle(admin, waitingTerm, reject));
+        assertEquals("DISCARDED", jdbc.queryForObject("select std_stat_cd from tb_st_trm where trm_nm = '대기액'", String.class));
 
         String pendingDomain = asked("{\"domainNm\":\"대기도메인\",\"groupCd\":\"NO\",\"classCd\":\"NO\","
                 + "\"dataTypeCd\":\"NUMERIC\",\"length\":5,\"unit\":\"개\"}");
@@ -1233,6 +1236,28 @@ class FlowIT {
         assertTrue(body(admin, "/api/requests/" + domainTerm).contains("승인 불가"));
         assertEquals(409, handle(admin, domainTerm, approve));
         assertEquals(200, handle(admin, domainTerm, reject));
+
+        String togetherDomain = "\"newDomain\":{\"groupCd\":\"NO\",\"classCd\":\"NO\",\"dataTypeCd\":\"NUMERIC\",\"length\":5,\"unit\":\"개\"}";
+        long approvedWordRqt = requested(reader, words,
+                "{\"wordNm\":\"승인액\",\"engAbbrNm\":\"APVAMT\",\"classWordYn\":\"Y\",\"domainClasfCd\":\"AMT\",\"requestReason\":\"r\"}");
+        long approvedWord = jdbc.queryForObject(
+                "select word_no from tb_st_word where word_kornm = '승인액' and std_stat_cd = 'WAIT'", Long.class);
+        long approvedTermRqt = requested(reader, terms,
+                asked("{\"wordNos\":[" + approvedWord + "]," + togetherDomain + "}"));
+        assertEquals("WAIT", jdbc.queryForObject("select std_stat_cd from tb_st_domain where domain_nm = '승인액'", String.class));
+        assertEquals(1, count("tb_rq_domain_rqt where rqt_no = " + approvedTermRqt + " and domain_no is not null"));
+        assertEquals(409, handle(admin, approvedTermRqt, approve));
+        assertEquals(200, handle(admin, approvedWordRqt, approve));
+        assertEquals(200, handle(admin, approvedTermRqt, approve));
+        assertEquals("ACTIVE", jdbc.queryForObject("select std_stat_cd from tb_st_trm where trm_nm = '승인액'", String.class));
+        assertEquals("ACTIVE", jdbc.queryForObject("select std_stat_cd from tb_st_domain where domain_nm = '승인액'", String.class));
+        long droppedTermRqt = requested(reader, terms,
+                asked("{\"wordNos\":[" + wordNo("합계액") + "]," + togetherDomain + "}"));
+        assertEquals("WAIT", jdbc.queryForObject("select std_stat_cd from tb_st_domain where domain_nm = '합계액'", String.class));
+        assertEquals(200, handle(admin, droppedTermRqt, reject));
+        assertEquals("DISCARDED", jdbc.queryForObject("select std_stat_cd from tb_st_domain where domain_nm = '합계액'", String.class));
+        assertEquals("DISCARDED", jdbc.queryForObject("select t.std_stat_cd from tb_st_trm t"
+                + " join tb_rq_trm_rqt r on r.trm_no = t.trm_no where r.rqt_no = ?", String.class, droppedTermRqt));
         long canceledDomain = requested(reader, domains, asked("{\"domainNm\":\"취소도메인\",\"groupCd\":\"NO\","
                 + "\"classCd\":\"NO\",\"dataTypeCd\":\"NUMERIC\",\"length\":5}"));
         assertEquals(200, handle(reader, canceledDomain, "{\"status\":\"CANCELED\"}"));

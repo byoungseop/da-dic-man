@@ -451,7 +451,8 @@ public class TableService {
         Map<Long, TermRow> terms = new HashMap<>();
         for (Long trmNo : termNos) {
             TermRow term = termMapper.lockShare(trmNo);
-            if (term == null || !term.coId.equals(coId) || TermRow.STAT_DISCARDED.equals(term.stdStatCd)) {
+            if (term == null || !term.coId.equals(coId) || TermRow.STAT_DISCARDED.equals(term.stdStatCd)
+                    || TermRow.STAT_WAIT.equals(term.stdStatCd)) {
                 throw badRequest("없는 용어입니다. 표준 점검을 다시 해 주세요.");
             }
             terms.put(trmNo, term);

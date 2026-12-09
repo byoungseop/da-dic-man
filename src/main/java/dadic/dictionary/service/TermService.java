@@ -267,7 +267,52 @@ public class TermService {
         requireOneDomain(form);
         List<Long> wordNos = requireWords(form.wordNos());
         companyMapper.lockById(coId);
-        return saveRequest(context, coId, false, newTerm(coId, wordNos, form, true), wordNos, form);
+        TermRow term = newTerm(coId, wordNos, form, true);
+        LocalDateTime now = LocalDateTime.now(clock);
+        StdDomainRow newDomain = null;
+        List<CodeValueRow> values = List.of();
+        if (form.newDomain() == null) {
+            term.domainNo = lockUsableDomain(coId, form.domainNo(), true).domainNo;
+        } else {
+            requireFreeDomainName(coId, term.trmNm);
+            newDomain = domainService.validated(coId, term.trmNm, form.newDomain());
+            values = domainService.codeValues(newDomain, form.newDomain().codeValues());
+            newDomain.stdStatCd = "WAIT";
+            domainService.insert(newDomain, values, context.userNo, now);
+            term.domainNo = newDomain.domainNo;
+        }
+        term.stdStatCd = TermRow.STAT_WAIT;
+        try {
+            termMapper.insertTerm(term, context.userNo, now);
+        } catch (DuplicateKeyException e) {
+            throw conflict(DUPLICATE);
+        }
+        insertWords(term.trmNo, wordNos);
+        return writeRequest(context, coId, false, form.requestReason(), term, wordNos, newDomain, values);
+    }
+
+    /** 등록 신청 승인: 구성 단어와 도메인을 다시 확인하고 승인 대기 용어(와 함께 만든 도메인)를 사용 상태로 바꾼다 */
+    @Transactional
+    public void activate(ViewContext context, String coId, Long trmNo, boolean withDomain) {
+        requireWriter(context, coId);
+        TermRow term = termMapper.findById(trmNo);
+        if (term == null || !term.coId.equals(coId)) {
+            throw notFound(MISSING);
+        }
+        // 잠금 순서는 단어, 도메인, 용어다(LR-02)
+        List<WordRow> words = lockWords(coId, termMapper.findWords(trmNo).stream().map(w -> w.wordNo).toList(), false);
+        if (withDomain) {
+            domainService.activate(context, coId, term.domainNo);
+        }
+        lockUsableDomain(coId, term.domainNo, false);
+        TermRow locked = termMapper.lockById(trmNo);
+        if (!TermRow.STAT_WAIT.equals(locked.stdStatCd)) {
+            throw conflict("승인 대기 중인 용어가 아닙니다.");
+        }
+        if (!checkedEnglishName(words).equals(locked.trmEngNm)) {
+            throw conflict("구성 단어의 영문약어가 신청 때와 다릅니다.");
+        }
+        termMapper.activate(trmNo, context.userNo, LocalDateTime.now(clock));
     }
 
     @Transactional
@@ -289,12 +334,7 @@ public class TermService {
         optional(form.definition(), 4000, "정의는 4000자 이하로 입력하세요.");
         String name = termName(words);
         checkedEnglishName(words);
-        if (termMapper.findByName(coId, name) != null) {
-            throw conflict(DUPLICATE);
-        }
-        if (requestMapper.countWaitingName(RequestRow.KIND_TERM, coId, name) > 0) {
-            throw conflict(WAITING);
-        }
+        checkTermName(coId, name);
         requireActiveDomain(coId, form.domainNo());
     }
 
@@ -357,7 +397,12 @@ public class TermService {
             values = domainService.codeValues(newDomain, form.newDomain().codeValues());
             term.domainNo = null;
         }
-        RequestRow request = requestHeader(context, coId, RequestRow.KIND_TERM, change, form.requestReason(),
+        return writeRequest(context, coId, change, form.requestReason(), term, wordNos, newDomain, values);
+    }
+
+    private Long writeRequest(ViewContext context, String coId, boolean change, String reason, TermRow term,
+            List<Long> wordNos, StdDomainRow newDomain, List<CodeValueRow> values) {
+        RequestRow request = requestHeader(context, coId, RequestRow.KIND_TERM, change, reason,
                 LocalDateTime.now(clock));
         requestMapper.insertRequest(request);
         requestMapper.insertTermRqt(request.rqtNo, term);
@@ -382,13 +427,18 @@ public class TermService {
         List<WordRow> words = lockWords(coId, wordNos, allowWaitingWord);
         term.trmNm = termName(words);
         term.trmEngNm = checkedEnglishName(words);
-        if (termMapper.findByName(coId, term.trmNm) != null) {
-            throw conflict(DUPLICATE);
+        checkTermName(coId, term.trmNm);
+        return term;
+    }
+
+    private void checkTermName(String coId, String name) {
+        TermRow existing = termMapper.findByNameAny(coId, name);
+        if (existing != null) {
+            throw conflict(TermRow.STAT_WAIT.equals(existing.stdStatCd) ? WAITING : DUPLICATE);
         }
-        if (requestMapper.countWaitingName(RequestRow.KIND_TERM, coId, term.trmNm) > 0) {
+        if (requestMapper.countWaitingName(RequestRow.KIND_TERM, coId, name) > 0) {
             throw conflict(WAITING);
         }
-        return term;
     }
 
     private Change compare(String coId, Long trmNo, TermForm form) {
@@ -407,6 +457,9 @@ public class TermService {
         TermRow before = termMapper.lockById(trmNo);
         if (TermRow.STAT_DISCARDED.equals(before.stdStatCd)) {
             throw conflict("폐기한 용어입니다.");
+        }
+        if (TermRow.STAT_WAIT.equals(before.stdStatCd)) {
+            throw conflict("승인 대기 중인 용어입니다. 승인된 뒤에 다시 시도하세요.");
         }
         if (!before.version().equals(form.version())) {
             throw conflict(STALE);
@@ -448,6 +501,9 @@ public class TermService {
         }
         if (TermRow.STAT_DISCARDED.equals(term.stdStatCd)) {
             throw conflict("폐기한 용어입니다.");
+        }
+        if (TermRow.STAT_WAIT.equals(term.stdStatCd)) {
+            throw conflict("승인 대기 중인 용어입니다. 승인된 뒤에 다시 시도하세요.");
         }
         if (requestMapper.countWaitingChange(RequestRow.KIND_TERM, trmNo) > 0) {
             throw conflict(PENDING_CHANGE);

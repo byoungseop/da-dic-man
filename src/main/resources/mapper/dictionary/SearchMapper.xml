@@ -24,7 +24,7 @@
     <sql id="termWhere">
           from tb_st_trm t
          where t.co_id = #{coId}
-           and t.std_stat_cd &lt;&gt; 'DISCARDED'
+           and t.std_stat_cd in ('ACTIVE', 'UNUSABLE')
         <if test="keyword != null">
            and (t.trm_nm ilike '%' || #{keyword} || '%' escape '\'
                 or t.trm_eng_nm ilike '%' || #{keyword} || '%' escape '\')
