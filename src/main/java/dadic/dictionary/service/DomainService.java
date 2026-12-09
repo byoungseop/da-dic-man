@@ -52,7 +52,7 @@ public class DomainService {
     }
 
     public record DomainOption(Long domainNo, String domainNm, String format, String dataTypeCd, Integer length,
-            Integer scale) {
+            Integer scale, boolean waiting) {
     }
 
     public record CodeValue(String cdVal, String cdNm, String useYn) {
@@ -128,12 +128,12 @@ public class DomainService {
     }
 
     @Transactional(readOnly = true)
-    public List<DomainOption> usable(ViewContext context, String coId, String keyword) {
+    public List<DomainOption> usable(ViewContext context, String coId, String keyword, boolean includeWaiting) {
         requireMember(context, coId);
         List<DomainOption> options = new ArrayList<>();
-        for (StdDomainRow row : domainMapper.findUsable(coId, likeKey(keyword))) {
+        for (StdDomainRow row : domainMapper.findUsable(coId, likeKey(keyword), includeWaiting)) {
             options.add(new DomainOption(row.domainNo, row.domainNm, format(row), row.dataTypeCd, row.domainLenth,
-                    row.domainScale));
+                    row.domainScale, "WAIT".equals(row.stdStatCd)));
         }
         return options;
     }
@@ -191,7 +191,23 @@ public class DomainService {
         List<CodeValueRow> values = codeValues(domain, form.codeValues());
         companyMapper.lockById(coId);
         checkNewName(coId, domain.domainNm);
+        domain.stdStatCd = "WAIT";
+        insert(domain, values, context.userNo, LocalDateTime.now(clock));
         return saveRequest(context, coId, false, form.requestReason(), domain, values);
+    }
+
+    /** 등록 신청 승인: 승인 대기 도메인을 사용 상태로 바꾼다 */
+    @Transactional
+    public void activate(ViewContext context, String coId, Long domainNo) {
+        requireWriter(context, coId);
+        StdDomainRow domain = domainMapper.lockById(domainNo);
+        if (domain == null || !domain.coId.equals(coId)) {
+            throw notFound(MISSING);
+        }
+        if (!"WAIT".equals(domain.stdStatCd)) {
+            throw conflict("승인 대기 중인 도메인이 아닙니다.");
+        }
+        domainMapper.activate(domainNo, context.userNo, LocalDateTime.now(clock));
     }
 
     @Transactional
@@ -252,8 +268,9 @@ public class DomainService {
     }
 
     private void checkNewName(String coId, String name) {
-        if (domainMapper.findByName(coId, name) != null) {
-            throw conflict(DUPLICATE);
+        StdDomainRow existing = domainMapper.findByName(coId, name);
+        if (existing != null) {
+            throw conflict("WAIT".equals(existing.stdStatCd) ? WAITING : DUPLICATE);
         }
         if (requestMapper.countWaitingName(RequestRow.KIND_DOMAIN, coId, name) > 0) {
             throw conflict(WAITING);
@@ -458,6 +475,9 @@ public class DomainService {
         }
         if ("DISCARDED".equals(row.stdStatCd)) {
             throw conflict("폐기한 도메인입니다.");
+        }
+        if ("WAIT".equals(row.stdStatCd)) {
+            throw conflict("승인 대기 중인 도메인입니다. 승인된 뒤에 다시 시도하세요.");
         }
         return row;
     }

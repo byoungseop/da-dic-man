@@ -126,7 +126,7 @@ export const termPopup = async ({ company, isApprover, onChanged }) => {
   });
 
   const open = async (term) => {
-    const result = await api('GET', `${company}/domains?usable=true`);
+    const result = await api('GET', `${company}/domains?usable=true&waiting=true`);
     domains = result.ok ? result.data : [];
     editing = term;
     composedKey = wordKey(term ? term.wordInput : '');
@@ -139,7 +139,11 @@ export const termPopup = async ({ company, isApprover, onChanged }) => {
     field('termEngName').value = term ? term.termEngNm : '';
     field('termDefinition').value = (term && term.definition) || '';
     domainBox.setItems(
-      domains.map((domain) => ({ value: domain.domainNo, label: domain.domainNm, sub: domain.format })),
+      domains.map((domain) => ({
+        value: domain.domainNo,
+        label: domain.waiting ? `${domain.domainNm} (승인대기)` : domain.domainNm,
+        sub: domain.format,
+      })),
     );
     domainBox.value = term ? term.domainNo : '';
     const inUse = Boolean(term) && term.inUse;

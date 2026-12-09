@@ -24,7 +24,7 @@
 
     <sql id="listWhere">
         where d.co_id = #{coId}
-          and d.std_stat_cd &lt;&gt; 'DISCARDED'
+          and d.std_stat_cd = 'ACTIVE'
         <if test="name != null">
           and d.domain_nm ilike '%' || #{name} || '%' escape '\'
         </if>
@@ -60,7 +60,12 @@
         select <include refid="domainColumns"/>
         <include refid="domainFrom"/>
          where d.co_id = #{coId}
+        <if test="includeWaiting">
+           and d.std_stat_cd in ('ACTIVE', 'WAIT')
+        </if>
+        <if test="!includeWaiting">
            and d.std_stat_cd = 'ACTIVE'
+        </if>
         <if test="name != null">
            and d.domain_nm ilike '%' || #{name} || '%' escape '\'
         </if>
@@ -92,7 +97,7 @@
         <include refid="domainFrom"/>
          where d.co_id = #{coId}
            and d.domain_nm = #{domainNm}
-           and d.std_stat_cd &lt;&gt; 'DISCARDED'
+           and d.std_stat_cd in ('ACTIVE', 'WAIT')
     </select>
 
     <select id="countClassification" resultType="int">
@@ -137,6 +142,16 @@
 
     <update id="discard">
         update tb_st_domain set std_stat_cd = 'DISCARDED', mod_dttm = #{now}, mod_user_no = #{userNo} where domain_no = #{domainNo}
+    </update>
+
+    <update id="activate">
+        update tb_st_domain set std_stat_cd = 'ACTIVE', mod_dttm = #{now}, mod_user_no = #{userNo}
+         where domain_no = #{domainNo} and std_stat_cd = 'WAIT'
+    </update>
+
+    <update id="discardWaiting">
+        update tb_st_domain set std_stat_cd = 'DISCARDED', mod_dttm = #{now}, mod_user_no = #{userNo}
+         where domain_no = #{domainNo} and std_stat_cd = 'WAIT'
     </update>
 
     <select id="findCodeValues" resultType="dadic.dictionary.row.CodeValueRow">

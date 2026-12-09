@@ -49,8 +49,8 @@ public class DomainApiController {
 
     @GetMapping(params = "usable=true")
     public List<DomainOption> usable(@PathVariable String coId, @RequestParam(required = false) String keyword,
-            HttpServletRequest request) {
-        return domainService.usable(ViewContext.from(request), coId, keyword);
+            @RequestParam(defaultValue = "false") boolean waiting, HttpServletRequest request) {
+        return domainService.usable(ViewContext.from(request), coId, keyword, waiting);
     }
 
     @GetMapping("/{domainNo}")

@@ -14,7 +14,7 @@
     <sql id="domainWhere">
         where d.co_id = #{coId}
           and d.domain_grp_cd = 'CODE'
-          and d.std_stat_cd &lt;&gt; 'DISCARDED'
+          and d.std_stat_cd = 'ACTIVE'
         <if test="key != null">
           and (d.domain_nm ilike '%' || #{key} || '%' escape '\'
                or exists (select 1 from tb_st_cd_valid_val v
@@ -93,7 +93,7 @@
         select d.domain_nm as domain_nm, <include refid="valueColumns"/>
         <include refid="valueFrom"/>
         join tb_st_domain d on d.domain_no = v.domain_no
-         where d.co_id = #{coId} and d.domain_grp_cd = 'CODE' and d.std_stat_cd &lt;&gt; 'DISCARDED'
+         where d.co_id = #{coId} and d.domain_grp_cd = 'CODE' and d.std_stat_cd = 'ACTIVE'
         <if test="key != null">
            and (d.domain_nm ilike '%' || #{key} || '%' escape '\'
                 or v.cd_val ilike '%' || #{key} || '%' escape '\'

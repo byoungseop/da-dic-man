@@ -118,6 +118,10 @@ public class StandardRequestService {
             requestMapper.setDomainRqtTarget(request.rqtNo, saved.domainNo());
             return;
         }
+        if (!RequestRow.SP_CHANGE.equals(request.rqtSpCd)) {
+            domainService.activate(context, request.coId, rqt.domainNo);
+            return;
+        }
         DomainDetail current = domainService.detail(context, request.coId, rqt.domainNo);
         domainService.update(context, request.coId, rqt.domainNo, domainForm(rqt, List.of(), current.version(), null));
         requestMapper.tagHist(request.rqtNo, RequestRow.KIND_DOMAIN, rqt.domainNo, mark);
@@ -149,14 +153,21 @@ public class StandardRequestService {
         }
     }
 
-    /** 등록 신청이 반려·취소되면 신청 때 만든 승인 대기 단어를 폐기한다 */
+    /** 등록 신청이 반려·취소되면 신청 때 만든 승인 대기 단어·도메인을 폐기한다 */
     public void discardCreated(RequestRow request, Long userNo, LocalDateTime now) {
-        if (!RequestRow.KIND_WORD.equals(request.rqtKindCd) || RequestRow.SP_CHANGE.equals(request.rqtSpCd)) {
+        if (RequestRow.SP_CHANGE.equals(request.rqtSpCd)) {
             return;
         }
-        WordRow rqt = requestMapper.findWordRqt(request.rqtNo);
-        if (rqt.wordNo != null) {
-            wordMapper.discardWaiting(rqt.wordNo, userNo, now);
+        if (RequestRow.KIND_WORD.equals(request.rqtKindCd)) {
+            WordRow rqt = requestMapper.findWordRqt(request.rqtNo);
+            if (rqt.wordNo != null) {
+                wordMapper.discardWaiting(rqt.wordNo, userNo, now);
+            }
+        } else if (RequestRow.KIND_DOMAIN.equals(request.rqtKindCd)) {
+            StdDomainRow rqt = requestMapper.findDomainRqt(request.rqtNo);
+            if (rqt.domainNo != null) {
+                domainMapper.discardWaiting(rqt.domainNo, userNo, now);
+            }
         }
     }
 
@@ -209,6 +220,10 @@ public class StandardRequestService {
                 if (WordRow.STAT_DISCARDED.equals(word.stdStatCd)) {
                     lines.add(new Line(TERM, "승인 불가", null, "구성 단어 반려됨: " + word.wordKornm));
                 }
+            }
+            StdDomainRow chosen = domain == null && rqt.domainNo != null ? domainMapper.findById(rqt.domainNo) : null;
+            if (chosen != null && "DISCARDED".equals(chosen.stdStatCd)) {
+                lines.add(new Line(TERM, "승인 불가", null, "도메인 반려됨: " + chosen.domainNm));
             }
         }
         if (!change) {
@@ -324,7 +339,8 @@ public class StandardRequestService {
             }
             case RequestRow.KIND_DOMAIN -> {
                 StdDomainRow rqt = requestMapper.findDomainRqt(request.rqtNo);
-                return new Resubmit(rqt.domainNo, domainForm(rqt, requestMapper.findCodeValueRqt(request.rqtNo), null,
+                Long targetNo = RequestRow.SP_CHANGE.equals(request.rqtSpCd) ? rqt.domainNo : null;
+                return new Resubmit(targetNo, domainForm(rqt, requestMapper.findCodeValueRqt(request.rqtNo), null,
                         request.rqtResnCnts), null);
             }
             default -> {
