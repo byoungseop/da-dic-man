@@ -144,6 +144,8 @@
 | POST, PUT, DELETE | `/api/companies/{회사ID}/tables/{번호}/indexes[/{번호}]` | 인덱스 저장·삭제 | U | 작업 회사, 등록한 테이블만. 같은 테이블의 다른 인덱스나 PK와 컬럼 구성(컬럼·순서·정렬)이 같으면 409(4-2 14절) |
 | POST, PUT, DELETE | `/api/companies/{회사ID}/tables/{번호}/foreign-keys[/{번호}]` | 외래키 저장·삭제 | U | 작업 회사, 등록한 테이블만 |
 | POST | `/api/companies/{회사ID}/column-validations` | 편집 화면 표준 점검(채움 값 반환) | U | 저장하지 않음. 한 번에 컬럼 1,000개까지. 테이블 저장·임시저장도 테이블당 1,000개까지(삭제 표시한 컬럼 제외) |
+| GET | `/api/companies/{회사ID}/table-bulk-check` | 표준 일괄 점검 결과 | A | sysNo 필수, 저장하지 않음. 등록 테이블만 점검하고 수정 중인 테이블은 건수만 돌려줌. 결과는 1,000건까지 |
+| POST | `/api/companies/{회사ID}/table-bulk-check/links` | 표준 일괄 점검의 용어 연결 적용 | A | 본문 sysNo, links(테이블·컬럼·용어 번호) 1,000건까지. 건너뛴 건수를 돌려줌 |
 | POST | `/api/companies/{회사ID}/standard-marks` | 목록·상세 표준 점검(표시 갱신) | U | LR-33 |
 | GET | `/api/companies/{회사ID}/drafts` | 임시저장 관리 목록(SC-47) | A |  |
 | GET | `/api/companies/{회사ID}/drafts/{임시번호}` | 임시저장 내용 | U | 작업 사용자·A |

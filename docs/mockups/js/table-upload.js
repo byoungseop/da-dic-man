@@ -97,6 +97,11 @@
   };
 
   $("#checkUpload").addEventListener("click", () => {
+    /* 2026-12-09 대상 시스템을 고르지 않으면 점검하지 않음 */
+    if (!$("#uploadSystem").value) {
+      alert("대상 시스템을 선택하세요.");
+      return;
+    }
     // "Column Notes"는 설명 뒤에 덧붙인다
     const row = (table, tableEng, name, eng = "", type = "", extra = {}) => {
       const item = { table, tableEng, tableDef: "", pk: "", name, eng, domain: "", type, notNull: "0", def: "-", desc: "", notes: "", ...extra };

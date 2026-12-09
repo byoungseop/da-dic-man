@@ -19,6 +19,7 @@
       <span id="total" class="hint"></span>
       <button class="primary right" id="newTable">테이블 등록</button>
       <span id="excelMenu"></span>
+      <button id="bulkCheckButton" th:if="${ctx.role == 'APPROVER' || ctx.role == 'ADMIN'}">표준 일괄 점검</button>
       <button id="ddlButton" th:if="${ctx.role == 'APPROVER' || ctx.role == 'ADMIN'}">DDL 생성</button>
     </div>
     <div class="vscroll" id="tableScroll">
@@ -34,6 +35,7 @@
   <th:block th:replace="~{dictionary/popup/excel-upload :: excelUploadDialog}"></th:block>
   <th:block th:replace="~{dictionary/popup/excel-download :: excelDownloadDialog}"></th:block>
   <th:block th:replace="~{schema/popup/ddl :: ddlDialog}"></th:block>
+  <th:block th:replace="~{schema/popup/bulk-check :: bulkCheckDialog}"></th:block>
 
   <script type="module" th:src="@{/js/tables.js}"></script>
 </main>
