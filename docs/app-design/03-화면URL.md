@@ -61,6 +61,7 @@
 - 팝업(SC-04, 22, 24, 26, 29, 30, 41~46, 48, 51, 62, 71, 75)은 URL을 두지 않고 부르는 화면의 템플릿 조각으로 둔다. 여러 화면이 쓰는 팝업은 한 조각을 함께 쓴다.
 - 메뉴 경로는 초기 데이터에 넣은 값과 같다. SC-52는 나중에 더해 기존 DB에는 `06-alter-20261206.sql`을, SC-27(유효값)은 `07-alter-20261206.sql`을, SC-31(업무용어)은 `16-alter-20261208.sql`을 실행한다.
 - 화면 스크립트는 `static/js/{템플릿 이름}.js`다.
+- 화면 제목 옆의 도움말 버튼은 화면마다 `GET /manuals/{메뉴}`를 새 탭으로 연다(3.1, 02 공통 구조 8.1). 대응하는 화면은 위 표의 SC-10~SC-72와 SC-03의 16개다(SC-01, 02 제외).
 
 ## 3. 요청
 
@@ -79,6 +80,7 @@
 | PUT | `/api/session/company` | 작업 회사 선택 | L | 유효한 소속 |
 | POST | `/api/session/extensions` | 세션 연장(R-M-17) | L |  |
 | GET | `/api/codes/{코드그룹ID}` | 콤보 값(DBMS, 도메인 그룹·분류, 데이터타입 등) | L | 사용 중인 코드만. 상위 코드값 포함 |
+| GET | `/manuals/{메뉴}` | 화면별 설명서 PDF(도움말 버튼) | L | 메뉴: `portal`, `search`, `words`, `domains`, `terms`, `code-values`, `bis-terms`, `tables`, `drafts`, `advices`, `excel-errors`, `my-requests`, `approvals`, `users`, `companies`, `profile`. 작업 회사의 APPROVER 이상이면 운영자용, 아니면 사용자용 PDF. 모르는 메뉴, 사용자에게 없는 운영자 전용 메뉴(`drafts`, `approvals`, `users`, `companies`)는 404 |
 
 ### 3.2 포털·통합검색
 
@@ -139,7 +141,7 @@
 | PUT | `/api/companies/{회사ID}/tables/{번호}` | 수정 등록(병합) | U | 작업 사용자, 버전번호(LR-13) |
 | DELETE | `/api/companies/{회사ID}/tables/{번호}?version=` | 삭제 | U | 다른 사용자 수정 중이면 거부(LR-17) |
 | GET | `/api/companies/{회사ID}/tables/{번호}/keys`, `/key-columns` | FK/인덱스 팝업, 참조 컬럼 목록 | U | 수정 중인 테이블의 팝업은 409 |
-| POST, PUT, DELETE | `/api/companies/{회사ID}/tables/{번호}/indexes[/{번호}]` | 인덱스 저장·삭제 | U | 작업 회사, 등록한 테이블만 |
+| POST, PUT, DELETE | `/api/companies/{회사ID}/tables/{번호}/indexes[/{번호}]` | 인덱스 저장·삭제 | U | 작업 회사, 등록한 테이블만. 같은 테이블의 다른 인덱스나 PK와 컬럼 구성(컬럼·순서·정렬)이 같으면 409(4-2 14절) |
 | POST, PUT, DELETE | `/api/companies/{회사ID}/tables/{번호}/foreign-keys[/{번호}]` | 외래키 저장·삭제 | U | 작업 회사, 등록한 테이블만 |
 | POST | `/api/companies/{회사ID}/column-validations` | 편집 화면 표준 점검(채움 값 반환) | U | 저장하지 않음. 한 번에 컬럼 1,000개까지. 테이블 저장·임시저장도 테이블당 1,000개까지(삭제 표시한 컬럼 제외) |
 | POST | `/api/companies/{회사ID}/standard-marks` | 목록·상세 표준 점검(표시 갱신) | U | LR-33 |
