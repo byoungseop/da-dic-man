@@ -15,7 +15,7 @@
 
     <sql id="domainWhere">
          where d.co_id = #{coId}
-           and d.std_stat_cd &lt;&gt; 'DISCARDED'
+           and d.std_stat_cd = 'ACTIVE'
         <if test="keyword != null">
            and d.domain_nm ilike '%' || #{keyword} || '%' escape '\'
         </if>

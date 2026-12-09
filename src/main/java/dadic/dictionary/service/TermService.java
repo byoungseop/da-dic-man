@@ -216,7 +216,7 @@ public class TermService {
         TermRow term = newTerm(coId, wordNos, form, false);
         LocalDateTime now = LocalDateTime.now(clock);
         term.domainNo = form.newDomain() == null
-                ? lockUsableDomain(coId, form.domainNo()).domainNo
+                ? lockUsableDomain(coId, form.domainNo(), false).domainNo
                 : createDomain(coId, term.trmNm, form.newDomain(), context.userNo, now);
         try {
             termMapper.insertTerm(term, context.userNo, now);
@@ -340,7 +340,7 @@ public class TermService {
 
     private void requireActiveDomain(String coId, Long domainNo) {
         StdDomainRow domain = domainNo == null ? null : domainMapper.findById(domainNo);
-        if (domain == null || !domain.coId.equals(coId) || !"ACTIVE".equals(domain.stdStatCd)) {
+        if (domain == null || !domain.coId.equals(coId) || "DISCARDED".equals(domain.stdStatCd)) {
             throw badRequest("사용할 수 없는 도메인입니다.");
         }
     }
@@ -350,7 +350,7 @@ public class TermService {
         StdDomainRow newDomain = null;
         List<CodeValueRow> values = List.of();
         if (form.newDomain() == null) {
-            term.domainNo = lockUsableDomain(coId, form.domainNo()).domainNo;
+            term.domainNo = lockUsableDomain(coId, form.domainNo(), true).domainNo;
         } else {
             requireFreeDomainName(coId, term.trmNm);
             newDomain = domainService.validated(coId, term.trmNm, form.newDomain());
@@ -402,7 +402,7 @@ public class TermService {
         // 잠금 순서는 단어, 도메인, 용어다(LR-02)
         List<WordRow> words = wordsChanged ? lockWords(coId, wordNos, false) : oldWords;
         if (domainChanged && form.newDomain() == null) {
-            lockUsableDomain(coId, form.domainNo());
+            lockUsableDomain(coId, form.domainNo(), false);
         }
         TermRow before = termMapper.lockById(trmNo);
         if (TermRow.STAT_DISCARDED.equals(before.stdStatCd)) {
@@ -512,10 +512,17 @@ public class TermService {
         return words;
     }
 
-    private StdDomainRow lockUsableDomain(String coId, Long domainNo) {
+    private StdDomainRow lockUsableDomain(String coId, Long domainNo, boolean allowWaitingDomain) {
         StdDomainRow domain = domainMapper.lockShare(domainNo);
-        if (domain == null || !domain.coId.equals(coId) || !"ACTIVE".equals(domain.stdStatCd)) {
+        if (domain == null || !domain.coId.equals(coId)) {
             throw badRequest("사용할 수 없는 도메인입니다.");
+        }
+        boolean waiting = "WAIT".equals(domain.stdStatCd);
+        if (waiting && !allowWaitingDomain) {
+            throw badRequest("도메인 '" + domain.domainNm + "'이(가) 승인 대기 중입니다. 도메인을 먼저 승인하세요.");
+        }
+        if (!waiting && !"ACTIVE".equals(domain.stdStatCd)) {
+            throw badRequest("도메인 '" + domain.domainNm + "'이(가) 반려되어 승인할 수 없습니다.");
         }
         return domain;
     }

@@ -297,6 +297,9 @@ public class CodeValueService {
         if ("DISCARDED".equals(row.stdStatCd)) {
             throw conflict("폐기한 도메인입니다.");
         }
+        if ("WAIT".equals(row.stdStatCd)) {
+            throw conflict("승인 대기 중인 도메인입니다. 승인된 뒤에 다시 시도하세요.");
+        }
         if (!StdDomainRow.GROUP_CODE.equals(row.domainGrpCd)) {
             throw badRequest("코드 그룹 도메인만 유효값을 가질 수 있습니다.");
         }

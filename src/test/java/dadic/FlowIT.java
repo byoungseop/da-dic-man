@@ -1214,6 +1214,31 @@ class FlowIT {
         assertEquals("WAIT", requestStatus(waitingTerm));
         assertEquals(200, handle(admin, waitingTerm, reject));
 
+        String pendingDomain = asked("{\"domainNm\":\"대기도메인\",\"groupCd\":\"NO\",\"classCd\":\"NO\","
+                + "\"dataTypeCd\":\"NUMERIC\",\"length\":5,\"unit\":\"개\"}");
+        long waitingDomainRqt = requested(reader, domains, pendingDomain);
+        long waitingDomain = jdbc.queryForObject(
+                "select domain_no from tb_st_domain where domain_nm = '대기도메인' and std_stat_cd = 'WAIT'", Long.class);
+        assertEquals(1, count("tb_rq_domain_rqt where rqt_no = " + waitingDomainRqt + " and domain_no = " + waitingDomain));
+        assertTrue(!body(reader, domains).contains("대기도메인"));
+        assertTrue(!body(reader, domains + "?usable=true").contains("대기도메인"));
+        assertTrue(body(reader, domains + "?usable=true&waiting=true").contains("대기도메인"));
+        assertEquals(409, sendJson(post(domains), admin, pendingDomain).getResponse().getStatus());
+        long domainTerm = requested(reader, terms, asked("{\"wordNos\":[" + wordNo("합계액") + "],\"domainNo\":"
+                + waitingDomain + "}"));
+        assertEquals(409, handle(admin, domainTerm, approve));
+        assertEquals(200, handle(admin, waitingDomainRqt, reject));
+        assertEquals("DISCARDED", jdbc.queryForObject("select std_stat_cd from tb_st_domain where domain_no = ?",
+                String.class, waitingDomain));
+        assertTrue(body(admin, "/api/requests/" + domainTerm).contains("승인 불가"));
+        assertEquals(409, handle(admin, domainTerm, approve));
+        assertEquals(200, handle(admin, domainTerm, reject));
+        long canceledDomain = requested(reader, domains, asked("{\"domainNm\":\"취소도메인\",\"groupCd\":\"NO\","
+                + "\"classCd\":\"NO\",\"dataTypeCd\":\"NUMERIC\",\"length\":5}"));
+        assertEquals(200, handle(reader, canceledDomain, "{\"status\":\"CANCELED\"}"));
+        assertEquals("DISCARDED", jdbc.queryForObject("select std_stat_cd from tb_st_domain where domain_nm = '취소도메인'",
+                String.class));
+
         assertTrue(body(reader, "/api/requests?view=mine&category=STANDARD").contains("일괄일"));
         assertTrue(body(admin, "/api/requests?view=approval&category=STANDARD&status=WAIT").contains("충돌"));
         for (String path : new String[] { "/my-requests", "/words", "/domains", "/terms", "/portal" }) {
@@ -1793,7 +1818,10 @@ class FlowIT {
                 .with(csrf()).session(user)).andReturn().getResponse().getStatus());
         assertTrue(has(upload(user, url, "domains.xlsx", requestFile, "신규 업로드"), "\"registered\":1"));
         assertEquals(requests + 1, jdbc.queryForObject("select count(*) from tb_rq_rqt", Integer.class));
-        assertEquals(0, jdbc.queryForObject("select count(*) from tb_st_domain where domain_nm = '업로드사용자'", Integer.class));
+        assertEquals(0, jdbc.queryForObject("select count(*) from tb_st_domain where domain_nm = '업로드사용자' and std_stat_cd = 'ACTIVE'",
+                Integer.class));
+        assertEquals(1, jdbc.queryForObject("select count(*) from tb_st_domain where domain_nm = '업로드사용자' and std_stat_cd = 'WAIT'",
+                Integer.class));
     }
 
     @Test

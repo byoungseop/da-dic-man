@@ -444,7 +444,7 @@ public class TableService {
         }
         for (Long domainNo : domainNos) {
             StdDomainRow domain = domainMapper.lockShare(domainNo);
-            if (domain == null || !domain.coId.equals(coId) || "DISCARDED".equals(domain.stdStatCd)) {
+            if (domain == null || !domain.coId.equals(coId) || !"ACTIVE".equals(domain.stdStatCd)) {
                 throw badRequest("없는 도메인입니다.");
             }
         }

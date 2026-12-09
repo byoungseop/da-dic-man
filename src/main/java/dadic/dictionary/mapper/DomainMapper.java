@@ -22,7 +22,8 @@ public interface DomainMapper {
     List<StdDomainRow> findExport(@Param("coId") String coId, @Param("name") String name,
             @Param("groupCd") String groupCd, @Param("classCd") String classCd);
 
-    List<StdDomainRow> findUsable(@Param("coId") String coId, @Param("name") String name);
+    List<StdDomainRow> findUsable(@Param("coId") String coId, @Param("name") String name,
+            @Param("includeWaiting") boolean includeWaiting);
 
     StdDomainRow findById(@Param("domainNo") Long domainNo);
 
@@ -43,6 +44,11 @@ public interface DomainMapper {
             @Param("now") LocalDateTime now);
 
     void discard(@Param("domainNo") Long domainNo, @Param("userNo") Long userNo, @Param("now") LocalDateTime now);
+
+    int activate(@Param("domainNo") Long domainNo, @Param("userNo") Long userNo, @Param("now") LocalDateTime now);
+
+    int discardWaiting(@Param("domainNo") Long domainNo, @Param("userNo") Long userNo,
+            @Param("now") LocalDateTime now);
 
     List<CodeValueRow> findCodeValues(@Param("domainNo") Long domainNo);
 

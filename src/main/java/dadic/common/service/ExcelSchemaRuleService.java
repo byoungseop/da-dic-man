@@ -385,8 +385,8 @@ public class ExcelSchemaRuleService {
         String domainName = NamePolicy.normalize(values.get("도메인"));
         if (!domainName.isEmpty()) {
             StdDomainRow domain = domainMapper.findByName(coId, domainName);
-            if (domain == null) {
-                throw new Fail("없거나 폐기한 도메인입니다: " + domainName);
+            if (domain == null || !"ACTIVE".equals(domain.stdStatCd)) {
+                throw new Fail("없거나 폐기·승인 대기 중인 도메인입니다: " + domainName);
             }
             col.domainNo = domain.domainNo;
         } else if (create && term != null) {
