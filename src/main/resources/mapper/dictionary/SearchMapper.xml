@@ -5,7 +5,7 @@
     <sql id="wordWhere">
           from tb_st_word w
          where w.co_id = #{coId}
-           and w.std_stat_cd &lt;&gt; 'DISCARDED'
+           and w.std_stat_cd = 'ACTIVE'
         <if test="keyword != null">
            and (w.word_kornm ilike '%' || #{keyword} || '%' escape '\'
                 or w.eng_abbr_nm ilike '%' || #{keyword} || '%' escape '\'

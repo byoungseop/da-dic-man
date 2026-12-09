@@ -255,7 +255,34 @@ public class WordService {
         List<String> forbidden = forbiddenWords(form.forbiddenWords());
         companyMapper.lockById(coId);
         checkNewName(coId, word.wordKornm, forbidden);
+        word.stdStatCd = WordRow.STAT_WAIT;
+        word.frstSeqno = 0;
+        try {
+            wordMapper.insertWord(word, context.userNo, LocalDateTime.now(clock));
+        } catch (DuplicateKeyException e) {
+            throw conflict(DUPLICATE);
+        }
+        for (String item : forbidden) {
+            wordMapper.insertForbidden(word.wordNo, item);
+        }
         return saveRequest(context, coId, false, form.requestReason(), word, forbidden);
+    }
+
+    /** 등록 신청 승인: 승인 대기 단어를 사용 상태로 바꾸고 이음동의어 끝 순번을 준다 */
+    @Transactional
+    public void activate(ViewContext context, String coId, Long wordNo) {
+        requireWriter(context, coId);
+        WordRow word = wordMapper.lockById(wordNo);
+        if (word == null || !word.coId.equals(coId)) {
+            throw notFound(MISSING);
+        }
+        if (!WordRow.STAT_WAIT.equals(word.stdStatCd)) {
+            throw conflict("승인 대기 중인 단어가 아닙니다.");
+        }
+        List<WordRow> group = wordMapper.findByAbbr(coId, word.engAbbrNm);
+        LocalDateTime now = LocalDateTime.now(clock);
+        wordMapper.activate(wordNo, group.size() + 1, context.userNo, now);
+        renumber(coId, group, context.userNo, now);
     }
 
     @Transactional
@@ -325,8 +352,9 @@ public class WordService {
     }
 
     private void checkNewName(String coId, String wordNm, List<String> forbidden) {
-        if (!wordMapper.findByNames(coId, List.of(wordNm)).isEmpty()) {
-            throw conflict(DUPLICATE);
+        List<WordRow> existing = wordMapper.findByNames(coId, List.of(wordNm));
+        if (!existing.isEmpty()) {
+            throw conflict(WordRow.STAT_WAIT.equals(existing.get(0).stdStatCd) ? WAITING : DUPLICATE);
         }
         if (requestMapper.countWaitingName(RequestRow.KIND_WORD, coId, wordNm) > 0) {
             throw conflict(WAITING);
@@ -374,6 +402,9 @@ public class WordService {
         }
         if (WordRow.STAT_DISCARDED.equals(row.stdStatCd)) {
             throw conflict("폐기한 단어입니다.");
+        }
+        if (WordRow.STAT_WAIT.equals(row.stdStatCd)) {
+            throw conflict("승인 대기 중인 단어입니다. 승인된 뒤에 다시 시도하세요.");
         }
         return row;
     }

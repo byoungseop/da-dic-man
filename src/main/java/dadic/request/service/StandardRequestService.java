@@ -1,5 +1,6 @@
 package dadic.request.service;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -100,6 +101,10 @@ public class StandardRequestService {
             requestMapper.setWordRqtTarget(request.rqtNo, saved.wordNo());
             return;
         }
+        if (!RequestRow.SP_CHANGE.equals(request.rqtSpCd)) {
+            wordService.activate(context, request.coId, rqt.wordNo);
+            return;
+        }
         WordDetail current = wordService.detail(context, request.coId, rqt.wordNo);
         wordService.update(context, request.coId, rqt.wordNo, wordForm(rqt, forbidden, current.version(), null));
         requestMapper.tagHist(request.rqtNo, RequestRow.KIND_WORD, rqt.wordNo, mark);
@@ -141,6 +146,17 @@ public class StandardRequestService {
         requestMapper.setTermRqtTarget(request.rqtNo, saved.trmNo(), saved.domainNo());
         if (domain != null) {
             requestMapper.setDomainRqtTarget(request.rqtNo, saved.domainNo());
+        }
+    }
+
+    /** 등록 신청이 반려·취소되면 신청 때 만든 승인 대기 단어를 폐기한다 */
+    public void discardCreated(RequestRow request, Long userNo, LocalDateTime now) {
+        if (!RequestRow.KIND_WORD.equals(request.rqtKindCd) || RequestRow.SP_CHANGE.equals(request.rqtSpCd)) {
+            return;
+        }
+        WordRow rqt = requestMapper.findWordRqt(request.rqtNo);
+        if (rqt.wordNo != null) {
+            wordMapper.discardWaiting(rqt.wordNo, userNo, now);
         }
     }
 
@@ -188,6 +204,13 @@ public class StandardRequestService {
         Map<String, String> wanted = values(rqt.trmEngNm, requestMapper.findTermRqtWords(request.rqtNo),
                 domain == null ? rqt.domainNm : rqt.trmNm + " (새 도메인)", rqt.definCnts);
         List<Line> lines = new ArrayList<>();
+        if (RequestRow.STAT_WAIT.equals(request.rqtStatCd)) {
+            for (WordRow word : requestMapper.findTermRqtWords(request.rqtNo)) {
+                if (WordRow.STAT_DISCARDED.equals(word.stdStatCd)) {
+                    lines.add(new Line(TERM, "승인 불가", null, "구성 단어 반려됨: " + word.wordKornm));
+                }
+            }
+        }
         if (!change) {
             wanted.put("용어명", rqt.trmNm);
             lines.addAll(registered(TERM, wanted, "용어명"));
@@ -296,7 +319,8 @@ public class StandardRequestService {
             case RequestRow.KIND_WORD -> {
                 WordRow rqt = requestMapper.findWordRqt(request.rqtNo);
                 String forbidden = String.join(", ", requestMapper.findWordRqtForbidden(request.rqtNo));
-                return new Resubmit(rqt.wordNo, wordForm(rqt, forbidden, null, request.rqtResnCnts), null);
+                Long targetNo = RequestRow.SP_CHANGE.equals(request.rqtSpCd) ? rqt.wordNo : null;
+                return new Resubmit(targetNo, wordForm(rqt, forbidden, null, request.rqtResnCnts), null);
             }
             case RequestRow.KIND_DOMAIN -> {
                 StdDomainRow rqt = requestMapper.findDomainRqt(request.rqtNo);

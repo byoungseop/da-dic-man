@@ -48,6 +48,12 @@ public interface WordMapper {
 
     void discard(@Param("wordNo") Long wordNo, @Param("modUserNo") Long modUserNo, @Param("now") LocalDateTime now);
 
+    int activate(@Param("wordNo") Long wordNo, @Param("frstSeqno") int frstSeqno, @Param("modUserNo") Long modUserNo,
+            @Param("now") LocalDateTime now);
+
+    int discardWaiting(@Param("wordNo") Long wordNo, @Param("modUserNo") Long modUserNo,
+            @Param("now") LocalDateTime now);
+
     void insertForbidden(@Param("wordNo") Long wordNo, @Param("fbwordNm") String fbwordNm);
 
     void deleteForbidden(@Param("wordNo") Long wordNo);

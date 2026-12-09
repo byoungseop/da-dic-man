@@ -1175,9 +1175,10 @@ class FlowIT {
         long canceled = requested(reader, words, asked(word("취소", "CNCL", "")));
         assertEquals(200, handle(reader, canceled, "{\"status\":\"CANCELED\"}"));
         assertEquals("CANCELED", requestStatus(canceled));
+        assertEquals("DISCARDED", jdbc.queryForObject("select std_stat_cd from tb_st_word where word_kornm = '취소'", String.class));
 
         long conflict = requested(reader, words, asked(word("충돌", "CLSH", "")));
-        jdbc.update("update tb_st_word set word_kornm = '충돌' where word_no = ?", qty);
+        jdbc.update("update tb_st_word set std_stat_cd = 'DISCARDED' where word_kornm = '충돌' and std_stat_cd = 'WAIT'");
         assertEquals(409, handle(admin, conflict, approve));
         assertEquals("WAIT", requestStatus(conflict));
 
@@ -1194,6 +1195,24 @@ class FlowIT {
         assertEquals("APPROVED", requestStatus(first));
         assertEquals("APPROVED", requestStatus(second));
         assertEquals("WAIT", requestStatus(conflict));
+
+        long waitingRqt = requested(reader, words,
+                "{\"wordNm\":\"대기액\",\"engAbbrNm\":\"WAITAMT\",\"classWordYn\":\"Y\",\"domainClasfCd\":\"AMT\",\"requestReason\":\"r\"}");
+        long waitingWord = jdbc.queryForObject(
+                "select word_no from tb_st_word where word_kornm = '대기액' and std_stat_cd = 'WAIT'", Long.class);
+        assertEquals(1, count("tb_rq_word_rqt where rqt_no = " + waitingRqt + " and word_no = " + waitingWord));
+        assertTrue(!body(reader, words).contains("대기액"));
+        assertEquals(409, sendJson(post(words), reader, asked(word("대기액", "WAITAMT", ""))).getResponse().getStatus());
+        long waitingTerm = requested(reader, terms, asked("{\"wordNos\":[" + waitingWord + "],\"domainNo\":"
+                + no("domain_no", "tb_st_domain", "domain_nm", "수량번호") + "}"));
+        assertEquals(409, handle(admin, waitingTerm, approve));
+        assertEquals(200, handle(admin, waitingRqt, reject));
+        assertEquals("DISCARDED", jdbc.queryForObject("select std_stat_cd from tb_st_word where word_no = ?", String.class,
+                waitingWord));
+        assertTrue(body(admin, "/api/requests/" + waitingTerm).contains("승인 불가"));
+        assertEquals(409, handle(admin, waitingTerm, approve));
+        assertEquals("WAIT", requestStatus(waitingTerm));
+        assertEquals(200, handle(admin, waitingTerm, reject));
 
         assertTrue(body(reader, "/api/requests?view=mine&category=STANDARD").contains("일괄일"));
         assertTrue(body(admin, "/api/requests?view=approval&category=STANDARD&status=WAIT").contains("충돌"));
@@ -1694,7 +1713,10 @@ class FlowIT {
                 .with(csrf()).session(user)).andReturn().getResponse().getStatus());
         assertTrue(has(upload(user, url, "words.xlsx", requestFile, "신규 업로드"), "\"registered\":1"));
         assertEquals(requests + 1, jdbc.queryForObject("select count(*) from tb_rq_rqt", Integer.class));
-        assertEquals(0, jdbc.queryForObject("select count(*) from tb_st_word where word_kornm = '업로드D'", Integer.class));
+        assertEquals(0, jdbc.queryForObject("select count(*) from tb_st_word where word_kornm = '업로드D' and std_stat_cd = 'ACTIVE'",
+                Integer.class));
+        assertEquals(1, jdbc.queryForObject("select count(*) from tb_st_word where word_kornm = '업로드D' and std_stat_cd = 'WAIT'",
+                Integer.class));
         String errors = "/api/companies/ITM/excel-errors";
         String adminErrors = body(admin, errors + "/words");
         assertTrue(has(adminErrors, "\"total\":15") && adminErrors.contains("업로드A") && adminErrors.contains("\"columns\":[\"한글명\""),
