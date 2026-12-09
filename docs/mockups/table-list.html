@@ -29,7 +29,7 @@
       <h1>테이블 관리<small>SC-40</small></h1>
       <div class="card">
         <div class="row">
-          <label>대상 시스템<select><option>상생협업포털</option></select></label>
+          <label>대상 시스템<select id="listSystem"><option value="">선택</option><option>상생협업포털</option></select></label>
           <label>테이블명<input id="searchName" placeholder="논리명 또는 물리명"></label>
           <label>상태<select id="searchState"><option value="">전체</option><option>등록</option><option>수정 중</option><option>임시저장</option></select></label>
           <label><input type="checkbox" id="onlyNonStandard">비표준 포함</label>
@@ -41,9 +41,11 @@
         <div class="row">
           <span id="count" class="hint"></span>
           <button class="right" id="check">표준 점검</button>
+          <!-- 2026-12-09 선택한 시스템 전체를 점검하는 팝업, 조회한 시스템이 없으면 안내 -->
+          <button class="needs-system" data-popup="table-bulk-check.html">표준 일괄 점검</button>
           <!-- 2026-11-29 09:00 테이블 등록을 팝업으로 분리 -->
-          <button class="primary" data-popup="table-edit.html">테이블 등록</button>
-          <button data-open="uploadDialog">엑셀 업로드</button>
+          <button class="primary needs-system" data-popup="table-edit.html">테이블 등록</button>
+          <button class="needs-system" data-open="uploadDialog">엑셀 업로드</button>
           <button data-notice="조회 결과를 엑셀로 내려받습니다.">엑셀 다운로드</button>
         </div>
         <div class="scroll">
@@ -63,7 +65,7 @@
     <div>
       <h2>테이블 엑셀 업로드</h2>
       <!-- 2026-11-29 18:22 대상 시스템 선택과 기존 시트의 열 -->
-      <div class="row"><label>대상 시스템<select id="uploadSystem"><option>상생협업포털</option></select></label></div>
+      <div class="row"><label>대상 시스템<select id="uploadSystem" disabled><option>상생협업포털</option></select></label></div>
       <!-- 2026-11-29 18:34 점검 후 오류 목록 내려받기 -->
       <div class="row"><input type="file" accept=".xlsx"><button id="checkUpload">점검 (예시 데이터)</button><button data-notice="테이블 업로드 양식을 내려받습니다.">양식 받기</button><button id="downloadErrors" disabled>오류 목록 다운받기</button></div>
       <div id="uploadResult" hidden>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<!-- 2026-12-09 표준 일괄 점검 팝업 시안 추가 (테이블 관리의 "표준 일괄 점검" 버튼) -->
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>DA-DIC 표준 일괄 점검 (시안)</title>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body data-role="USER">
+  <header>
+    <strong><a class="brand" href="portal.html" title="포털로 이동"><img src="img/logo-horizontal.svg" alt="DA-DIC-MAN"></a></strong>
+    <label>작업 회사<select><option>샘플회사</option><option>협력회사</option></select></label>
+    <label>롤(시안용)<select id="role"><option>USER</option><option>APPROVER</option><option>ADMIN</option></select></label>
+    <a href="profile.html">홍길동 ▾</a>
+  </header>
+  <div class="shell">
+    <nav>
+      <h4>메인</h4><a href="portal.html">포털</a>
+      <h4>사전</h4><a href="search.html">통합검색</a><a href="word.html">단어</a><a href="domain.html">도메인</a><a href="term.html">용어</a>
+      <h4>테이블</h4><a class="on" href="table-list.html">테이블 관리</a><a class="a-only" href="drafts.html">임시저장 관리</a>
+      <h4>권고</h4><a href="advice.html">권고 관리</a>
+      <h4>결재</h4><a href="my-requests.html">내 신청</a><a class="a-only" href="approvals.html">내 승인</a>
+      <h4 class="a-only">시스템</h4><a class="a-only" href="users.html">사용자 관리</a><a class="a-only" href="companies.html">회사 관리</a>
+    </nav>
+    <main>
+      <h1>표준 일괄 점검<small>SC-46</small></h1>
+      <div class="card">
+        <div class="row">
+          <!-- 2026-12-09 대상 시스템은 테이블 관리에서 조회한 시스템으로 고정 -->
+          <label>대상 시스템<select id="system" disabled><option>상생협업포털</option></select></label>
+          <button class="primary" id="start">점검 시작</button>
+          <span id="progress" class="hint"></span>
+        </div>
+        <div class="hint">등록 상태의 테이블만 점검하며, 점검만으로는 저장하지 않습니다.</div>
+      </div>
+      <div id="result" hidden>
+        <div class="card">
+          <div class="row">
+            <span id="summary"></span>
+            <label class="right">구분<select id="kind"><option value="">전체</option><option>용어문제</option><option>사용 불가 용어</option><option>도메인·타입 불일치</option></select></label>
+          </div>
+          <div class="scroll vscroll-popup">
+            <table>
+              <thead><tr><th><input type="checkbox" id="all" title="연결 가능한 항목 전체 선택"></th><th>테이블</th><th>컬럼</th><th>구분</th><th>현재</th><th>점검 결과</th><th>적용</th></tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <span class="hint">"용어 연결"은 같은 이름의 사용 용어를 컬럼에 연결합니다.</span>
+            <button class="primary right" id="apply" disabled>선택 항목 적용</button>
+          </div>
+        </div>
+        <!-- 2026-12-09 제외한 테이블 목록 삭제, 요약에 수정 중 제외 건수만 표시 -->
+      </div>
+      <div id="message" class="msg" hidden></div>
+    </main>
+  </div>
+  <script src="js/common.js"></script>
+  <script src="js/table-bulk-check.js"></script>
+</body>
+</html>

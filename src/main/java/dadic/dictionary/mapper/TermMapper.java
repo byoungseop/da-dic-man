@@ -33,6 +33,12 @@ public interface TermMapper {
 
     TermRow findByName(@Param("coId") String coId, @Param("trmNm") String trmNm);
 
+    TermRow findByNameAny(@Param("coId") String coId, @Param("trmNm") String trmNm);
+
+    int activate(@Param("trmNo") Long trmNo, @Param("userNo") Long userNo, @Param("now") LocalDateTime now);
+
+    int discardWaiting(@Param("trmNo") Long trmNo, @Param("userNo") Long userNo, @Param("now") LocalDateTime now);
+
     List<WordRow> findWords(@Param("trmNo") Long trmNo);
 
     List<TermWordRow> findCompanyTermWords(@Param("coId") String coId);

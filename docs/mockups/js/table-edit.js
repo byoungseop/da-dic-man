@@ -225,7 +225,10 @@
     $("#tableDef").value = editing ? "고객 주문 정보" : "";
     $("#tableName").disabled = editing;
     $("#tableEng").disabled = editing;
-    $("#system").disabled = editing;
+    /* 2026-12-09 대상 시스템은 편집 불가, 테이블 관리에서 조회한 시스템으로 설정 */
+    const system = new URLSearchParams(location.search).get("system");
+    if (system) $("#system").replaceChildren(new Option(system));
+    $("#system").disabled = true;
     $("#remove").hidden = !editing;
     columns = editing
       ? [
