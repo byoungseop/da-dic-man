@@ -193,6 +193,7 @@ const load = async (names = [tab]) => {
   names.forEach((name, i) => showCount(name, results[i]));
   const result = results[names.indexOf(shown)];
   const { title, heads, row } = tabs[shown];
+  panes[0].querySelector('table').classList.toggle('wrap', shown === 'terms');
   if (!result.ok) {
     fill(0, { title, heads, rows: [], empty: messageOf(result, '불러오지 못했습니다.') });
     return;

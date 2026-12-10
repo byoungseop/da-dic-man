@@ -7,8 +7,8 @@
   <h1>단어<small>SC-21</small></h1>
   <div class="card">
     <form id="searchForm" class="row">
-      <label>단어명<input id="searchName" placeholder="한글명 또는 영문약어"></label>
-      <label>영문정식명<input id="searchFull"></label>
+      <label><th:block th:replace="~{layout/field-label :: normal('단어명')}"></th:block><input id="searchName" placeholder="한글명 또는 영문약어"></label>
+      <label><th:block th:replace="~{layout/field-label :: normal('영문정식명')}"></th:block><input id="searchFull"></label>
       <button class="primary" type="submit">조회</button>
     </form>
   </div>

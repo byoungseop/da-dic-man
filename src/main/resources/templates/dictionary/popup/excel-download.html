@@ -7,7 +7,7 @@
       <h2>엑셀 다운로드</h2>
       <p id="downloadQuestion"></p>
       <div class="form">
-        <label for="downloadPurpose">목적</label><textarea id="downloadPurpose" rows="4" maxlength="500"></textarea>
+        <label for="downloadPurpose"><th:block th:replace="~{layout/field-label :: normal('목적')}"></th:block></label><textarea id="downloadPurpose" rows="4" maxlength="500"></textarea>
       </div>
       <div id="downloadMessage" class="msg" hidden></div>
     </div>

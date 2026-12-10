@@ -7,10 +7,10 @@
   <h1>테이블 관리<small>SC-40</small></h1>
   <div class="card">
     <form id="searchForm" class="row">
-      <label>대상 시스템<span class="req">*</span><select id="searchSystem" aria-required="true"></select></label>
-      <label>테이블명<input id="searchName" placeholder="논리명 또는 물리명"></label>
-      <label>상태<select id="searchStatus"><option value="">전체</option><option value="REGISTERED">등록</option><option value="EDITING">수정 중</option><option value="NEW_DRAFT">임시저장</option></select></label>
-      <label><input type="checkbox" id="searchNonStandard">비표준 포함한 테이블만</label>
+      <label><th:block th:replace="~{layout/field-label :: required('대상 시스템')}"></th:block><select id="searchSystem" aria-required="true"></select></label>
+      <label><th:block th:replace="~{layout/field-label :: normal('테이블명')}"></th:block><input id="searchName" placeholder="논리명 또는 물리명"></label>
+      <label><th:block th:replace="~{layout/field-label :: normal('상태')}"></th:block><select id="searchStatus"><option value="">전체</option><option value="REGISTERED">등록</option><option value="EDITING">수정 중</option><option value="NEW_DRAFT">임시저장</option></select></label>
+      <label><input type="checkbox" id="searchNonStandard"><th:block th:replace="~{layout/field-label :: normal('비표준 포함한 테이블만')}"></th:block></label>
       <button class="primary" type="submit">조회</button>
     </form>
   </div>

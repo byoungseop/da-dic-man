@@ -6,11 +6,11 @@
     <div>
       <h2 id="uploadTitle"></h2>
       <div class="row" id="uploadSystemRow" hidden>
-        <label>대상 시스템<select id="uploadSystem"></select></label>
+        <label><th:block th:replace="~{layout/field-label :: normal('대상 시스템')}"></th:block><select id="uploadSystem"></select></label>
         <label><input type="checkbox" id="uploadTempSave">오류 항목 임시저장</label>
       </div>
       <div class="row">
-        <label>파일<input type="file" id="uploadFile" accept=".xlsx"></label>
+        <label><th:block th:replace="~{layout/field-label :: normal('파일')}"></th:block><input type="file" id="uploadFile" accept=".xlsx"></label>
         <button id="uploadCheck">점검</button>
       </div>
       <div id="uploadSummary" class="msg" hidden></div>
@@ -21,7 +21,7 @@
         </table>
       </div>
       <div class="form" id="uploadReasonRow" hidden>
-        <label for="uploadReason">신청사유</label><textarea id="uploadReason" rows="2" maxlength="500"></textarea>
+        <label for="uploadReason"><th:block th:replace="~{layout/field-label :: normal('신청사유')}"></th:block></label><textarea id="uploadReason" rows="2" maxlength="500"></textarea>
       </div>
       <div id="uploadMessage" class="msg" hidden></div>
     </div>

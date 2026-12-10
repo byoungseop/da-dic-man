@@ -33,11 +33,11 @@
         <button type="button" id="closeTerm">닫기</button>
       </div>
       <div class="form">
-        <label for="termName">용어명<span class="req">*</span></label><input id="termName" maxlength="100" aria-required="true">
-        <label for="termEngName">영문 정식명</label><input id="termEngName" maxlength="200">
-        <label for="termAlias">별칭</label><input id="termAlias" maxlength="500" placeholder="여러 개는 쉼표로 구분">
-        <span>사용여부</span><label><input type="checkbox" id="termUse">사용</label>
-        <label for="termDefinition">정의</label><textarea id="termDefinition" rows="10" maxlength="4000"></textarea>
+        <label for="termName"><th:block th:replace="~{layout/field-label :: required('용어명')}"></th:block></label><input id="termName" maxlength="100" aria-required="true">
+        <label for="termEngName"><th:block th:replace="~{layout/field-label :: normal('영문 정식명')}"></th:block></label><input id="termEngName" maxlength="200">
+        <label for="termAlias"><th:block th:replace="~{layout/field-label :: normal('별칭')}"></th:block></label><input id="termAlias" maxlength="500" placeholder="여러 개는 쉼표로 구분">
+        <span><th:block th:replace="~{layout/field-label :: normal('사용여부')}"></th:block></span><label><input type="checkbox" id="termUse">사용</label>
+        <label for="termDefinition"><th:block th:replace="~{layout/field-label :: normal('정의')}"></th:block></label><textarea id="termDefinition" rows="10" maxlength="4000"></textarea>
       </div>
       <div id="editMessage" class="msg" hidden></div>
     </section>

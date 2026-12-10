@@ -7,11 +7,11 @@
   <h1>권고 관리<small>SC-50</small></h1>
   <div class="card">
     <form id="searchForm" class="row">
-      <label>테이블명<input id="searchTable" maxlength="100"></label>
-      <label>상태<select id="searchStatus"><option value="">전체</option><option value="UNCHECKED">미확인</option><option value="IN_PROGRESS">처리 중</option><option value="DONE">완료</option></select></label>
+      <label><th:block th:replace="~{layout/field-label :: normal('테이블명')}"></th:block><input id="searchTable" maxlength="100"></label>
+      <label><th:block th:replace="~{layout/field-label :: normal('상태')}"></th:block><select id="searchStatus"><option value="">전체</option><option value="UNCHECKED">미확인</option><option value="IN_PROGRESS">처리 중</option><option value="DONE">완료</option></select></label>
       <button class="primary" type="submit">조회</button>
     </form>
-    <div class="hint" id="allNotice" hidden>소속한 모든 회사의 권고입니다.</div>
+    <div class="hint info" id="allNotice" hidden>소속한 모든 회사의 권고입니다.</div>
   </div>
   <div class="card">
     <div class="row">
@@ -31,11 +31,11 @@
     <div>
       <h2>권고 작성</h2>
       <div class="form">
-        <label for="writeSystem">대상 시스템</label><select id="writeSystem"></select>
-        <label for="writeTable">테이블</label><select id="writeTable"></select>
-        <label for="writeKind">종류</label><select id="writeKind"><option value="COLUMN">컬럼 변경</option><option value="TABLE">테이블 변경</option></select>
-        <label id="writeColumnLabel" for="writeColumn">컬럼</label><select id="writeColumn"></select>
-        <label for="writeText">내용 *</label><textarea id="writeText" rows="3" maxlength="4000"></textarea>
+        <label for="writeSystem"><th:block th:replace="~{layout/field-label :: normal('대상 시스템')}"></th:block></label><select id="writeSystem"></select>
+        <label for="writeTable"><th:block th:replace="~{layout/field-label :: normal('테이블')}"></th:block></label><select id="writeTable"></select>
+        <label for="writeKind"><th:block th:replace="~{layout/field-label :: normal('종류')}"></th:block></label><select id="writeKind"><option value="COLUMN">컬럼 변경</option><option value="TABLE">테이블 변경</option></select>
+        <label id="writeColumnLabel" for="writeColumn"><th:block th:replace="~{layout/field-label :: normal('컬럼')}"></th:block></label><select id="writeColumn"></select>
+        <label for="writeText"><th:block th:replace="~{layout/field-label :: required('내용')}"></th:block></label><textarea id="writeText" rows="3" maxlength="4000"></textarea>
       </div>
       <div id="writeMessage" class="msg" hidden></div>
     </div>
