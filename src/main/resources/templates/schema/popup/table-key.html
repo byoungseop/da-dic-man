@@ -18,15 +18,15 @@
         <div id="keyForm" hidden>
           <div class="card">
             <div class="row">
-              <label><span id="keyNameLabel"></span><input id="keyName" maxlength="128"></label>
+              <label><span class="lbl"><i id="keyNameLabel"></i></span><input id="keyName" maxlength="128"></label>
               <label class="key-index"><input type="checkbox" id="keyUnique">UNIQUE</label>
               <span class="key-foreign">참조 테이블 <span id="keyRefTable"></span></span>
             </div>
             <div class="row key-foreign">
-              <label>삭제 규칙<select id="keyDeleteRule"><option value="NO_ACTION">NO ACTION</option><option value="CASCADE">CASCADE</option><option value="SET_NULL">SET NULL</option></select></label>
+              <label><th:block th:replace="~{layout/field-label :: normal('삭제 규칙')}"></th:block><select id="keyDeleteRule"><option value="NO_ACTION">NO ACTION</option><option value="CASCADE">CASCADE</option><option value="SET_NULL">SET NULL</option></select></label>
             </div>
-            <div class="row"><label class="key-wide">설명<input id="keyDesc" maxlength="4000"></label></div>
-            <div class="row key-index"><label class="key-wide">옵션 메모<input id="keyMemo" maxlength="4000"></label></div>
+            <div class="row"><label class="key-wide"><th:block th:replace="~{layout/field-label :: normal('설명')}"></th:block><input id="keyDesc" maxlength="4000"></label></div>
+            <div class="row key-index"><label class="key-wide"><th:block th:replace="~{layout/field-label :: normal('옵션 메모')}"></th:block><input id="keyMemo" maxlength="4000"></label></div>
           </div>
           <div class="vscroll-popup">
             <table>

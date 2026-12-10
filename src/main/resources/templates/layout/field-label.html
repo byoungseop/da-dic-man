@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="normal(text)"><span class="lbl"><i th:text="${text}"></i></span></th:block>
+<th:block th:fragment="required(text)"><span class="lbl"><i th:text="${text}"></i></span><span class="req">*</span></th:block>
+</body>
+</html>

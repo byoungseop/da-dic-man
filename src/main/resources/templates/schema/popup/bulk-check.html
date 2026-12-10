@@ -6,15 +6,15 @@
     <div>
       <h2>표준 일괄 점검</h2>
       <div class="row">
-        <label>대상 시스템<span class="req">*</span><select id="bulkSystem" aria-required="true"></select></label>
+        <label><th:block th:replace="~{layout/field-label :: required('대상 시스템')}"></th:block><select id="bulkSystem" aria-required="true"></select></label>
         <button class="primary" id="bulkStart">점검 시작</button>
         <span id="bulkProgress" class="hint"></span>
       </div>
-      <div class="hint">등록 상태의 테이블만 점검하며, 점검만으로는 저장하지 않습니다.</div>
+      <div class="hint info">등록 상태의 테이블만 점검하며, 점검만으로는 저장하지 않습니다.</div>
       <div id="bulkResult" hidden>
         <div class="row">
           <span id="bulkSummary"></span>
-          <label class="right">구분<select id="bulkKind"></select></label>
+          <label class="right"><th:block th:replace="~{layout/field-label :: normal('구분')}"></th:block><select id="bulkKind"></select></label>
         </div>
         <div class="vscroll">
           <table>
@@ -23,7 +23,7 @@
           </table>
         </div>
         <div class="row">
-          <span class="hint">"연결가능"은 같은 이름의 사용 용어를 컬럼에 연결합니다. 영문명·도메인·타입은 바꾸지 않습니다.</span>
+          <span class="hint info">"연결가능"은 같은 이름의 사용 용어를 컬럼에 연결합니다. 영문명·도메인·타입은 바꾸지 않습니다.</span>
         </div>
       </div>
       <div id="bulkMessage" class="msg" hidden></div>

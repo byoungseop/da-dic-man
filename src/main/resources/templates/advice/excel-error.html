@@ -7,15 +7,15 @@
   <h1>엑셀 오류 통합검색<small>SC-52</small></h1>
   <div class="card">
     <form id="searchForm" class="row">
-      <label>등록일<input type="date" id="searchFrom"></label>
+      <label><th:block th:replace="~{layout/field-label :: normal('등록일')}"></th:block><input type="date" id="searchFrom"></label>
       <span>~</span>
       <input type="date" id="searchTo" aria-label="등록일 끝">
-      <label>파일명<input id="searchFile" maxlength="100"></label>
-      <label>등록결과<select id="searchResult"><option value="">전체</option></select></label>
-      <label>사유구분<select id="searchReason"><option value="">전체</option></select></label>
+      <label><th:block th:replace="~{layout/field-label :: normal('파일명')}"></th:block><input id="searchFile" maxlength="100"></label>
+      <label><th:block th:replace="~{layout/field-label :: normal('등록결과')}"></th:block><select id="searchResult"><option value="">전체</option></select></label>
+      <label><th:block th:replace="~{layout/field-label :: normal('사유구분')}"></th:block><select id="searchReason"><option value="">전체</option></select></label>
       <button class="primary" type="submit">조회</button>
     </form>
-    <div class="hint" id="scopeNotice" hidden>내가 올린 파일의 오류만 보입니다.</div>
+    <div class="hint info" id="scopeNotice" hidden>내가 올린 파일의 오류만 보입니다.</div>
   </div>
   <div class="row">
     <button type="button" data-tab="words">단어 <span></span></button>

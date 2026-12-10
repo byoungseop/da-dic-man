@@ -1,4 +1,4 @@
-import { api, el, fillSelect, hide, messageOf, show } from './ui.js';
+import { api, el, fieldLabel, fillSelect, hide, messageOf, show } from './ui.js';
 
 export const REQUEST_STATUS = { WAIT: '대기', APPROVED: '승인', REJECTED: '반려', CANCELED: '취소' };
 const KIND = {
@@ -30,7 +30,7 @@ const changeTable = (changes) => {
     el('table', { class: 'wrap' }, el('thead', {}, el('tr', {}, ...columns.map((text) => el('th', { text })))), body));
 };
 
-const row = (label, value) => [el('span', { text: label }), el('span', { class: 'multiline', text: value || '' })];
+const row = (label, value) => [fieldLabel(label), el('span', { class: 'multiline', text: value || '' })];
 
 export const openRequest = async (rqtNo, { admin = false, own = false, onChanged = () => {} } = {}) => {
   const result = await api('GET', `/api/requests/${rqtNo}`);
@@ -98,7 +98,7 @@ export const openRequest = async (rqtNo, { admin = false, own = false, onChanged
   };
 
   if (item.canApprove && standard) {
-    body.append(el('div', { class: 'form' }, el('span', { text: '반려 사유' }), reason));
+    body.append(el('div', { class: 'form' }, fieldLabel('반려 사유'), reason));
     footer.append(
       el('button', {
         type: 'button', class: 'to-left', text: '반려',
@@ -113,10 +113,10 @@ export const openRequest = async (rqtNo, { admin = false, own = false, onChanged
     begin.disabled = extend;
     end.value = item.endDt;
     body.append(el('div', { class: 'form' },
-      el('span', { text: '부여 롤' }), role,
-      el('span', { text: '시작일' }), begin,
-      el('span', { text: '종료일' }), end,
-      el('span', { text: '반려 사유' }), reason));
+      fieldLabel('부여 롤'), role,
+      fieldLabel('시작일'), begin,
+      fieldLabel('종료일'), end,
+      fieldLabel('반려 사유'), reason));
     const decide = (status, question) => send(
       { status, roleCd: role.value, beginDt: begin.value, endDt: end.value, reason: reason.value }, question);
     footer.append(

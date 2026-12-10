@@ -8,11 +8,11 @@
       <div id="detailNotice" class="notice" hidden></div>
       <div class="card">
         <div class="form">
-          <span>대상 시스템</span><div id="detailSystem"></div>
-          <span>테이블명</span><div><b id="detailName"></b> <span id="detailState" class="badge"></span></div>
-          <span>영문 테이블명</span><div id="detailEngName"></div>
-          <span>정의</span><div id="detailDefinition" class="multiline"></div>
-          <span>최종 수정</span><div id="detailUpdated"></div>
+          <span><th:block th:replace="~{layout/field-label :: normal('대상 시스템')}"></th:block></span><div id="detailSystem"></div>
+          <span><th:block th:replace="~{layout/field-label :: normal('테이블명')}"></th:block></span><div><b id="detailName"></b> <span id="detailState" class="badge"></span></div>
+          <span><th:block th:replace="~{layout/field-label :: normal('영문 테이블명')}"></th:block></span><div id="detailEngName"></div>
+          <span><th:block th:replace="~{layout/field-label :: normal('정의')}"></th:block></span><div id="detailDefinition" class="multiline"></div>
+          <span><th:block th:replace="~{layout/field-label :: normal('최종 수정')}"></th:block></span><div id="detailUpdated"></div>
         </div>
       </div>
       <div class="scroll">
@@ -52,13 +52,13 @@
       <div id="editorMessage" class="msg" hidden></div>
       <div class="card">
         <div class="row">
-          <label>대상 시스템<select id="editorSystem"></select></label>
-          <label>테이블명<input id="editorName" maxlength="100" placeholder="논리명"></label>
-          <label>영문 테이블명<input id="editorEngName" maxlength="128" placeholder="물리명"></label>
+          <label><th:block th:replace="~{layout/field-label :: normal('대상 시스템')}"></th:block><select id="editorSystem"></select></label>
+          <label><th:block th:replace="~{layout/field-label :: normal('테이블명')}"></th:block><input id="editorName" maxlength="100" placeholder="논리명"></label>
+          <label><th:block th:replace="~{layout/field-label :: normal('영문 테이블명')}"></th:block><input id="editorEngName" maxlength="128" placeholder="물리명"></label>
         </div>
-        <div class="row"><label class="grow">정의<textarea id="editorDefinition" class="grow" rows="3" maxlength="4000"></textarea></label></div>
+        <div class="row"><label class="grow"><th:block th:replace="~{layout/field-label :: normal('정의')}"></th:block><textarea id="editorDefinition" class="grow" rows="3" maxlength="4000"></textarea></label></div>
       </div>
-      <div class="row">
+      <div class="row section-title">
         <h2>컬럼</h2>
         <button class="right" id="requestStandard" data-request>표준 신청</button>
         <button id="addColumn">컬럼 추가</button>

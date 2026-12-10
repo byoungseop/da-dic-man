@@ -6,11 +6,11 @@
     <div>
       <h2>DDL 생성</h2>
       <div class="form">
-        <span>회사</span><span id="ddlCompany"></span>
-        <span>대상 시스템</span><span id="ddlSystem"></span>
-        <span>DBMS</span><span id="ddlDbms"></span>
+        <span><th:block th:replace="~{layout/field-label :: normal('회사')}"></th:block></span><span id="ddlCompany"></span>
+        <span><th:block th:replace="~{layout/field-label :: normal('대상 시스템')}"></th:block></span><span id="ddlSystem"></span>
+        <span><th:block th:replace="~{layout/field-label :: normal('DBMS')}"></th:block></span><span id="ddlDbms"></span>
       </div>
-      <p>생성 대상<span class="req">*</span> <span class="hint">하나 이상 선택</span></p>
+      <p><th:block th:replace="~{layout/field-label :: required('생성 대상')}"></th:block> <span class="hint info">하나 이상 선택</span></p>
       <table>
         <thead><tr><th>선택</th><th>대상</th><th>생성 건수</th></tr></thead>
         <tbody>
@@ -20,7 +20,7 @@
         </tbody>
       </table>
       <div class="form">
-        <label for="ddlPurpose">다운로드 목적<span class="req">*</span></label><textarea id="ddlPurpose" rows="4" maxlength="500" placeholder="예: 개발 DB 반영" aria-required="true"></textarea>
+        <label for="ddlPurpose"><th:block th:replace="~{layout/field-label :: required('다운로드 목적')}"></th:block></label><textarea id="ddlPurpose" rows="4" maxlength="500" placeholder="예: 개발 DB 반영" aria-required="true"></textarea>
       </div>
       <div id="ddlMessage" class="msg" hidden></div>
     </div>

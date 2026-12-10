@@ -28,11 +28,11 @@
     <div>
       <h2 id="companyTitle"></h2>
       <div class="form">
-        <label for="companyId">회사아이디</label><input id="companyId" maxlength="20">
-        <label for="companyName">회사명</label><input id="companyName" maxlength="100">
-        <label for="companyDomains">메일 도메인</label><textarea id="companyDomains" rows="3" placeholder="한 줄에 하나씩. 예: company.com"></textarea>
+        <label for="companyId"><th:block th:replace="~{layout/field-label :: normal('회사아이디')}"></th:block></label><input id="companyId" maxlength="20">
+        <label for="companyName"><th:block th:replace="~{layout/field-label :: normal('회사명')}"></th:block></label><input id="companyName" maxlength="100">
+        <label for="companyDomains"><th:block th:replace="~{layout/field-label :: normal('메일 도메인')}"></th:block></label><textarea id="companyDomains" rows="3" placeholder="한 줄에 하나씩. 예: company.com"></textarea>
       </div>
-      <div class="hint">가입할 때 아이디(이메일)의 도메인이 이 목록 중 하나와 같아야 합니다. 도메인이 없는 회사에는 가입할 수 없습니다.</div>
+      <div class="hint info">가입할 때 아이디(이메일)의 도메인이 이 목록 중 하나와 같아야 합니다. 도메인이 없는 회사에는 가입할 수 없습니다.</div>
       <div id="companyMessage" class="msg" hidden></div>
     </div>
     <footer><button data-close>닫기</button><button class="primary" id="saveCompany">저장</button></footer>
@@ -42,8 +42,8 @@
     <div>
       <h2 id="systemTitle"></h2>
       <div class="form">
-        <label for="systemName">시스템명</label><input id="systemName" maxlength="100">
-        <label for="systemDbms">DBMS</label><select id="systemDbms"></select>
+        <label for="systemName"><th:block th:replace="~{layout/field-label :: normal('시스템명')}"></th:block></label><input id="systemName" maxlength="100">
+        <label for="systemDbms"><th:block th:replace="~{layout/field-label :: normal('DBMS')}"></th:block></label><select id="systemDbms"></select>
       </div>
       <div id="systemMessage" class="msg" hidden></div>
     </div>

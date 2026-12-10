@@ -8,37 +8,37 @@
       <div id="termInUse" class="msg" hidden>사용 중인 용어는 정의만 변경할 수 있습니다.</div>
       <div id="termPending" class="msg" hidden>처리 대기 중인 변경 신청이 있습니다. 처리하거나 취소하기 전에는 변경할 수 없습니다.</div>
       <div class="form">
-        <label for="wordInput">단어 입력</label><input id="wordInput" maxlength="500" placeholder="단어를 띄어 입력">
-        <label for="termName">용어명</label>
+        <label for="wordInput"><th:block th:replace="~{layout/field-label :: normal('단어 입력')}"></th:block></label><input id="wordInput" maxlength="500" placeholder="단어를 띄어 입력">
+        <label for="termName"><th:block th:replace="~{layout/field-label :: normal('용어명')}"></th:block></label>
         <span class="row"><input id="termName" readonly><button type="button" id="checkTerm" hidden>표준 점검</button></span>
         <span id="checkLabel" hidden>점검 결과</span><div id="checkRows" hidden></div>
-        <span>단어 조합</span><span id="combination" class="hint"></span>
-        <label for="termEngName">영문명</label><input id="termEngName" readonly>
-        <label for="termDefinition">정의</label><textarea id="termDefinition" rows="3" maxlength="4000"></textarea>
-        <label for="termDomainInput">도메인</label>
+        <span><th:block th:replace="~{layout/field-label :: normal('단어 조합')}"></th:block></span><span id="combination" class="hint"></span>
+        <label for="termEngName"><th:block th:replace="~{layout/field-label :: normal('영문명')}"></th:block></label><input id="termEngName" readonly>
+        <label for="termDefinition"><th:block th:replace="~{layout/field-label :: normal('정의')}"></th:block></label><textarea id="termDefinition" rows="3" maxlength="4000"></textarea>
+        <label for="termDomainInput"><th:block th:replace="~{layout/field-label :: normal('도메인')}"></th:block></label>
         <span class="row">
           <span id="termDomain"></span><input id="termDomainFormat" readonly>
           <label><input type="checkbox" id="withDomain">도메인 함께 <span id="withDomainVerb">저장</span></label>
         </span>
       </div>
       <div id="newDomainSection" hidden>
-        <h2>새 도메인 <span class="hint">도메인명은 용어명과 같습니다.</span></h2>
+        <h2 class="section-title">새 도메인 <span class="hint info">도메인명은 용어명과 같습니다.</span></h2>
         <div class="form">
-          <label for="termDomainGroup">도메인그룹</label><select id="termDomainGroup"></select>
-          <label for="termDomainClass">도메인분류</label><select id="termDomainClass"></select>
-          <label for="termDataType">데이터타입</label><select id="termDataType"></select>
-          <label for="termDomainLength">전체</label><input id="termDomainLength" type="number" min="1" max="99999">
-          <label for="termDomainPrecision">소수</label><input id="termDomainPrecision" type="number" min="0">
-          <label for="termStoreFormat">저장 형식</label><input id="termStoreFormat" maxlength="200">
-          <label for="termExprFormat">표현 형식</label><input id="termExprFormat" maxlength="200">
-          <label for="termDomainUnit">단위</label><input id="termDomainUnit" maxlength="100">
-          <label for="termAllowedValue">허용값</label><input id="termAllowedValue" maxlength="200">
+          <label for="termDomainGroup"><th:block th:replace="~{layout/field-label :: normal('도메인그룹')}"></th:block></label><select id="termDomainGroup"></select>
+          <label for="termDomainClass"><th:block th:replace="~{layout/field-label :: normal('도메인분류')}"></th:block></label><select id="termDomainClass"></select>
+          <label for="termDataType"><th:block th:replace="~{layout/field-label :: normal('데이터타입')}"></th:block></label><select id="termDataType"></select>
+          <label for="termDomainLength"><th:block th:replace="~{layout/field-label :: normal('전체')}"></th:block></label><input id="termDomainLength" type="number" min="1" max="99999">
+          <label for="termDomainPrecision"><th:block th:replace="~{layout/field-label :: normal('소수')}"></th:block></label><input id="termDomainPrecision" type="number" min="0">
+          <label for="termStoreFormat"><th:block th:replace="~{layout/field-label :: normal('저장 형식')}"></th:block></label><input id="termStoreFormat" maxlength="200">
+          <label for="termExprFormat"><th:block th:replace="~{layout/field-label :: normal('표현 형식')}"></th:block></label><input id="termExprFormat" maxlength="200">
+          <label for="termDomainUnit"><th:block th:replace="~{layout/field-label :: normal('단위')}"></th:block></label><input id="termDomainUnit" maxlength="100">
+          <label for="termAllowedValue"><th:block th:replace="~{layout/field-label :: normal('허용값')}"></th:block></label><input id="termAllowedValue" maxlength="200">
         </div>
         <div id="termCodeSection" hidden>
           <div class="form">
-            <label for="termMgmtType">관리유형</label><select id="termMgmtType"></select>
+            <label for="termMgmtType"><th:block th:replace="~{layout/field-label :: normal('관리유형')}"></th:block></label><select id="termMgmtType"></select>
           </div>
-          <div class="row"><strong>유효값</strong><button type="button" class="right" id="termAddCode">행 추가</button></div>
+          <div class="row section-title"><strong>유효값</strong><button type="button" class="right" id="termAddCode">행 추가</button></div>
           <div class="vscroll-popup">
             <table>
               <thead><tr><th>코드</th><th>코드명</th><th></th></tr></thead>
@@ -48,7 +48,7 @@
         </div>
       </div>
       <div class="form" id="termReasonRow" hidden>
-        <label for="termRequestReason">신청사유</label><textarea id="termRequestReason" rows="2" maxlength="500"></textarea>
+        <label for="termRequestReason"><th:block th:replace="~{layout/field-label :: normal('신청사유')}"></th:block></label><textarea id="termRequestReason" rows="2" maxlength="500"></textarea>
       </div>
       <div id="termMessage" class="msg" hidden></div>
     </div>
@@ -65,7 +65,7 @@
       <h2 id="statusTitle"></h2>
       <div id="statusNotice"></div>
       <div class="form">
-        <label for="statusReason">사유</label><textarea id="statusReason" rows="3" maxlength="500"></textarea>
+        <label for="statusReason"><th:block th:replace="~{layout/field-label :: normal('사유')}"></th:block></label><textarea id="statusReason" rows="3" maxlength="500"></textarea>
       </div>
       <div id="statusMessage" class="msg" hidden></div>
     </div>

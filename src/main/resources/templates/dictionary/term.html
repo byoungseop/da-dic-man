@@ -7,9 +7,9 @@
   <h1>용어<small>SC-25</small></h1>
   <div class="card">
     <form id="searchForm" class="row">
-      <label>용어명<input id="searchName" placeholder="한글명 또는 영문명"></label>
-      <label>도메인<input id="searchDomain"></label>
-      <label>상태<select id="searchStatus"><option value="">전체</option><option value="ACTIVE">사용</option><option value="UNUSABLE">사용 불가</option></select></label>
+      <label><th:block th:replace="~{layout/field-label :: normal('용어명')}"></th:block><input id="searchName" placeholder="한글명 또는 영문명"></label>
+      <label><th:block th:replace="~{layout/field-label :: normal('도메인')}"></th:block><input id="searchDomain"></label>
+      <label><th:block th:replace="~{layout/field-label :: normal('상태')}"></th:block><select id="searchStatus"><option value="">전체</option><option value="ACTIVE">사용</option><option value="UNUSABLE">사용 불가</option></select></label>
       <button class="primary" type="submit">조회</button>
     </form>
   </div>

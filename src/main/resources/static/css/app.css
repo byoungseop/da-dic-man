@@ -17,12 +17,24 @@ header form button { height: var(--h); }
 .combobox li.none { cursor: default; color: var(--c-text-mute); }
 dialog footer .to-left:not(:has(~ .to-left:not([hidden]))) { margin-right: auto; }
 .row .grow { flex: 1; }
+/* 2026-12-10 조회 버튼은 조회조건 영역의 오른쪽 */
+#searchForm button:not([type="button"]) { margin-left: auto; }
+/* 2026-12-10 그리드 열 제목은 가운데 정렬 */
+thead th, table tr:first-child > th { text-align: center; }
 .form > .inline { display: flex; align-items: center; gap: 8px; }
 .form > .inline > select, .form > .inline > input { flex: 1; min-width: 0; }
 .row.pager { justify-content: center; margin-top: 8px; }
 .split .row h2 { margin: 0; }
 .split > .card.paged { display: flex; flex-direction: column; overflow: hidden; }
-.paged > .list { min-height: 0; overflow: auto; }
+.paged > .list { flex: 1; min-height: 0; overflow: auto; }
+/* 2026-12-10 조회 결과가 적어도 페이징 위치가 고정되도록 목록 높이 고정 */
+.card > :is(.scroll, .vscroll):has(+ .pager) { height: 60vh; overflow: auto; }
+.card > .scroll:has(+ .pager) th { position: sticky; top: 0; z-index: 1; }
+/* 2026-12-10 분할 화면도 목록 높이가 60vh가 되도록 카드의 제목 줄·페이징·여백(90px)만큼 더함 */
+.split:has(> .paged) { height: calc(60vh + 90px); }
+/* 2026-12-10 탭이 있는 화면은 페이징이 다른 화면과 같은 위치에 오도록 내려온 만큼 줄임 */
+.row:has(> [data-tab]) ~ .split:has(> .paged) { height: calc(60vh + 57px); }
+.row:has(> [data-tab]) ~ .card > .scroll:has(+ .pager) { height: calc(60vh - 42px); }
 .paged > .pager { margin-bottom: 0; }
 #companyRows tr { cursor: pointer; }
 #companyRows tr.on td { background: var(--c-bg-select); }
@@ -57,3 +69,28 @@ table.wrap td { white-space: normal; word-break: break-all; }
 .key-warn { color: var(--c-danger); }
 .req { color: var(--c-danger); }
 #bulkDialog { width: min(1100px, 96vw); }
+/* 2026-12-10 조회조건 이름(layout/field-label): 글자 폭의 윗선을 입력창 위쪽에 맞춤 */
+#searchForm.row, #searchForm .row { column-gap: 16px; }
+#searchForm label { gap: 6px; min-height: var(--h); }
+.lbl { display: inline-block; align-self: flex-start; padding-top: 2px; border-top: 2px solid #00695f; line-height: 1.3; }
+.lbl > i { display: block; font-family: "Malgun Gothic Semilight", "Malgun Gothic", sans-serif; font-size: 90%; font-style: normal; font-weight: 300; color: #000; transform: scaleY(1.1); }
+#searchForm .req { position: relative; top: -4px; align-self: flex-start; margin-left: -5px; line-height: 1; }
+/* 2026-12-10 팝업·입력 폼의 항목 이름에도 같은 모양 적용 */
+:is(dialog, .form) label:has(> .lbl) { min-height: var(--h); }
+:is(dialog, .form) label:has(> .lbl):not([for]) { gap: 6px; }
+.form > :has(> .lbl) { align-self: start; justify-self: end; min-height: var(--h); }
+.form > span:has(> .lbl), dialog p:has(> .lbl) { display: flex; }
+:is(dialog, .form) .lbl + .req { position: relative; top: -4px; align-self: flex-start; margin-left: 1px; line-height: 1; }
+:is(dialog, .form) label:not([for]) > .lbl + .req { margin-left: -5px; }
+/* 2026-12-10 코드 도메인의 관리유형도 위 칸과 같은 간격 */
+#codeSection > .form, #termCodeSection > .form { margin-top: 8px; }
+/* 2026-12-10 팝업 안의 영역 제목: 같은 모양, 위 여백은 글자 한 줄 높이 */
+dialog .section-title { margin: 18px 0 8px; }
+dialog h2.section-title, dialog .section-title > :is(h2, strong) { font-size: 13px; font-weight: bold; }
+dialog .section-title > h2 { margin: 0; }
+/* 2026-12-10 안내문구: 정보 아이콘 + 작은 회색 글자 */
+.hint.info { color: #6b7775; font-size: 11px; font-weight: normal; }
+.hint.info::before { content: "i"; display: inline-block; width: 13px; height: 13px; margin-right: 5px; border: 1px solid #00695f; border-radius: 50%; color: #00695f; font: bold 9px/13px Georgia, serif; text-align: center; vertical-align: 0; }
+/* 2026-12-10 포털 카드의 제목 줄은 옅은 메인색 */
+#portalPage .card > h2 { margin: -12px -12px 12px; padding: 8px 12px; color: #00695f; background: var(--c-primary-soft); border-bottom: 0; }
+#portalPage .card > h2 .more { color: #00695f; }

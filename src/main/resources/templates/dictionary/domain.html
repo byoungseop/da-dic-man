@@ -7,9 +7,9 @@
   <h1>도메인<small>SC-23</small></h1>
   <div class="card">
     <form id="searchForm" class="row">
-      <label>도메인명<input id="searchName"></label>
-      <label>그룹<select id="searchGroup"></select></label>
-      <label>분류<select id="searchClass"></select></label>
+      <label><th:block th:replace="~{layout/field-label :: normal('도메인명')}"></th:block><input id="searchName"></label>
+      <label><th:block th:replace="~{layout/field-label :: normal('그룹')}"></th:block><select id="searchGroup"></select></label>
+      <label><th:block th:replace="~{layout/field-label :: normal('분류')}"></th:block><select id="searchClass"></select></label>
       <button class="primary" type="submit">조회</button>
     </form>
   </div>

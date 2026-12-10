@@ -1,4 +1,4 @@
-import { api, el, hide, messageOf, show } from './ui.js';
+import { api, el, fieldLabel, hide, messageOf, show } from './ui.js';
 
 export const ADVICE_KIND = { TABLE: '테이블 변경', COLUMN: '컬럼 변경' };
 
@@ -17,7 +17,7 @@ export const adviceBadge = (item) => el('span', {
   text: adviceStatus(item),
 });
 
-const line = (label, value) => [el('span', { text: label }), el('span', { class: 'multiline', text: value || '' })];
+const line = (label, value) => [fieldLabel(label), el('span', { class: 'multiline', text: value || '' })];
 
 const popup = (body, ...buttons) => {
   const dialog = el('dialog', {});
@@ -96,7 +96,7 @@ const writePopup = (view, add) => {
   const content = el('textarea', { rows: '3', maxlength: '4000' });
   const message = el('div', { class: 'msg' });
   message.hidden = true;
-  const columnLabel = el('span', { text: '컬럼' });
+  const columnLabel = fieldLabel('컬럼');
   kind.addEventListener('change', () => {
     columnLabel.hidden = kind.value !== 'COLUMN';
     column.hidden = kind.value !== 'COLUMN';
@@ -117,8 +117,8 @@ const writePopup = (view, add) => {
   };
   dialog = popup(
     el('div', {}, el('h2', { text: '권고 작성' }),
-      el('div', { class: 'form' }, el('span', { text: '종류' }), kind, columnLabel, column,
-        el('span', { text: '내용 *' }), content),
+      el('div', { class: 'form' }, fieldLabel('종류'), kind, columnLabel, column,
+        fieldLabel('내용', true), content),
       message),
     el('button', { type: 'button', class: 'primary', text: '추가', onclick: submit }));
 };
@@ -136,7 +136,7 @@ export const adviceSection = (host, { coId, workCoId, canWrite }) => {
   const save = el('button', { type: 'button', class: 'primary', text: '일괄 저장' });
   write.hidden = !canWrite;
   host.replaceChildren(
-    el('div', { class: 'row' }, el('h2', { text: 'DA권고' }), write, save),
+    el('div', { class: 'row section-title' }, el('h2', { text: 'DA권고' }), write, save),
     message,
     el('div', { class: 'scroll' }, el('table', { class: 'wrap' },
       el('thead', {}, el('tr', {}, ...['종류', '등록일', '내용', '상태'].map((text) => el('th', { text })))), rows)));

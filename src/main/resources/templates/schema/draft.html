@@ -7,13 +7,13 @@
   <h1>임시저장 관리<small>SC-47</small></h1>
   <div class="card">
     <form id="searchForm" class="row">
-      <label>작업 사용자<input id="searchWorker" maxlength="50"></label>
-      <label><input type="checkbox" id="searchOld">1주 이상 지난 것만</label>
+      <label><th:block th:replace="~{layout/field-label :: normal('작업 사용자')}"></th:block><input id="searchWorker" maxlength="50"></label>
+      <label><input type="checkbox" id="searchOld"><th:block th:replace="~{layout/field-label :: normal('1주 이상 지난 것만')}"></th:block></label>
       <button class="primary">조회</button>
     </form>
   </div>
   <div class="card">
-    <div class="row"><span id="total" class="hint"></span><span class="hint right">신규 임시저장은 삭제, 수정 중은 수정 취소를 언제든 할 수 있습니다.</span></div>
+    <div class="row"><span id="total" class="hint"></span><span class="hint info right">신규 임시저장은 삭제, 수정 중은 수정 취소를 언제든 할 수 있습니다.</span></div>
     <div class="scroll">
       <table>
         <thead><tr><th>대상 시스템</th><th>테이블</th><th>구분</th><th>작업 사용자</th><th>경과</th><th>관리</th></tr></thead>
@@ -27,9 +27,9 @@
     <div>
       <h2>사용자 변경 <span id="workerTable" class="hint"></span></h2>
       <div class="form">
-        <label for="oldWorker">기존 사용자</label><input id="oldWorker" readonly>
-        <label for="newWorker">새 사용자 *</label><select id="newWorker"></select>
-        <label for="workerReason">변경 사유 *</label><input id="workerReason" maxlength="500">
+        <label for="oldWorker"><th:block th:replace="~{layout/field-label :: normal('기존 사용자')}"></th:block></label><input id="oldWorker" readonly>
+        <label for="newWorker"><th:block th:replace="~{layout/field-label :: required('새 사용자')}"></th:block></label><select id="newWorker"></select>
+        <label for="workerReason"><th:block th:replace="~{layout/field-label :: required('변경 사유')}"></th:block></label><input id="workerReason" maxlength="500">
       </div>
       <div id="workerMessage" class="msg" hidden></div>
     </div>
@@ -42,11 +42,11 @@
       <div id="detailNotice" class="notice"></div>
       <div class="card">
         <div class="form">
-          <span>대상 시스템</span><div id="detailSystem"></div>
-          <span>테이블명</span><div><b id="detailName"></b> <span id="detailState" class="badge"></span></div>
-          <span>영문 테이블명</span><div id="detailEngName"></div>
-          <span>정의</span><div id="detailDefinition" class="multiline"></div>
-          <span>최종 수정</span><div id="detailUpdated"></div>
+          <span><th:block th:replace="~{layout/field-label :: normal('대상 시스템')}"></th:block></span><div id="detailSystem"></div>
+          <span><th:block th:replace="~{layout/field-label :: normal('테이블명')}"></th:block></span><div><b id="detailName"></b> <span id="detailState" class="badge"></span></div>
+          <span><th:block th:replace="~{layout/field-label :: normal('영문 테이블명')}"></th:block></span><div id="detailEngName"></div>
+          <span><th:block th:replace="~{layout/field-label :: normal('정의')}"></th:block></span><div id="detailDefinition" class="multiline"></div>
+          <span><th:block th:replace="~{layout/field-label :: normal('최종 수정')}"></th:block></span><div id="detailUpdated"></div>
         </div>
       </div>
       <div class="scroll">

@@ -39,11 +39,11 @@
     <div>
       <h2>비밀번호 변경</h2>
       <div class="form">
-        <label for="currentPassword">현재 비밀번호</label><input id="currentPassword" type="password" autocomplete="current-password">
-        <label for="newPassword">새 비밀번호</label><input id="newPassword" type="password" autocomplete="new-password">
-        <label for="newPasswordConfirm">새 비밀번호 확인</label><input id="newPasswordConfirm" type="password" autocomplete="new-password">
+        <label for="currentPassword"><th:block th:replace="~{layout/field-label :: normal('현재 비밀번호')}"></th:block></label><input id="currentPassword" type="password" autocomplete="current-password">
+        <label for="newPassword"><th:block th:replace="~{layout/field-label :: normal('새 비밀번호')}"></th:block></label><input id="newPassword" type="password" autocomplete="new-password">
+        <label for="newPasswordConfirm"><th:block th:replace="~{layout/field-label :: normal('새 비밀번호 확인')}"></th:block></label><input id="newPasswordConfirm" type="password" autocomplete="new-password">
       </div>
-      <div class="hint">영문자로 시작하고 숫자와 특수문자를 1자 이상 포함해야 합니다.</div>
+      <div class="hint info">영문자로 시작하고 숫자와 특수문자를 1자 이상 포함해야 합니다.</div>
       <div id="passwordMessage" class="msg" hidden></div>
     </div>
     <footer><button data-close>닫기</button><button class="primary" id="savePassword">변경</button></footer>
@@ -53,10 +53,10 @@
     <div>
       <h2>회사 추가 신청</h2>
       <div class="form">
-        <label for="reqCo">회사</label><select id="reqCo"></select>
-        <label for="reqRole">요청 롤</label><select id="reqRole"><option value="USER">USER</option><option value="APPROVER">APPROVER</option></select>
-        <label for="reqBegin">시작일</label><input type="date" id="reqBegin">
-        <label for="reqEnd">종료일</label><input type="date" id="reqEnd">
+        <label for="reqCo"><th:block th:replace="~{layout/field-label :: normal('회사')}"></th:block></label><select id="reqCo"></select>
+        <label for="reqRole"><th:block th:replace="~{layout/field-label :: normal('요청 롤')}"></th:block></label><select id="reqRole"><option value="USER">USER</option><option value="APPROVER">APPROVER</option></select>
+        <label for="reqBegin"><th:block th:replace="~{layout/field-label :: normal('시작일')}"></th:block></label><input type="date" id="reqBegin">
+        <label for="reqEnd"><th:block th:replace="~{layout/field-label :: normal('종료일')}"></th:block></label><input type="date" id="reqEnd">
       </div>
       <div id="companyMessage" class="msg" hidden></div>
     </div>
@@ -67,9 +67,9 @@
     <div>
       <h2>기간 연장 신청</h2>
       <div class="form">
-        <span>회사</span><span id="extCo"></span>
-        <span>현재 종료일</span><span id="extCurrent"></span>
-        <label for="extEnd">새 종료일</label><input type="date" id="extEnd">
+        <span><th:block th:replace="~{layout/field-label :: normal('회사')}"></th:block></span><span id="extCo"></span>
+        <span><th:block th:replace="~{layout/field-label :: normal('현재 종료일')}"></th:block></span><span id="extCurrent"></span>
+        <label for="extEnd"><th:block th:replace="~{layout/field-label :: normal('새 종료일')}"></th:block></label><input type="date" id="extEnd">
       </div>
       <div id="extendMessage" class="msg" hidden></div>
     </div>

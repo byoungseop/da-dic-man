@@ -259,3 +259,6 @@ export const resubmitOf = async () => {
 export const fillSelect = (select, items, valueOf, labelOf) => {
   select.replaceChildren(...items.map((item) => el('option', { value: valueOf(item), text: labelOf(item) })));
 };
+
+export const fieldLabel = (text, required) => el('span', {}, el('span', { class: 'lbl' }, el('i', { text })),
+  ...(required ? [el('span', { class: 'req', text: '*' })] : []));
