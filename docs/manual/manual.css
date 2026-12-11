@@ -13,3 +13,10 @@ th, td { border: 1px solid #ccc; padding: 1.2mm 2.5mm; text-align: left; vertica
 th { background: #eef7f6; }
 .no { width: 12mm; text-align: center; }
 .tip { background: #fff8e1; border-left: 3px solid #f2b705; padding: 2mm 3mm; margin: 0 0 3mm; }
+/* 부록: 엑셀 업로드 양식 머리 색 (ExcelFormRules 기준) */
+.lv-always { background: #FFCC80; }
+.lv-strong { background: #A5D6A7; }
+.lv-light { background: #C8E6C9; }
+.lv-cond { background: #FFF59D; }
+.lv-none { background: #fff; }
+table.xls-head th { text-align: center; font-weight: bold; }
