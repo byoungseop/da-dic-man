@@ -65,6 +65,8 @@ Simple DB Data Dictionary Management (DA-DIC-MAN)
 3. 실행: `./gradlew bootRun` (http://localhost:8080)
 4. 첫 ADMIN 만들기: 먼저 `./gradlew bootJar`로 jar를 만든 뒤, **저장소 루트에서** 대화형 터미널(PowerShell, 명령 프롬프트 등)에 `java -jar build/libs/dadic-0.1.0.jar admin 아이디(이메일)`을 실행한다. 비밀번호는 실행 중에 입력한다. `bootRun`으로는 실행할 수 없다(Gradle이 입출력을 가로채 대화형 터미널로 인식되지 않는다). 웹 서버가 켜져 있어도 된다(웹 포트를 쓰지 않는다).
 
+운영 서버 배포와 운영 절차는 운영자 배포·운영 매뉴얼을 본다: `docs/운영자-배포-운영-매뉴얼.pdf`(원본 `docs/운영자-배포-운영-매뉴얼.html`).
+
 ## 테스트
 
 - 단위 테스트: `./gradlew test`
